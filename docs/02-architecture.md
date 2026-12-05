@@ -1,6 +1,6 @@
 # 02 Architecture
 
-[Index](../README.md) | Prev: [principles](01-principles.md) | Next: [mesh-link](10-mesh-link.md)
+[Index](../README.md) | Prev: [principles](01-principles.md) | Next: [authoring](03-authoring.md)
 
 ## Layers
 

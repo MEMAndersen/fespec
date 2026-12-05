@@ -27,8 +27,9 @@ Read in order. Each file is short and covers one concept.
 | 00 | [scope](docs/00-scope.md) | What is in and out |
 | 01 | [principles](docs/01-principles.md) | Design rules |
 | 02 | [architecture](docs/02-architecture.md) | Layers, modules, data flow |
+| 03 | [authoring](docs/03-authoring.md) | Writing specs: levels, defaults, enums |
 | 10 | [mesh-link](docs/10-mesh-link.md) | Labels, selectors |
-| 11 | [dofs](docs/11-dofs.md) | DOF components, kinematics |
+| 11 | [dofs](docs/11-dofs.md) | Kinematic components, carriers |
 | 12 | [formulations](docs/12-formulations.md) | Element/formulation registry |
 | 13 | [materials](docs/13-materials.md) | Material models |
 | 14 | [sections](docs/14-sections.md) | Thickness, plate/shell/bar sections |

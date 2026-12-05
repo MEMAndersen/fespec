@@ -16,3 +16,7 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q8 | Does shapemesh need entity adjacency / element-to-entity maps upstream? | likely yes for `Boundary` selector and per-entity data |
 | Q9 | Where do result types live (shared result schema for viewers)? | separate package later |
 | Q10 | Allow callables for distributions in-memory (non-serializable)? | no in v1 |
+| Q11 | Carriers beyond nodes: identify edges/faces by sorted node rows, or ask shapemesh for edge/face tables? | own table in resolve first; upstream later if slow |
+| Q12 | `Normal` frame at kinks: average, split per adjacent face, or error? | average + warning above angle tolerance |
+| Q13 | Are `un ut1 ut2` real layout components (local DOFs), or only constraint/load directions on global DOFs? | consumer choice; spec allows both |
+| Q14 | Rename "DOF" to "kinematic component" in code too (`Kin`), or keep `dof` in API names? | `Kin` for the vocabulary, `dof` for numbered indices |

@@ -38,6 +38,8 @@ Overlay(
 )
 ```
 
+- Overlay kinds are registered classes; `SmearedReinforcement(target, material, rho, angle)`
+  is the typed form of the example above.
 - Overlays require the target to be inside an exclusive domain whose formulation accepts that
   overlay kind.
 - Multiple overlays accumulate, in deterministic order (spec list order).

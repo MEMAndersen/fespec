@@ -1,42 +1,69 @@
-# 11 DOFs and kinematics
+# 11 Kinematic components (DOFs)
 
 [Index](../README.md) | Prev: [mesh-link](10-mesh-link.md) | Next: [formulations](12-formulations.md)
 
-The core must not hard-wire `(w, theta_x, theta_y)` like plato does. Instead a small,
-fixed vocabulary of **global DOF components**, and each formulation declares which it uses.
+The core must not hard-wire `(w, theta_x, theta_y)` like plato does. Instead a small
+vocabulary of **kinematic components**, and each formulation declares which it uses and
+where they live.
+
+## What a component means
+
+A kinematic component is a generalized displacement paired with a conjugate load
+(`ux` with `fx`). The pairing is the same in every analysis family; only the role differs:
+
+| Formulation | Role of a component |
+|---|---|
+| Displacement FE (elastic, FESA) | unknown |
+| Stress-based FELA lower bound / FESA (ReCoDeAn) | label of an equilibrium row (virtual displacement) |
+| FELA upper bound | velocity unknown |
+
+Stress variables, material-point unknowns and other internal variables belong to the
+formulation and never appear in the spec. "DOF" in these docs means kinematic component.
 
 ## Vocabulary
 
-| Component | Meaning | Conjugate load |
-|---|---|---|
-| `ux uy uz` | translations | `fx fy fz` |
-| `rx ry rz` | rotations about global axes | `mx my mz` |
+`StrEnum`, so it autocompletes and serializes as plain strings:
 
-Extra components (e.g. pore pressure, warping, generalized plate DOFs) are registered by
-name with a conjugate load name. The core treats them as opaque strings.
+```python
+class Kin(StrEnum):
+    UX = "ux"; UY = "uy"; UZ = "uz"      # conjugate fx fy fz
+    RX = "rx"; RY = "ry"; RZ = "rz"      # conjugate mx my mz
+    UN = "un"; UT1 = "ut1"; UT2 = "ut2"  # in a local frame, conjugate fn ft1 ft2
+```
 
-## Per-node layout
+- `un ut1 ut2` are only valid together with a frame (see
+  [boundary-conditions](17-boundary-conditions.md#frames)), e.g. a normal frame on a surface.
+- Extra components (pore pressure, warping, ...) are registered by name with a conjugate load
+  name. Fields typed `str` accept them; `Kin` members fit since `StrEnum` is a `str`.
 
-- A node's DOF set is the union of components of all formulations whose elements touch it,
-  plus components introduced by couplings (e.g. a reference node).
-- Order within a node follows vocabulary order, so layouts are deterministic.
-- Output: `node_dof_offsets (n_nodes+1,)` and `dof_components (n_dofs,)` (CSR style), plus a
-  helper `dof(node_row, "uz") -> int`.
+## Carriers
+
+Components live on a **carrier**: `node`, `edge`, `face` or `element`.
+
+```python
+dofs={"node": ("ux", "uy")}                  # displacement disc
+dofs={"edge": ("un", "ut1")}                 # lower bound FELA: equilibrium per edge
+dofs={"node": ("uz",), "edge": ("rn",)}      # Morley-type plate, "rn" registered extra
+```
+
+- Edges and faces are element sub-entities, identified at resolve time from connectivity
+  (shared between neighbouring elements, oriented by sorted node rows).
+- Edge/face carriers use the local frame of that edge/face (normal, tangent) by default.
+
+## Layout
+
+- Per carrier, the component set is the union over all formulations touching it, plus
+  couplings (e.g. a reference node).
+- Order follows vocabulary order, so layouts are deterministic.
+- Output per carrier type: `offsets (n+1,)` and `components (n_dofs,)` (CSR style), and one
+  global numbering across carriers. Helper `dof("node", row, "uz") -> int`.
 
 ## Examples
 
 | Model | Components |
 |---|---|
-| Disc in XY | `ux uy` |
-| Kirchhoff plate in XY | `uz rx ry` (plato: `w theta_x theta_y`, mapping and sign convention documented in the formulation) |
-| Solid | `ux uy uz` |
-| Shell | `ux uy uz rx ry rz` (drilling `rz` optional per formulation) |
-| Truss bar | `ux uy uz` |
-
-## Notes
-
-- Stress-based FELA codes may have no nodal displacement unknowns at all. Then DOFs are the
-  rows of the equilibrium equations, which is the same thing (ReCoDeAn row DOFs). The layout
-  is still useful.
-- Local DOF systems (skew supports, ReCoDeAn `UXL UYL RZL`) are handled by a node frame,
-  see [boundary-conditions](17-boundary-conditions.md), not by new components.
+| Disc in XY | node `ux uy` |
+| Kirchhoff plate in XY | node `uz rx ry` (plato `w theta_x theta_y`; sign mapping documented in the formulation) |
+| Solid | node `ux uy uz` |
+| Shell | node `ux uy uz rx ry rz` (drilling `rz` optional) |
+| Lower bound disc, edge equilibrium | edge `un ut1` |
