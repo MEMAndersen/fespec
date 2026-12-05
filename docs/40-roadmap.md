@@ -4,7 +4,7 @@
 
 | M | Content | Done when |
 |---|---|---|
-| M0 | Repo, CI, package skeleton, settle [open-questions](41-open-questions.md) Q1-Q3 | CI green on empty package |
+| M0 | Repo, CI, package skeleton, [tooling](04-tooling.md) (done), settle [open-questions](41-open-questions.md) Q1-Q3 | CI green on empty package |
 | M1 | Spec dataclasses, selectors, registry, spec-only validation, JSON round trip | round trip tests for every item |
 | M2 | `resolve()`: nodes, selectors, domains, overlays, DOF layout, supports, mesh validation | R1 and R3 tables resolve |
 | M3 | Loads, distributions, line paths, load cases, combinations | R1, R2, R3 complete |
