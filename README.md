@@ -1,4 +1,4 @@
-# femspec (working name)
+# fespec
 
 A general, plain-data **model specification** for finite element models, built on
 [shapemesh](https://pypi.org/project/shapemesh/). The spec says *what* the model is

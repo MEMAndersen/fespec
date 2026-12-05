@@ -28,7 +28,7 @@ register_formulation(info)          # by consumers, at import or via entry point
 get_formulation(name) -> FormulationInfo
 ```
 
-- Entry point group `femspec.formulations` so installing a consumer makes its names known.
+- Entry point group `fespec.formulations` so installing a consumer makes its names known.
 - Unknown names during validation give a clear error listing known names.
 - The spec can be built and serialized without the registry. Validation needs it.
 

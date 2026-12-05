@@ -34,7 +34,7 @@ JSON simple and lets validation report dangling names.
 ## Proposed modules
 
 ```
-femspec/
+fespec/
   spec/         model.py selectors.py domains.py materials.py sections.py
                 loads.py supports.py couplings.py analysis.py
   registry.py   # register_formulation, register_material, ...

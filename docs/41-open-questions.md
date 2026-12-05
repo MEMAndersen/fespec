@@ -6,7 +6,7 @@ Record the decision inline when settled (`Decision: ...`, date).
 
 | Q | Question | Leaning |
 |---|---|---|
-| Q1 | Package name: femspec, fespec, gmspec? | femspec |
+| Q1 | Package name | Decision: fespec (2026-12-05) |
 | Q2 | Frozen dataclasses + own codec, or pydantic models? | dataclasses (plato style, no dependency, numpy-free spec); pydantic only if validation code grows large |
 | Q3 | Registry: entry points, explicit `register_*` calls, or both? | both; entry points for discovery |
 | Q4 | Smeared reinforcement: section layer or domain overlay? | overlay (works across formulations, matches label-based zones) |
