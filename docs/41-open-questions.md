@@ -1,0 +1,18 @@
+# 41 Open questions
+
+[Index](../README.md) | Prev: [roadmap](40-roadmap.md)
+
+Record the decision inline when settled (`Decision: ...`, date).
+
+| Q | Question | Leaning |
+|---|---|---|
+| Q1 | Package name: femspec, fespec, gmspec? | femspec |
+| Q2 | Frozen dataclasses + own codec, or pydantic models? | dataclasses (plato style, no dependency, numpy-free spec); pydantic only if validation code grows large |
+| Q3 | Registry: entry points, explicit `register_*` calls, or both? | both; entry points for discovery |
+| Q4 | Smeared reinforcement: section layer or domain overlay? | overlay (works across formulations, matches label-based zones) |
+| Q5 | Plate DOF convention: map plato `(w, theta_x, theta_y)` to `(uz, rx, ry)` with which signs? | document in plate formulation; core stays neutral |
+| Q6 | Should resolve integrate loads to nodal vectors for standard Lagrange elements? | optional helper, not in core path |
+| Q7 | Builder API on top of plain data (`spec.add_domain(...)`)? | yes, thin, after M1 |
+| Q8 | Does shapemesh need entity adjacency / element-to-entity maps upstream? | likely yes for `Boundary` selector and per-entity data |
+| Q9 | Where do result types live (shared result schema for viewers)? | separate package later |
+| Q10 | Allow callables for distributions in-memory (non-serializable)? | no in v1 |
