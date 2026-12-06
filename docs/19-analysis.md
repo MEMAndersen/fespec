@@ -4,7 +4,6 @@
 
 ```python
 Analysis(
-    name="ULS",
     kind="fela.lower_bound",        # registered by consumer
     loading="LC1",                   # load case or combination name
     options={"solver": "clarabel"}, # validated against the kind's options type

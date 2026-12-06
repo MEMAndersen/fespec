@@ -12,12 +12,28 @@ groups (overlaps). The spec uses this as its only link to the mesh.
 Every spec item that targets mesh points uses a `Selector`:
 
 ```python
-Group("web", dim=2)              # one physical group
+Label("web", dim=2)              # one physical group
 Union(a, b) / Intersection(a, b) / Difference(a, b)
-Boundary(Group("web", 2))        # optional later: derived from topology
+Boundary(Label("web", 2))        # optional later: derived from topology
 ```
 
-- `dim` is required on `Group`. No guessing between a surface and a volume with the same label.
+- `Label(name, dim)` points to one shapemesh physical group. `dim` is required.
+
+## Plain string shorthand
+
+`target="web"` is allowed where the item itself fixes the dim; the spec alone determines
+meaning, never the mesh.
+
+| Item | dim from |
+|---|---|
+| `Domain` | its formulation's `dim` (checked in `validate()`, needs the registry) |
+| `Overlay` | its host domain's dim |
+| `Load` | `per`: point 0, length 1, area 2, volume 3 |
+
+- Supports, couplings and set operations need `Label(...)`.
+- Never infer dim from the mesh ("the only dim this label exists in"): adding a shape later
+  would silently change an old spec.
+- JSON stores what was written; a string stays a string.
 - Selectors resolve to element rows per element type, or to node rows (`nodes_of(selector)`).
 - Set operations on selectors happen at resolve time, on entity sets first and element rows
   second.

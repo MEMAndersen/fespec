@@ -25,7 +25,7 @@ formulation and never appear in the spec. "DOF" in these docs means kinematic co
 `StrEnum`, so it autocompletes and serializes as plain strings:
 
 ```python
-class Kin(StrEnum):
+class Dof(StrEnum):
     UX = "ux"; UY = "uy"; UZ = "uz"      # conjugate fx fy fz
     RX = "rx"; RY = "ry"; RZ = "rz"      # conjugate mx my mz
     UN = "un"; UT1 = "ut1"; UT2 = "ut2"  # in a local frame, conjugate fn ft1 ft2
@@ -34,7 +34,7 @@ class Kin(StrEnum):
 - `un ut1 ut2` are only valid together with a frame (see
   [boundary-conditions](17-boundary-conditions.md#frames)), e.g. a normal frame on a surface.
 - Extra components (pore pressure, warping, ...) are registered by name with a conjugate load
-  name. Fields typed `str` accept them; `Kin` members fit since `StrEnum` is a `str`.
+  name. Fields typed `str` accept them; `Dof` members fit since `StrEnum` is a `str`.
 
 ## Carriers
 

@@ -6,7 +6,7 @@
 
 ```python
 Load(
-    target=Group("top", 1),
+    target=Label("top", 1),
     components={"fy": -1.0},           # conjugate load names, see dofs
     distribution=Constant(),           # how the value varies over the target
     frame="global",                    # or "local" (normal/tangent) for lines and surfaces
@@ -39,9 +39,8 @@ material `density`. Self weight is common enough to be first class.
 
 ```python
 LoadCase(
-    name="LC1",
-    scaled=[...],      # FELA: multiplied by load factor lambda; FESA: applied as is
-    fixed=[...],       # FELA: dead load, never scaled
+    scaled={...},      # dict[name, Load]; FELA: multiplied by load factor lambda; FESA: applied as is
+    fixed={...},       # dict[name, Load]; FELA: dead load, never scaled
 )
 ```
 
@@ -50,7 +49,7 @@ load definition can be reused in either role.
 
 ## Combinations
 
-`Combination(name, terms={"LC1": 1.35, "LC2": 1.5})` resolves to one summed load set. FELA
+`Combination(factors={"LC1": 1.35, "LC2": 1.5})` resolves to one summed load set. FELA
 combinations keep the scaled/fixed split per term.
 
 ## Resolved form

@@ -15,4 +15,6 @@
 | M8 | Shells, mixed models | R7, R8 |
 | Later | Non-conforming embedding, ties, interfaces, springs, staged analyses, result package |
 
+Stages, pause points and naming: [implementation plan](impl/README.md).
+
 Porting plato early (M4) tests the API with the smallest real consumer before the big one.

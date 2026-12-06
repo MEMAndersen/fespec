@@ -9,7 +9,7 @@ by name; the registry holds its declaration. The library never runs element code
 
 ```python
 @dataclass(frozen=True)
-class FormulationInfo:
+class Formulation:
     name: str                          # "plate.kirchhoff.lb", "disc.stress.tri6"
     dim: int                           # topological dim of host elements: 1, 2, 3
     element_types: frozenset[ElementType]   # shapemesh types accepted
@@ -25,7 +25,7 @@ class FormulationInfo:
 
 ```python
 register_formulation(info)          # by consumers, at import or via entry point
-get_formulation(name) -> FormulationInfo
+get_formulation(name) -> Formulation
 ```
 
 - Entry point group `fespec.formulations` so installing a consumer makes its names known.
@@ -34,13 +34,13 @@ get_formulation(name) -> FormulationInfo
 
 ## Referring to a formulation
 
-Spec fields are typed `str | FormulationInfo`; a `FormulationInfo` is stored by its name.
+Spec fields are typed `str | Formulation`; a `Formulation` is stored by its name.
 Three ways to write it, all equal after construction:
 
 ```python
 formulation="disc.stress.tri6"                 # plain string
 formulation=recodean.Formulations.DISC_TRI6    # consumer StrEnum, autocompletes
-formulation=recodean.DISC_TRI6                 # FormulationInfo object, autocompletes
+formulation=recodean.DISC_TRI6                 # Formulation object, autocompletes
 ```
 
 Core cannot ship an enum of formulation names because consumers add them. Each consumer

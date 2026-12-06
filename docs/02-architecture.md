@@ -17,19 +17,21 @@
 ModelSpec
   materials:      dict[name, Material]
   sections:       dict[name, Section]
-  domains:        list[Domain]            # label -> formulation + material + section
-  overlays:       list[Overlay]           # additive data, e.g. smeared reinforcement
+  domains:        dict[name, Domain]          # label -> formulation + material + section
+  overlays:       dict[name, Overlay]          # additive data, e.g. smeared reinforcement
   frames:         dict[name, Frame]       # local bases for supports and loads
-  supports:       list[Support]
-  couplings:      list[Coupling]
+  supports:       dict[name, Support]
+  couplings:      dict[name, Coupling]
   load_cases:     dict[name, LoadCase]
   combinations:   dict[name, Combination]
   analyses:       dict[name, Analysis]
   meta:           Meta                    # version, units note, description
 ```
 
-Items reference each other by name (string keys), never by object identity. This keeps
-JSON simple and lets validation report dangling names.
+Every collection is keyed by a stable name (D3), including supports and loads. Items reference
+each other by name (string keys), never by object identity. This keeps JSON simple, lets
+validation report dangling names, and lets a GUI offer valid names in a drop down. The name is the dict key only; items carry no
+`name` field, so it cannot disagree with the key.
 
 ## Proposed modules
 

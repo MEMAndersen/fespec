@@ -6,12 +6,11 @@ A **domain** assigns behaviour to a region: formulation + material + section.
 
 ```python
 Domain(
-    name="web",
-    target=Group("web", 2),
+    target=Label("web", 2),
     formulation="disc.stress.tri6",
     material="C30",
     section="t200",
-    options={},                 # validated against FormulationInfo.params
+    options={},                 # validated against Formulation.params
 )
 ```
 
@@ -22,7 +21,7 @@ Domain(
   listed (port plato's overlap check).
 - Elements of a dim no domain uses are ignored (e.g. 1D boundary lines used only for loads).
 - Domains may target selector unions/differences, so overlapping shapemesh labels can be split
-  cleanly: `Difference(Group("slab",2), Group("strip",2))`.
+  cleanly: `Difference(Label("slab",2), Label("strip",2))`.
 
 ## Overlays (additive)
 
@@ -30,8 +29,7 @@ Some data stacks on top of a domain instead of replacing it:
 
 ```python
 Overlay(
-    name="mesh_bottom",
-    target=Group("zone_a", 2),
+    target=Label("zone_a", 2),
     kind="smeared_reinforcement",
     material="B500",
     data={"rho": 0.005, "angle": 0.0},

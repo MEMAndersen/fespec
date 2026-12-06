@@ -9,8 +9,10 @@
 class Issue:
     code: str            # "label.missing", "domain.overlap", ...
     severity: Literal["error", "warning"]
-    path: str            # "domains[2].target", "load_cases.LC1.scaled[0]"
-    message: str         # includes labels and up to N element/node tags
+    ref: tuple[str | int, ...]   # ("domains", "web", "material"); stable names (D3, D5)
+    message: str                 # human text; str(issue) prints ref + message
+    labels: tuple[str, ...] = () # mesh labels involved
+    tags: tuple[int, ...] = ()   # up to N element/node tags involved
 ```
 
 `ValidationReport(issues)`. `resolve()` raises `ValidationError(report)` if any error.
@@ -27,7 +29,8 @@ class Issue:
 4. **Analysis**: formulations supported by the analysis kind, load case exists, model not
    trivially unsupported (no supports at all: warning).
 
-Stage 1 runs in the builders and on JSON load too.
+Constructors only check their own fields (D4). Stages 1-4 run in `validate()`; JSON load
+reports document errors as `Issue`s with refs into the document.
 
 ## Carry over from plato
 
