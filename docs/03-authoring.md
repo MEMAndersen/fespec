@@ -1,6 +1,6 @@
 # 03 Authoring
 
-[Index](../README.md) | Prev: [architecture](02-architecture.md) | Next: [mesh-link](10-mesh-link.md)
+[Index](../README.md) | Prev: [architecture](02-architecture.md) | Next: [tooling](04-tooling.md)
 
 The plain spec is precise and verbose on purpose. Day-to-day writing should be short.
 

@@ -1,0 +1,176 @@
+[project]
+name = "fespec"
+dynamic = ["version"]
+description = "A plain-data model specification for finite element models, built on shapemesh."
+readme = "README.md"
+authors = [
+    { name = "Mads Kruse", email = "MEMAndersen@gmail.com" },
+]
+requires-python = ">=3.13"
+keywords = ["finite-element", "fem", "model-specification", "mesh", "shapemesh"]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=2.0",
+    "shapemesh>=0.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/MEMAndersen/fespec"
+Repository = "https://github.com/MEMAndersen/fespec"
+Issues = "https://github.com/MEMAndersen/fespec/issues"
+Documentation = "https://github.com/MEMAndersen/fespec/tree/main/docs"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/fespec/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "/.venv/**",
+    "/.github/**",
+    "/build/**",
+    "/dist/**",
+    "**/__pycache__/**",
+    "**/*.py[cod]",
+    "**/.pytest_cache/**",
+    "**/.ruff_cache/**",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2",
+    "pytest-cov>=7.0",
+    "ruff>=0.17.6",
+]
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.format]
+docstring-code-format = true
+# Code blocks in the planning docs are aligned sketches, not runnable code.
+exclude = ["docs/**"]
+
+[tool.ruff.lint]
+select = [
+    # shapemesh baseline
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "B",     # flake8-bugbear
+    "A",     # flake8-builtins
+    "C4",    # flake8-comprehensions
+    "SIM",   # flake8-simplify
+    "RUF",   # ruff-specific (RUF001-003 also flag ambiguous unicode characters)
+    "ANN",   # flake8-annotations
+    "T20",   # flake8-print
+    # additions for fespec
+    "D",     # pydocstyle (google convention, see below)
+    "PL",    # pylint (convention, error, refactor, warning)
+    "PT",    # flake8-pytest-style
+    "PIE",   # flake8-pie
+    "RET",   # flake8-return
+    "RSE",   # flake8-raise
+    "ARG",   # flake8-unused-arguments
+    "PTH",   # flake8-use-pathlib
+    "TC",    # flake8-type-checking
+    "FBT",   # flake8-boolean-trap (keyword-only flags in a public API)
+    "SLF",   # flake8-self (no private access across objects)
+    "TID",   # flake8-tidy-imports (no relative imports from parents)
+    "ICN",   # flake8-import-conventions (np, ...)
+    "ISC",   # flake8-implicit-str-concat
+    "ERA",   # eradicate (no commented-out code)
+    "PERF",  # perflint
+    "FURB",  # refurb
+    "NPY",   # numpy-specific rules
+    "PGH",   # pygrep-hooks (no blanket type: ignore / noqa)
+    "S",     # flake8-bandit (assert, eval, pickle, ...)
+    "EM",    # flake8-errmsg
+    "LOG",   # flake8-logging
+    "G",     # flake8-logging-format
+]
+ignore = [
+    "ANN401",   # `Any` is unavoidable across the numpy/shapemesh boundary
+    "D105",     # magic methods are self-describing
+    "D107",     # document __init__ arguments on the class (google style)
+    "PLR0913",  # spec constructors legitimately take many keyword arguments
+    "PLR2004",  # numeric literals are normal in FE code (dimensions, node counts)
+    "ISC001",   # conflicts with ruff format
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[tool.ruff.lint.flake8-import-conventions.extend-aliases]
+"numpy.typing" = "npt"
+
+[tool.ruff.lint.isort]
+known-first-party = ["fespec"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "D", "S101", "PLR2004", "SLF001", "FBT"]
+
+# ---------------------------------------------------------------------------
+# pyright
+# ---------------------------------------------------------------------------
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+reportPropertyTypeMismatch = "error"
+reportUninitializedInstanceVariable = "error"
+reportImportCycles = "error"
+deprecateTypingAliases = true
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["fespec"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+]

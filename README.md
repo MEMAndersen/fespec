@@ -6,7 +6,7 @@ A general, plain-data **model specification** for finite element models, built o
 through shapemesh labels. A resolver turns spec + mesh into validated numpy tables that an
 FE code (FELA, FESA, ...) consumes.
 
-Status: planning only. No code yet.
+Status: planning. Tooling is set up (see [tooling](docs/04-tooling.md)); no library code yet.
 
 ## Pipeline
 
@@ -28,6 +28,7 @@ Read in order. Each file is short and covers one concept.
 | 01 | [principles](docs/01-principles.md) | Design rules |
 | 02 | [architecture](docs/02-architecture.md) | Layers, modules, data flow |
 | 03 | [authoring](docs/03-authoring.md) | Writing specs: levels, defaults, enums |
+| 04 | [tooling](docs/04-tooling.md) | uv, ruff, pyright, pytest, CI |
 | 10 | [mesh-link](docs/10-mesh-link.md) | Labels, selectors |
 | 11 | [dofs](docs/11-dofs.md) | Kinematic components, carriers |
 | 12 | [formulations](docs/12-formulations.md) | Element/formulation registry |
