@@ -19,4 +19,7 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | D7: keyword-only constructors, except selectors | [S0](s0-decisions.md) |
 | 2026-12-06 | D8: naming conventions in [naming](naming.md); ReCoDeAn names carry no weight | [S0](s0-decisions.md) |
 | 2026-12-06 | DOF vocabulary enum named `Dof` | N5 |
-| 2026-12-06 | Element declaration class named `Formulation` (was `Formulation`) | N13 |
+| 2026-12-06 | Element declaration class named `Formulation` (was `FormulationInfo`) | N13 |
+| 2026-12-06 | Selector set operations: operators `\| & -`, n-ary `Union`/`Intersection`, one dim, structural equality | S1 |
+| 2026-12-06 | `RegistryError` for unknown/duplicate names; message lists close matches and known names | S1 |
+| 2026-12-06 | Registries are `Registry[T]` instances (`formulations.register(f)`), not `register_*` functions | S1, refines D2 |

@@ -8,14 +8,15 @@
 @dataclass(frozen=True)
 class Issue:
     code: str            # "label.missing", "domain.overlap", ...
-    severity: Literal["error", "warning"]
+    severity: Severity      # StrEnum: "error", "warning"
     ref: tuple[str | int, ...]   # ("domains", "web", "material"); stable names (D3, D5)
     message: str                 # human text; str(issue) prints ref + message
     labels: tuple[str, ...] = () # mesh labels involved
     tags: tuple[int, ...] = ()   # up to N element/node tags involved
 ```
 
-`ValidationReport(issues)`. `resolve()` raises `ValidationError(report)` if any error.
+`ValidationReport(issues)` with `errors`, `warnings`, `ok` and `under(*prefix)` (issues
+for one item, e.g. `report.under("domains", "web")`, for a GUI). `resolve()` raises `ValidationError(report)` if any error.
 `validate(spec, mesh)` returns the report without raising.
 
 ## Stages

@@ -39,8 +39,9 @@ validation report dangling names, and lets a GUI offer valid names in a drop dow
 fespec/
   spec/         model.py selectors.py domains.py materials.py sections.py
                 loads.py supports.py couplings.py analysis.py
-  registry.py   # register_formulation, register_material, ...
-  dofs.py       # DOF component vocabulary
+  registry.py   # Registry[T], Formulation, formulations
+  kinematics.py # Dof, LoadComp, CONJUGATE, Carrier
+  validation/   issues.py
   resolve/      resolve.py tables.py groups.py loads.py supports.py validation.py
   io/           json.py
   errors.py

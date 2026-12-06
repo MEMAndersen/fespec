@@ -18,6 +18,10 @@ Boundary(Label("web", 2))        # optional later: derived from topology
 ```
 
 - `Label(name, dim)` points to one shapemesh physical group. `dim` is required.
+- Operators build set operations: `a | b`, `a & b`, `a - b`. `Union` and `Intersection` take
+  two or more parts; all parts must share one dim (checked in the constructor).
+- Equality is structural: `Union(a, b) != Union(b, a)`, so JSON round trips stay exact.
+- Set operations take selectors only; a plain string gets a hint to write `Label(...)`.
 
 ## Plain string shorthand
 
