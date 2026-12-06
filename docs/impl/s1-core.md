@@ -10,7 +10,7 @@
 | `validation/issues.py` | `Issue`, `Severity`, `ValidationReport` (D5) |
 | `spec/names.py` | name rules (non-empty, no quotes/newlines, like shapemesh labels) |
 | `spec/selectors.py` | `Group(label, dim)`, `Union`, `Intersection`, `Difference`; equality, hashing, `labels()` |
-| `kinematics.py` | `Kin`, `LoadComp` `StrEnum`, conjugate map, `Carrier` |
+| `kinematics.py` | `Dof`, `LoadComp` `StrEnum`, conjugate map, `Carrier` |
 | `registry.py` | `Registry[T]` generic; instances for formulations, materials, sections, overlays, analyses; `FormulationInfo` |
 
 ## Tests

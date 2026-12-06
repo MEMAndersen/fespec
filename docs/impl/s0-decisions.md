@@ -2,7 +2,8 @@
 
 [Plan](README.md) | Next: [S1](s1-core.md)
 
-Settle these first; they shape every class. Record outcomes in [decisions](decisions.md).
+All settled 2026-12-06 as the leaning column below; see [decisions](decisions.md). Doc edits
+below are applied.
 
 | # | Decision | Options | Leaning |
 |---|---|---|---|

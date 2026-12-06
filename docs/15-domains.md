@@ -6,7 +6,6 @@ A **domain** assigns behaviour to a region: formulation + material + section.
 
 ```python
 Domain(
-    name="web",
     target=Group("web", 2),
     formulation="disc.stress.tri6",
     material="C30",
@@ -30,7 +29,6 @@ Some data stacks on top of a domain instead of replacing it:
 
 ```python
 Overlay(
-    name="mesh_bottom",
     target=Group("zone_a", 2),
     kind="smeared_reinforcement",
     material="B500",

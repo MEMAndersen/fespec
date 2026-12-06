@@ -19,5 +19,10 @@
    alongside for reporting only (as in plato).
 8. **3D coordinates always.** Planar models are checked by the formulation, not assumed by
    the core.
-9. **Small public API.** `ModelSpec`, the spec item types, `resolve`, `ResolvedModel`,
+9. **Local checks on construction, global checks in `validate()`.** Constructors check only
+   their own fields (D4). Dangling names, registry kinds and mesh checks run in `validate()`,
+   so an incomplete spec can exist (GUI). `resolve()` always validates.
+10. **Frozen, keyword-only.** Items are frozen (D6) and take keyword-only arguments (D7),
+    except selectors such as `Group("web", 2)`.
+11. **Small public API.** `ModelSpec`, the spec item types, `resolve`, `ResolvedModel`,
    registries, errors.

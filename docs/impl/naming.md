@@ -21,7 +21,7 @@ Names for discussion. Settle each at the stage listed; then log it in [decisions
 | N2 | `ModelSpec` | top container | `Spec`, `Model`, `ModelDefinition` (ReCoDeAn `ProblemDefinition`) | `ModelSpec` | S1 |
 | N3 | `ResolvedModel` | resolve output | `Model`, `BoundModel`, `MeshedModel` | `ResolvedModel` | S1 |
 | N4 | `Group(label, dim)` | selector | `Label`, `Sel`; clash: shapemesh `PhysicalGroup` | `Group` or `Label`; discuss | S1 |
-| N5 | `Kin` | DOF vocabulary enum | `Dof`, `Component`, `KinComp` | discuss: `Kin` is short but cryptic | S1 |
+| N5 | `Dof` | DOF vocabulary enum | `Kin`, `Component` | Decision: `Dof` (2026-12-06) | S1 |
 | N6 | `Carrier` | node/edge/face/element | `Site`, `Host`, `On`; clash: gmsh "entity" | `Carrier` | S1 |
 | N12 | `Issue` | validation item | `Diagnostic`, `Problem` (clash: ReCoDeAn `Problem`) | `Issue` | S1 |
 | N13 | `Formulation`, `FormulationInfo` | element family | `ElementFamily`, `ElementKind`; clash: shapemesh `ElementType` | `Formulation`; drop the `Info` suffix | S1 |
