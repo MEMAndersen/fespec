@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import pytest
 from shapemesh import ElementType
 
-from fespec import Carrier, Dof, Formulation, LoadComp, Registry, RegistryError, SpecError
+from fespec import Carrier, Dof, Formulation, LoadComp, Registry, RegistryError, Slots, SpecError
 from fespec import formulations as global_formulations
 from fespec.registry import element_dim
 
@@ -14,7 +14,7 @@ def _disc(name: str = "disc.tri6", /, **overrides: object) -> Formulation:
         "name": name,
         "dim": 2,
         "element_types": frozenset({ElementType.TRI6}),
-        "dofs": {Carrier.NODE: (Dof.UX, Dof.UY)},
+        "dofs": {Carrier.VERTEX: Slots(Dof.UX, Dof.UY)},
         "material_kinds": frozenset({"concrete"}),
         "section_kinds": frozenset({"thickness"}),
     } | overrides
@@ -88,14 +88,33 @@ def test_global_formulation_registry():
 
 
 def test_formulation_defaults_and_normalization():
-    f = _disc(dofs={"edge": ("un",), "node": (Dof.UX, Dof.UY, "pp")})
-    assert list(f.dofs) == [Carrier.NODE, Carrier.EDGE]
-    assert f.dofs[Carrier.NODE] == ("ux", "uy", "pp")
+    dofs = {"edge": Slots("un", count=2), "vertex": Slots(Dof.UX, Dof.UY, "pp")}
+    f = _disc(dofs=dofs)
+    assert list(f.dofs) == [Carrier.VERTEX, Carrier.EDGE]
+    assert f.dofs[Carrier.VERTEX].components == ("ux", "uy", "pp")
+    assert f.dofs[Carrier.EDGE].count == 2
+    assert f.components == ("ux", "uy", "pp", "un")
     assert f.load_components == (LoadComp.FX, LoadComp.FY, LoadComp.FN)
     assert f.plane == "any"
-    assert hash(f) == hash(_disc(dofs={"edge": ("un",), "node": (Dof.UX, Dof.UY, "pp")}))
+    assert hash(f) == hash(_disc(dofs=dofs))
     with pytest.raises(TypeError):
-        f.dofs[Carrier.FACE] = ("uz",)  # pyright: ignore[reportIndexIssue]
+        f.dofs[Carrier.FACE] = Slots("uz")  # pyright: ignore[reportIndexIssue]
+
+
+def test_slots():
+    slots = Slots(Dof.UN, Dof.UT1, count=2)
+    assert slots.components == ("un", "ut1")
+    assert slots.size == 4
+    assert Slots("ux") == Slots("ux", count=1)
+    for args, kwargs, match in [
+        ((), {}, "at least one"),
+        (("ux", "ux"), {}, "duplicates"),
+        (("",), {}, "non-empty"),
+        (("ux",), {"count": 0}, "count"),
+        (("ux",), {"count": True}, "count"),
+    ]:
+        with pytest.raises(SpecError, match=match):
+            Slots(*args, **kwargs)
 
 
 def test_formulation_explicit_load_components():
@@ -118,11 +137,10 @@ def test_formulation_params_type():
         ({"dim": True}, "dim must be 1, 2 or 3"),
         ({"element_types": frozenset[ElementType]()}, "must not be empty"),
         ({"element_types": frozenset({ElementType.LINE2})}, r"\['LINE2'\] do not have dim 2"),
-        ({"dofs": {"vertex": ("ux",)}}, "keys must be carriers"),
-        ({"dofs": {}}, "at least one component"),
-        ({"dofs": {Carrier.NODE: ()}}, "at least one component"),
-        ({"dofs": {Carrier.NODE: ("ux", "ux")}}, "duplicates"),
-        ({"dofs": {Carrier.NODE: ("",)}}, "non-empty"),
+        ({"dofs": {"node": Slots("ux")}}, "keys must be carriers"),
+        ({"dofs": {}}, "at least one carrier"),
+        ({"dofs": {Carrier.VERTEX: ("ux",)}}, "must be Slots"),
+        ({"dofs": {Carrier.FACE: Slots("un")}}, "dim above 2"),
         ({"load_components": ("fx", "fx")}, "duplicates"),
         ({"material_kinds": frozenset({" c"})}, "whitespace"),
         ({"plane": "xz"}, "plane must be"),

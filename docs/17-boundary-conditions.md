@@ -32,7 +32,9 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
   reference direction (global x, or projected `ref` vector if given) for determinism.
 - Kinks (corners, edges of a box) give a poor averaged normal. Validation warns above an angle
   tolerance; the user can split the selector. See [open-questions](41-open-questions.md).
-- Edge and face carriers have their own frame implicitly ([dofs](11-dofs.md#carriers)).
+- Edge and face carriers have their own canonical orientation ([dofs](11-dofs.md#carriers)); a
+  support with a frame fixes their `un ut1 ut2` directly, and a prescribed value takes the
+  sign of the frame axis against the canonical one.
 - Covers skew supports, normal-only supports on curved boundaries, and ReCoDeAn
   `UN`, `UXL UYL RZL`.
 

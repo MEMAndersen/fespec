@@ -27,4 +27,5 @@ def test_conjugate_pairs():
 
 def test_vocabulary_order_is_layout_order():
     assert [d.value for d in Dof] == ["ux", "uy", "uz", "rx", "ry", "rz", "un", "ut1", "ut2"]
-    assert [c.value for c in Carrier] == ["node", "edge", "face", "element"]
+    assert [c.value for c in Carrier] == ["vertex", "edge", "face", "cell"]
+    assert [c.dim for c in Carrier] == [0, 1, 2, None]

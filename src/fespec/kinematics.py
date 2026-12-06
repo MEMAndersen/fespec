@@ -4,10 +4,14 @@ Fields that hold components are typed ``str`` so registered extras fit; `Dof` an
 `LoadComp` members are ``str`` too and are the autocompleting way to write core names.
 """
 
+from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
 
-__all__ = ["CONJUGATE", "Carrier", "Dof", "LoadComp"]
+from fespec.errors import SpecError
+from fespec.spec.names import name_problem
+
+__all__ = ["CONJUGATE", "Carrier", "Dof", "LoadComp", "Slots"]
 
 
 class Dof(StrEnum):
@@ -46,9 +50,60 @@ CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(dict(zip(Dof, Load
 
 
 class Carrier(StrEnum):
-    """Where components live: on nodes or on element sub-entities."""
+    """Mesh entities that carry components (docs/11-dofs.md#carriers).
 
-    NODE = "node"
+    Vertices are the corner nodes of elements. Edges and faces are element sub-entities,
+    shared between neighbouring elements and oriented by their global vertex rows. A cell is
+    the element itself. Higher-order (midside, face, interior) nodes are geometry only: a
+    TRI6 displacement disc carries ``ux uy`` on vertices and one slot on each edge.
+    """
+
+    VERTEX = "vertex"
     EDGE = "edge"
     FACE = "face"
-    ELEMENT = "element"
+    CELL = "cell"
+
+    @property
+    def dim(self) -> int | None:
+        """Topological dim of the entity; None for `CELL`, whose dim is the element's."""
+        return {"vertex": 0, "edge": 1, "face": 2}.get(self.value)
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class Slots:
+    """Components on each entity of one carrier, ``count`` times.
+
+    ``Slots(Dof.UN, Dof.UT1, count=2)`` on edges gives every edge two points of ``un ut1``.
+    Slots on one entity are ordered along the entity's canonical orientation; where the
+    points sit is the formulation's business.
+
+    Attributes:
+        components: Components of one slot, unique names.
+        count: Slots per entity, at least 1.
+    """
+
+    components: tuple[str, ...]
+    count: int
+
+    def __init__(self, *components: str, count: int = 1) -> None:
+        if not components:
+            msg = "Slots needs at least one component"
+            raise SpecError(msg)
+        for comp in components:
+            problem = name_problem(comp)
+            if problem is not None:
+                msg = f"Slots component {problem}"
+                raise SpecError(msg)
+        if len(set(components)) != len(components):
+            msg = f"Slots components have duplicates: {components!r}"
+            raise SpecError(msg)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:  # pyright: ignore[reportUnnecessaryIsInstance]
+            msg = f"Slots count must be an int >= 1, got {count!r}"
+            raise SpecError(msg)
+        object.__setattr__(self, "components", tuple(str(c) for c in components))
+        object.__setattr__(self, "count", count)
+
+    @property
+    def size(self) -> int:
+        """DOFs per entity: ``count * len(components)``."""
+        return self.count * len(self.components)

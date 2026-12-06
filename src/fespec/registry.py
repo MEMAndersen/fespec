@@ -13,7 +13,7 @@ from typing import Literal, override
 from shapemesh import ElementType
 
 from fespec.errors import RegistryError, SpecError
-from fespec.kinematics import CONJUGATE, Carrier, Dof
+from fespec.kinematics import CONJUGATE, Carrier, Dof, Slots
 from fespec.spec.names import check_name, name_problem
 
 __all__ = ["Formulation", "Registry", "element_dim", "formulations"]
@@ -115,8 +115,9 @@ class Formulation:
         name: Registered name, e.g. ``"disc.stress.tri6"``.
         dim: Topological dim of host elements (1-3).
         element_types: shapemesh element types accepted.
-        dofs: Components per carrier, e.g. ``{Carrier.NODE: (Dof.UX, Dof.UY)}``.
-            Stored with carriers in `Carrier` order.
+        dofs: Slots per carrier, e.g. ``{Carrier.VERTEX: Slots(Dof.UX, Dof.UY)}``. Stored
+            in `Carrier` order. Edges need dim >= 2 and faces dim 3; use `Carrier.CELL` for
+            per-element components.
         load_components: Accepted load components. Empty means the conjugates of the core
             `Dof` members in ``dofs``; registered extras must be listed explicitly.
         section_kinds: Accepted section kinds; empty means no section.
@@ -128,7 +129,7 @@ class Formulation:
     name: str
     dim: int
     element_types: frozenset[ElementType]
-    dofs: Mapping[Carrier, tuple[str, ...]] = field(hash=False)
+    dofs: Mapping[Carrier, Slots] = field(hash=False)
     load_components: tuple[str, ...] = ()
     section_kinds: frozenset[str] = frozenset()
     material_kinds: frozenset[str] = frozenset()
@@ -145,7 +146,7 @@ class Formulation:
         dofs = self._normalized_dofs(where)
         object.__setattr__(self, "dofs", MappingProxyType(dofs))
         if not self.load_components:
-            conj = tuple(CONJUGATE[Dof(c)] for comps in dofs.values() for c in comps if c in Dof)
+            conj = tuple(CONJUGATE[Dof(c)] for c in self.components if c in Dof)
             object.__setattr__(self, "load_components", tuple(dict.fromkeys(conj)))
         _check_names(self.load_components, what=f"{where}: load_components")
         _check_names(self.section_kinds, what=f"{where}: section_kinds")
@@ -163,19 +164,31 @@ class Formulation:
             msg = f"{where}: element types {wrong} do not have dim {self.dim}"
             raise SpecError(msg)
 
-    def _normalized_dofs(self, where: str) -> dict[Carrier, tuple[str, ...]]:
+    def _normalized_dofs(self, where: str) -> dict[Carrier, Slots]:
         try:
-            given = {Carrier(k): tuple(v) for k, v in self.dofs.items()}
+            given = {Carrier(k): v for k, v in self.dofs.items()}
         except ValueError as exc:
             msg = f"{where}: dofs keys must be carriers {[c.value for c in Carrier]}: {exc}"
             raise SpecError(msg) from None
-        dofs = {c: given[c] for c in Carrier if given.get(c)}
-        if not dofs:
-            msg = f"{where}: dofs must declare at least one component"
+        if not given:
+            msg = f"{where}: dofs must declare at least one carrier"
             raise SpecError(msg)
-        for carrier, comps in dofs.items():
-            _check_names(comps, what=f"{where}: dofs[{carrier.value!r}]")
-        return dofs
+        for carrier, slots in given.items():
+            if not isinstance(slots, Slots):  # pyright: ignore[reportUnnecessaryIsInstance]
+                msg = f"{where}: dofs[{carrier.value!r}] must be Slots(...), got {slots!r}"
+                raise SpecError(msg)
+            if carrier.dim is not None and carrier.dim >= self.dim:
+                msg = (
+                    f"{where}: carrier {carrier.value!r} needs a formulation dim above "
+                    f"{carrier.dim}; use 'cell' for per-element components"
+                )
+                raise SpecError(msg)
+        return {c: given[c] for c in Carrier if c in given}
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        """All components over all carriers, first appearance order."""
+        return tuple(dict.fromkeys(c for s in self.dofs.values() for c in s.components))
 
 
 def _check_names(values: tuple[str, ...] | frozenset[str], *, what: str) -> None:

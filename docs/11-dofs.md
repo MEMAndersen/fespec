@@ -38,32 +38,67 @@ class Dof(StrEnum):
 
 ## Carriers
 
-Components live on a **carrier**: `node`, `edge`, `face` or `element`.
+Components live on mesh **entities** (the Basix/FEniCS model). The carrier says which:
+
+| Carrier | Entity | Allowed for formulation dim |
+|---|---|---|
+| `vertex` | corner node of an element | 1, 2, 3 |
+| `edge` | element edge, shared by neighbours | 2, 3 |
+| `face` | element face, shared by neighbours | 3 |
+| `cell` | the element itself, not shared | 1, 2, 3 |
+
+Each carrier holds `Slots(*components, count=1)`: every entity of that carrier gets `count`
+slots, each with the same components. All slots are shared by the elements meeting at the
+entity (one DOF, not one per side).
 
 ```python
-dofs={"node": ("ux", "uy")}                  # displacement disc
-dofs={"edge": ("un", "ut1")}                 # lower bound FELA: equilibrium per edge
-dofs={"node": ("uz",), "edge": ("rn",)}      # Morley-type plate, "rn" registered extra
+dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY)}                            # TRI3 disc
+dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY), Carrier.EDGE: Slots(Dof.UX, Dof.UY)}  # TRI6 disc
+dofs={Carrier.EDGE: Slots(Dof.UN, Dof.UT1, count=2)}                    # strict lower bound TRI3
+dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY, Dof.UZ), Carrier.FACE: Slots(Dof.UN)}  # TET4 normal traction
+dofs={Carrier.VERTEX: Slots(Dof.UZ, Dof.RX, Dof.RY)}                    # plato Specht plate
+dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY), Carrier.CELL: Slots(Dof.UX, Dof.UY)}  # bubble node
 ```
 
-- Edges and faces are element sub-entities, identified at resolve time from connectivity
-  (shared between neighbouring elements, oriented by sorted node rows).
-- Edge/face carriers use the local frame of that edge/face (normal, tangent) by default.
+- **Higher-order nodes are geometry only.** A TRI6 midside node is not a DOF carrier; the
+  edge slot is, and it maps one to one to the midside node. This is what lets corner and
+  midside nodes carry different components.
+- **Canonical orientation.** fespec fixes it from global vertex rows, so neighbours agree
+  without talking to each other:
+  - edge `(a, b)` with `a < b`: tangent `ut1` from `a` to `b`. In a 2D formulation the
+    normal `un` is the tangent turned clockwise about +z, so `(un, ut1, ez)` is
+    right-handed.
+  - face `(a, b, c)`, sorted ascending for triangles (quads: start at the smallest vertex,
+    go towards the smaller neighbour): normal `un` along `(b - a) x (c - a)`, `ut1` from `a`
+    to `b`, `ut2 = un x ut1`.
+  - slots on one entity are ordered along this orientation (edge: from `a` to `b`).
+- `un ut1 ut2` on edge and face carriers use that orientation and need no frame. On vertices
+  they still need a frame ([boundary-conditions](17-boundary-conditions.md#frames)).
+- Edges and faces are built in resolve from element connectivity
+  ([Q11](41-open-questions.md)); each element table gets its entity rows and orientation
+  flags so the consumer can map local to global.
+
+Scope guard: four carriers, equal slots, shared DOFs, one orientation rule. No per element
+type patterns and no per-side copies.
 
 ## Layout
 
-- Per carrier, the component set is the union over all formulations touching it, plus
-  couplings (e.g. a reference node).
-- Order follows vocabulary order, so layouts are deterministic.
-- Output per carrier type: `offsets (n+1,)` and `components (n_dofs,)` (CSR style), and one
-  global numbering across carriers. Helper `dof("node", row, "uz") -> int`.
+- Per carrier and entity, the component set is the union over the formulations touching it,
+  plus couplings (e.g. a reference vertex). `count` must agree between formulations sharing
+  an entity.
+- Components follow vocabulary order, so layouts are deterministic.
+- Numbering: carrier by carrier (vertices, edges, faces, cells), entity by entity, slot by
+  slot, component by component. Consumers renumber if they need bandwidth.
+- Helper `layout.dof(Carrier.EDGE, edge_row, "un", slot=1) -> int`.
 
 ## Examples
 
 | Model | Components |
 |---|---|
-| Disc in XY | node `ux uy` |
-| Kirchhoff plate in XY | node `uz rx ry` (plato `w theta_x theta_y`; sign mapping documented in the formulation) |
-| Solid | node `ux uy uz` |
-| Shell | node `ux uy uz rx ry rz` (drilling `rz` optional) |
-| Lower bound disc, edge equilibrium | edge `un ut1` |
+| Disc TRI3 in XY | vertex `ux uy` |
+| Disc TRI6 in XY | vertex `ux uy`, edge `ux uy` |
+| Kirchhoff plate in XY | vertex `uz rx ry` (plato `w theta_x theta_y`; sign mapping documented in the formulation) |
+| Solid TET10 | vertex `ux uy uz`, edge `ux uy uz` |
+| Shell | vertex `ux uy uz rx ry rz` (drilling `rz` optional) |
+| Strict lower bound disc TRI3 | edge `un ut1`, count 2 |
+| Normal traction TET4 | vertex `ux uy uz`, face `un` |
