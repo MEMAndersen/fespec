@@ -45,5 +45,6 @@ Read in order. Each file is short and covers one concept.
 | 30 | [reference-cases](docs/30-reference-cases.md) | Models the design must express |
 | 40 | [roadmap](docs/40-roadmap.md) | Milestones |
 | 41 | [open-questions](docs/41-open-questions.md) | Undecided items |
+| - | [implementation plan](docs/impl/README.md) | Stages, pause points, [naming](docs/impl/naming.md), [decisions](docs/impl/decisions.md) |
 
 [CLAUDE.md](CLAUDE.md) holds conventions for AI-assisted implementation.

@@ -1,0 +1,40 @@
+# Naming register
+
+[Plan](README.md)
+
+Names for discussion. Settle each at the stage listed; then log it in [decisions](decisions.md).
+"Clash" marks names that already mean something else in shapemesh or ReCoDeAn.
+
+## Conventions (settle in S0)
+
+- Classes nouns, functions verbs (`resolve`, `validate`, `save_spec`).
+- Spec fields name the thing, not the type: `material="C30"`, not `material_name=`.
+- References to other items are plain `str` names; no `_ref` / `_id` suffixes.
+- Plurals for collections (`materials`, `load_cases`), singular `kind` for discriminators.
+- Mesh words follow shapemesh: `label`, `dim`, `tag` (id), `row` (zero-based index).
+
+## Register
+
+| # | Current | Where | Alternatives | Leaning | Stage |
+|---|---|---|---|---|---|
+| N1 | `resolve(spec, mesh)` | entry function | `assemble_model` (plato), `build_model`, `bind` | `resolve` ("build" clashes with shapemesh `build()`) | S1 |
+| N2 | `ModelSpec` | top container | `Spec`, `Model`, `ModelDefinition` (ReCoDeAn `ProblemDefinition`) | `ModelSpec` | S1 |
+| N3 | `ResolvedModel` | resolve output | `Model`, `BoundModel`, `MeshedModel` | `ResolvedModel` | S1 |
+| N4 | `Group(label, dim)` | selector | `Label`, `Sel`; clash: shapemesh `PhysicalGroup` | `Group` or `Label`; discuss | S1 |
+| N5 | `Kin` | DOF vocabulary enum | `Dof`, `Component`, `KinComp` | discuss: `Kin` is short but cryptic | S1 |
+| N6 | `Carrier` | node/edge/face/element | `Site`, `Host`, `On`; clash: gmsh "entity" | `Carrier` | S1 |
+| N12 | `Issue` | validation item | `Diagnostic`, `Problem` (clash: ReCoDeAn `Problem`) | `Issue` | S1 |
+| N13 | `Formulation`, `FormulationInfo` | element family | `ElementFamily`, `ElementKind`; clash: shapemesh `ElementType` | `Formulation`; drop the `Info` suffix | S1 |
+| N7 | `Domain` | region assignment | `Part`, `Region`, `Assignment` | `Domain` | S2 |
+| N8 | `Overlay` | additive region data | `Layer`, `Addition` | discuss together with Q4 | S2 |
+| N9 | `Support` | prescribed DOFs | `BoundaryCondition`, `Constraint` | `Support` (short, structural) | S2 |
+| N10 | `Coupling` | embedded, ties, ref points | `Connection` (ReCoDeAn), `Constraint`, `Link` | `Coupling` | S2 |
+| N11 | `target=` | field on items | `region=` (ReCoDeAn), `on=`, `where=` | `target` (plato) | S2 |
+| N14 | `Load.components`, `per=` | load values and measure | `values`, `measure=`, `intensity` | `components`, `per` | S2 |
+| N15 | `LoadCase.scaled` / `fixed` | FELA split | `variable`/`permanent`, `scalable`/`constant` (plato) | discuss: Eurocode readers expect permanent/variable, but scaling is the real meaning | S2 |
+| N16 | `Combination.terms` | load combination | `factors`, `LoadCombination` | `Combination`, `factors` | S2 |
+| N17 | `Analysis.kind`, `options` | analysis | `type`, `settings`, `solver_options` | `kind`, `options` | S2 |
+| N18 | `Frame`, `Fixed`, `Normal(of=)` | local axes | `CoordinateSystem`, `Basis`, `LocalAxes` | `Frame`; `Fixed` may read like a support preset, consider `Basis(e1, e2)` | S2 |
+| N19 | `save_spec` / `load_spec` | JSON | `to_json`/`from_json` methods, `dump`/`load` | free functions, shapemesh style | S3 |
+| N20 | `ResolvedDomain.blocks` | element tables | `tables`, `by_type` | `blocks` (shapemesh word) | S4 |
+| N21 | `DofLayout`, `dof()` | numbering | `DofMap`, `Numbering` | `DofLayout` | S5 |
