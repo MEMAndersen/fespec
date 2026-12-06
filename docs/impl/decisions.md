@@ -19,3 +19,4 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | D7: keyword-only constructors, except selectors | [S0](s0-decisions.md) |
 | 2026-12-06 | D8: naming conventions in [naming](naming.md); ReCoDeAn names carry no weight | [S0](s0-decisions.md) |
 | 2026-12-06 | DOF vocabulary enum named `Dof` | N5 |
+| 2026-12-06 | Element declaration class named `Formulation` (was `Formulation`) | N13 |

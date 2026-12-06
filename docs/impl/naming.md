@@ -24,7 +24,7 @@ Names for discussion. Settle each at the stage listed; then log it in [decisions
 | N5 | `Dof` | DOF vocabulary enum | `Kin`, `Component` | Decision: `Dof` (2026-12-06) | S1 |
 | N6 | `Carrier` | node/edge/face/element | `Site`, `Host`, `On`; clash: gmsh "entity" | `Carrier` | S1 |
 | N12 | `Issue` | validation item | `Diagnostic`, `Problem` (clash: ReCoDeAn `Problem`) | `Issue` | S1 |
-| N13 | `Formulation`, `FormulationInfo` | element family | `ElementFamily`, `ElementKind`; clash: shapemesh `ElementType` | `Formulation`; drop the `Info` suffix | S1 |
+| N13 | `Formulation`, `Formulation` | element family | `ElementFamily`, `ElementKind`; clash: shapemesh `ElementType` | Decision: `Formulation` (2026-12-06), docs say "element formulation" | S1 |
 | N7 | `Domain` | region assignment | `Part`, `Region`, `Assignment` | `Domain` | S2 |
 | N8 | `Overlay` | additive region data | `Layer`, `Addition` | discuss together with Q4 | S2 |
 | N9 | `Support` | prescribed DOFs | `BoundaryCondition`, `Constraint` | `Support` (short, structural) | S2 |

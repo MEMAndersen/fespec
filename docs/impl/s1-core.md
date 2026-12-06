@@ -11,7 +11,7 @@
 | `spec/names.py` | name rules (non-empty, no quotes/newlines, like shapemesh labels) |
 | `spec/selectors.py` | `Group(label, dim)`, `Union`, `Intersection`, `Difference`; equality, hashing, `labels()` |
 | `kinematics.py` | `Dof`, `LoadComp` `StrEnum`, conjugate map, `Carrier` |
-| `registry.py` | `Registry[T]` generic; instances for formulations, materials, sections, overlays, analyses; `FormulationInfo` |
+| `registry.py` | `Registry[T]` generic; instances for formulations, materials, sections, overlays, analyses; `Formulation` |
 
 ## Tests
 

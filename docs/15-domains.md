@@ -10,7 +10,7 @@ Domain(
     formulation="disc.stress.tri6",
     material="C30",
     section="t200",
-    options={},                 # validated against FormulationInfo.params
+    options={},                 # validated against Formulation.params
 )
 ```
 

@@ -17,7 +17,7 @@ ResolvedModel
   frames: dict[name, (3, 3) array]
 
 ResolvedDomain
-  name, formulation: FormulationInfo, material, section, options
+  name, formulation: Formulation, material, section, options
   blocks: dict[ElementType, ElementTable]   # connectivity in node rows, element tags
   entity_rows: per element, source shapemesh entity tag
 
