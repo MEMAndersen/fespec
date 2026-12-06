@@ -9,7 +9,7 @@
 | `errors.py` | `FespecError`, `SpecError`, `ValidationError(report)` |
 | `validation/issues.py` | `Issue`, `Severity`, `ValidationReport` (D5) |
 | `spec/names.py` | name rules (non-empty, no quotes/newlines, like shapemesh labels) |
-| `spec/selectors.py` | `Label(label, dim)`, `Union`, `Intersection`, `Difference`; equality, hashing, `labels()` |
+| `spec/selectors.py` | `Label(name, dim)`, `Union`, `Intersection`, `Difference`; equality, hashing, `labels()` |
 | `kinematics.py` | `Dof`, `LoadComp` `StrEnum`, conjugate map, `Carrier` |
 | `registry.py` | `Registry[T]` generic; instances for formulations, materials, sections, overlays, analyses; `Formulation` |
 
