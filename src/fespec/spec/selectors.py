@@ -11,7 +11,7 @@ from typing import override
 from fespec.errors import SpecError
 from fespec.spec.names import check_name
 
-__all__ = ["Difference", "Intersection", "Label", "Selector", "Union"]
+__all__ = ["AllOf", "AnyOf", "Label", "Minus", "Selector"]
 
 _MAX_DIM = 3
 
@@ -30,14 +30,14 @@ class Selector(ABC):
     def labels(self) -> tuple["Label", ...]:
         """Every `Label` used, in first-use order, without duplicates."""
 
-    def __or__(self, other: "Selector") -> "Union":
-        return Union(self, other)
+    def __or__(self, other: "Selector") -> "AnyOf":
+        return AnyOf(self, other)
 
-    def __and__(self, other: "Selector") -> "Intersection":
-        return Intersection(self, other)
+    def __and__(self, other: "Selector") -> "AllOf":
+        return AllOf(self, other)
 
-    def __sub__(self, other: "Selector") -> "Difference":
-        return Difference(self, other)
+    def __sub__(self, other: "Selector") -> "Minus":
+        return Minus(self, other)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,13 +68,13 @@ class Label(Selector):
 
 
 @dataclass(frozen=True, slots=True, init=False)
-class Union(Selector):
-    """Entities in any of ``parts``: ``Union(a, b, c)`` or ``a | b | c``."""
+class AnyOf(Selector):
+    """Entities in any of ``parts`` (set union): ``AnyOf(a, b, c)`` or ``a | b | c``."""
 
     parts: tuple[Selector, ...]
 
     def __init__(self, *parts: Selector) -> None:
-        object.__setattr__(self, "parts", _check_parts(parts, what="Union"))
+        object.__setattr__(self, "parts", _check_parts(parts, what="AnyOf"))
 
     @property
     @override
@@ -86,18 +86,18 @@ class Union(Selector):
         return _labels_of(self.parts)
 
     @override
-    def __or__(self, other: Selector) -> "Union":
-        return Union(*self.parts, other)
+    def __or__(self, other: Selector) -> "AnyOf":
+        return AnyOf(*self.parts, other)
 
 
 @dataclass(frozen=True, slots=True, init=False)
-class Intersection(Selector):
-    """Entities in every one of ``parts``: ``Intersection(a, b)`` or ``a & b``."""
+class AllOf(Selector):
+    """Entities in every one of ``parts`` (set intersection): ``AllOf(a, b)`` or ``a & b``."""
 
     parts: tuple[Selector, ...]
 
     def __init__(self, *parts: Selector) -> None:
-        object.__setattr__(self, "parts", _check_parts(parts, what="Intersection"))
+        object.__setattr__(self, "parts", _check_parts(parts, what="AllOf"))
 
     @property
     @override
@@ -109,19 +109,19 @@ class Intersection(Selector):
         return _labels_of(self.parts)
 
     @override
-    def __and__(self, other: Selector) -> "Intersection":
-        return Intersection(*self.parts, other)
+    def __and__(self, other: Selector) -> "AllOf":
+        return AllOf(*self.parts, other)
 
 
 @dataclass(frozen=True, slots=True)
-class Difference(Selector):
-    """Entities in ``base`` but not in ``minus``: ``Difference(a, b)`` or ``a - b``."""
+class Minus(Selector):
+    """Entities in ``base`` but not in ``cut``: ``Minus(a, b)`` or ``a - b``."""
 
     base: Selector
-    minus: Selector
+    cut: Selector
 
     def __post_init__(self) -> None:
-        _check_parts((self.base, self.minus), what="Difference")
+        _check_parts((self.base, self.cut), what="Minus")
 
     @property
     @override
@@ -130,7 +130,7 @@ class Difference(Selector):
 
     @override
     def labels(self) -> tuple[Label, ...]:
-        return _labels_of((self.base, self.minus))
+        return _labels_of((self.base, self.cut))
 
 
 def _check_dim(dim: object, *, what: str) -> None:

@@ -1,6 +1,6 @@
 import pytest
 
-from fespec import Difference, Intersection, Label, SpecError, Union
+from fespec import AllOf, AnyOf, Label, Minus, SpecError
 
 
 def test_label_is_positional_and_hashable():
@@ -32,20 +32,20 @@ def test_label_is_frozen():
 
 def test_operators_build_set_operations():
     a, b, c = Label("a", 2), Label("b", 2), Label("c", 2)
-    assert a | b == Union(a, b)
-    assert a & b == Intersection(a, b)
-    assert a - b == Difference(a, b)
-    assert a | b | c == Union(a, b, c)
-    assert a & b & c == Intersection(a, b, c)
-    assert (a | b) - c == Difference(Union(a, b), c)
+    assert a | b == AnyOf(a, b)
+    assert a & b == AllOf(a, b)
+    assert a - b == Minus(a, b)
+    assert a | b | c == AnyOf(a, b, c)
+    assert a & b & c == AllOf(a, b, c)
+    assert (a | b) - c == Minus(AnyOf(a, b), c)
 
 
 def test_equality_is_structural_and_order_sensitive():
     a, b = Label("a", 2), Label("b", 2)
-    assert Union(a, b) == Union(Label("a", 2), Label("b", 2))
-    assert Union(a, b) != Union(b, a)
-    assert Union(a, b) != Intersection(a, b)
-    assert len({Union(a, b), Union(a, b), Difference(a, b)}) == 2
+    assert AnyOf(a, b) == AnyOf(Label("a", 2), Label("b", 2))
+    assert AnyOf(a, b) != AnyOf(b, a)
+    assert AnyOf(a, b) != AllOf(a, b)
+    assert len({AnyOf(a, b), AnyOf(a, b), Minus(a, b)}) == 2
 
 
 def test_dim_and_labels():
@@ -59,14 +59,14 @@ def test_set_operations_reject_mixed_dims():
     with pytest.raises(SpecError, match="share one dim"):
         _ = Label("a", 2) | Label("b", 1)
     with pytest.raises(SpecError, match="share one dim"):
-        Difference(Label("a", 2), Label("b", 1))
+        Minus(Label("a", 2), Label("b", 1))
 
 
 def test_set_operations_need_two_selectors():
     with pytest.raises(SpecError, match="at least two"):
-        Union(Label("a", 2))
+        AnyOf(Label("a", 2))
 
 
 def test_set_operations_reject_plain_strings_with_hint():
     with pytest.raises(SpecError, match=r'write Label\("name", dim\)'):
-        Union(Label("a", 2), "b")  # pyright: ignore[reportArgumentType]
+        AnyOf(Label("a", 2), "b")  # pyright: ignore[reportArgumentType]

@@ -21,7 +21,7 @@ Domain(
   listed (port plato's overlap check).
 - Elements of a dim no domain uses are ignored (e.g. 1D boundary lines used only for loads).
 - Domains may target selector unions/differences, so overlapping shapemesh labels can be split
-  cleanly: `Difference(Label("slab",2), Label("strip",2))`.
+  cleanly: `Minus(Label("slab",2), Label("strip",2))`.
 
 ## Overlays (additive)
 
