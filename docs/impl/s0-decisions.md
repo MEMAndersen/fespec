@@ -13,7 +13,7 @@ below are applied.
 | D4 | **Where cross-references are checked** (GUI review) | constructors / `validate()` only | constructors check only their own fields; dangling names, kinds and mesh checks only in `validate()`, so a GUI can hold an incomplete spec |
 | D5 | **Structured error references** (GUI review) | `path: str` / tuple of keys | `Issue.ref: tuple[str \| int, ...]` e.g. `("domains", "web", "material")`, plus `labels` and `tags` fields; string form only for printing |
 | D6 | Mutability | frozen + `replace()` / mutable builder | frozen items; `ModelSpec.with_(...)` helpers for GUI edits |
-| D7 | Keyword-only constructors | all kw-only / first arg positional | kw-only, except selector-like `Group(label, dim)` |
+| D7 | Keyword-only constructors | all kw-only / first arg positional | kw-only, except selector-like `Label(label, dim)` |
 | D8 | Naming conventions | see [naming](naming.md) | settle N1-N6 now, rest at their stage |
 
 ## Doc changes if leanings hold

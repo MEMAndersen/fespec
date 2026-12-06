@@ -40,7 +40,7 @@ beam = Rectangle((0, 0), 4.0, 2.0, label="beam")
 left, right, top = (Line(..., label=n) for n in ("left", "right", "top"))
 mesh = build([beam, left, right, top], MeshSettings(element_size=0.1, order=2))
 
-web = Group("beam", 2)
+web = Label("beam", 2)
 spec = ModelSpec(
     materials={"C30": Concrete(fc=30.0, nu=0.6), "B500": Steel(fy=500.0)},
     sections={"t200": Thickness(t=0.2)},
@@ -50,9 +50,9 @@ spec = ModelSpec(
         "rx": SmearedReinforcement(target=web, material="B500", rho=0.015, angle=0.0),
         "ry": SmearedReinforcement(target=web, material="B500", rho=0.015, angle=90.0),
     },
-    supports={"left": Support(target=Group("left", 1), fixed=(Dof.UY,)),
-              "sym": Symmetry(target=Group("right", 1), normal="x")},
-    load_cases={"LC1": LoadCase(scaled={"q": Load(target=Group("top", 1),
+    supports={"left": Support(target=Label("left", 1), fixed=(Dof.UY,)),
+              "sym": Symmetry(target=Label("right", 1), normal="x")},
+    load_cases={"LC1": LoadCase(scaled={"q": Load(target=Label("top", 1),
                                                    components={LoadComp.FY: -1.0})})},
 )
 model = resolve(spec, mesh)

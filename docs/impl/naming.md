@@ -20,7 +20,7 @@ Names for discussion. Settle each at the stage listed; then log it in [decisions
 | N1 | `resolve(spec, mesh)` | entry function | `assemble_model` (plato), `build_model`, `bind` | `resolve` ("build" clashes with shapemesh `build()`) | S1 |
 | N2 | `ModelSpec` | top container | `Spec`, `Model`, `ModelDefinition` (ReCoDeAn `ProblemDefinition`) | `ModelSpec` | S1 |
 | N3 | `ResolvedModel` | resolve output | `Model`, `BoundModel`, `MeshedModel` | `ResolvedModel` | S1 |
-| N4 | `Group(label, dim)` | selector | `Label`, `Sel`; clash: shapemesh `PhysicalGroup` | `Group` or `Label`; discuss | S1 |
+| N4 | `Label(name, dim)` | selector | `Group`, `DimLabel` | Decision: `Label`, plus plain string where the item fixes dim (2026-12-06) | S1 |
 | N5 | `Dof` | DOF vocabulary enum | `Kin`, `Component` | Decision: `Dof` (2026-12-06) | S1 |
 | N6 | `Carrier` | node/edge/face/element | `Site`, `Host`, `On`; clash: gmsh "entity" | `Carrier` | S1 |
 | N12 | `Issue` | validation item | `Diagnostic`, `Problem` (clash: ReCoDeAn `Problem`) | `Issue` | S1 |

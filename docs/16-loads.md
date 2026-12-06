@@ -6,7 +6,7 @@
 
 ```python
 Load(
-    target=Group("top", 1),
+    target=Label("top", 1),
     components={"fy": -1.0},           # conjugate load names, see dofs
     distribution=Constant(),           # how the value varies over the target
     frame="global",                    # or "local" (normal/tangent) for lines and surfaces

@@ -23,6 +23,6 @@
    their own fields (D4). Dangling names, registry kinds and mesh checks run in `validate()`,
    so an incomplete spec can exist (GUI). `resolve()` always validates.
 10. **Frozen, keyword-only.** Items are frozen (D6) and take keyword-only arguments (D7),
-    except selectors such as `Group("web", 2)`.
+    except selectors such as `Label("web", 2)`.
 11. **Small public API.** `ModelSpec`, the spec item types, `resolve`, `ResolvedModel`,
    registries, errors.

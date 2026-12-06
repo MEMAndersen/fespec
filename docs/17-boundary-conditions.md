@@ -6,7 +6,7 @@
 
 ```python
 Support(
-    target=Group("left", 1),
+    target=Label("left", 1),
     fixed=("ux", "uy"),            # components set to zero
     prescribed={},                 # component -> value (FESA settlement), optional
     frame=None,                    # node frame name, None = global
