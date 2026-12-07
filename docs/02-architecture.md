@@ -19,6 +19,7 @@ ModelSpec
   sections:       dict[name, Section]
   domains:        dict[name, Domain]          # label -> formulation + material + section
   overlays:       dict[name, Overlay]          # additive data, e.g. smeared reinforcement
+  couplings:      dict[name, Coupling]    # kinematic (S8), embedded_bar (S9)
   frames:         dict[name, Frame]       # local bases for supports and loads
   supports:       dict[name, Support]
   load_cases:     dict[name, LoadCase]
@@ -27,7 +28,7 @@ ModelSpec
   description:    str
 ```
 
-`couplings` join in S8. The format version lives in the JSON document, not on the spec (S3).
+The format version lives in the JSON document, not on the spec (S3).
 Edit helpers (D6): `spec.with_(field=...)`, `spec.with_item(collection, name, item)`,
 `spec.without_item(collection, name)`.
 
@@ -61,7 +62,9 @@ fespec/
 1. Read node table and element blocks from the mesh.
 2. Resolve all selectors to row sets ([mesh-link](10-mesh-link.md)).
 3. Resolve domains to element tables and per-element material/section indices.
-4. Build DOF layout per node from the formulations active at that node.
-5. Resolve supports, couplings and loads against that layout.
-6. Run validation rules; raise `ValidationError(report)` if any error.
-7. Return `ResolvedModel` ([resolved-model](21-resolved-model.md)).
+4. Resolve couplings; kinematic coupling points add their components.
+5. Build DOF layout per node from the formulations active at that node and the reference
+   nodes.
+6. Resolve supports and loads against that layout.
+7. Run validation rules; raise `ValidationError(report)` if any error.
+8. Return `ResolvedModel` ([resolved-model](21-resolved-model.md)).

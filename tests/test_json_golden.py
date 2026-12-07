@@ -18,10 +18,12 @@ from fespec import (
     AllOf,
     Analysis,
     AnyOf,
+    Bar,
     Basis,
     Combination,
     Concrete,
     Domain,
+    KinematicCoupling,
     Label,
     LinearAlongPath,
     LinearElastic,
@@ -62,6 +64,7 @@ def golden_spec() -> ModelSpec:
         sections={
             "t200": Thickness(t=200.0),
             "slab": Plate(t=250.0, offset=10.0),
+            "bar": Bar(area=314.0),
         },
         domains={
             "beam": Domain(
@@ -122,6 +125,13 @@ def golden_spec() -> ModelSpec:
             ),
             "LC2": LoadCase(
                 constant={"p": Load(target=Label("corner", 0), components={"fx": 3.0})},
+            ),
+        },
+        couplings={
+            "joint": KinematicCoupling(
+                target=Label("pier_top", 1),
+                point=Label("ref", 0),
+                components=("ux", "uy", "rz"),
             ),
         },
         combinations={"ULS": Combination(factors={"LC1": 1.5, "LC2": 1.2})},
@@ -199,6 +209,7 @@ def test_golden_spec_covers_everything():
     required: set[type] = {
         ModelSpec,
         Domain,
+        KinematicCoupling,
         Support,
         Load,
         LoadCase,
@@ -215,6 +226,7 @@ def test_golden_spec_covers_everything():
         regs.overlays,
         regs.frames,
         regs.distributions,
+        regs.couplings,
     ):
         required |= {registry.get(name) for name in registry}
     seen: dict[type, set[str]] = {}

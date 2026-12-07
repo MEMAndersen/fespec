@@ -4,13 +4,14 @@ Resolve evaluates each load's distribution at the nodes of its target elements. 
 integrate; `fespec.integrate` has an optional reference integrator for Lagrange elements.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec.kinematics import CONJUGATE, Dof
 from fespec.resolve.domains import ElementTable, ResolvedDomain
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex, frozen
@@ -88,14 +89,16 @@ def resolve_load_cases(
     frames: Mapping[str, ResolvedFrame],
     out: Collector,
     *,
+    extra: Sequence[tuple[IntArray, tuple[str, ...]]] = (),
     check_components: bool = True,
 ) -> tuple[Mapping[str, ResolvedLoadCase], Mapping[str, ResolvedLoadCase]]:
     """Resolve load cases, then combinations from them.
 
+    ``extra`` adds ``(node rows, components)`` from couplings, as in `accepted_nodes`.
     ``check_components`` is False when some domain failed to resolve, so that missing
     components are not reported again as a consequence.
     """
-    nodes_with = accepted_nodes(index, domains)
+    nodes_with = accepted_nodes(index, domains, extra)
     cases: dict[str, ResolvedLoadCase] = {}
     for case_name, case in spec.load_cases.items():
         roles: dict[str, list[ResolvedLoad]] = {"scaled": [], "constant": []}
@@ -130,9 +133,21 @@ def resolve_load_cases(
     return MappingProxyType(cases), MappingProxyType(combinations)
 
 
-def accepted_nodes(index: MeshIndex, domains: tuple[ResolvedDomain, ...]) -> dict[str, IntArray]:
-    """Per load component, the sorted node rows of domains whose formulation accepts it."""
+def accepted_nodes(
+    index: MeshIndex,
+    domains: tuple[ResolvedDomain, ...],
+    extra: Sequence[tuple[IntArray, tuple[str, ...]]] = (),
+) -> dict[str, IntArray]:
+    """Per load component, the sorted node rows that accept it.
+
+    A node accepts the load components of its domains' formulations, plus the conjugates of
+    ``extra`` node components (kinematic coupling points).
+    """
     found: dict[str, list[IntArray]] = {}
+    for rows, comps in extra:
+        for comp in comps:
+            if comp in Dof:
+                found.setdefault(CONJUGATE[Dof(comp)], []).append(rows)
     for domain in domains:
         nodes = index.node_rows({t: b.rows for t, b in domain.blocks.items()})
         for comp in domain.formulation.load_components:

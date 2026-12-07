@@ -28,7 +28,7 @@ Names for discussion. Settle each at the stage listed; then log it in [decisions
 | N7 | `Domain` | region assignment | `Part`, `Region`, `Assignment` | Decision: `Domain` (2026-12-06) | S2 |
 | N8 | `Overlay` | additive region data | `Layer`, `Addition` | Decision: `Overlay` (2026-12-06); Q4 answered: overlay | S2 |
 | N9 | `Support` | prescribed DOFs | `BoundaryCondition`, `Constraint` | Decision: `Support`; presets `Support.clamped/pinned/symmetry` (2026-12-06) | S2 |
-| N10 | `Coupling` | embedded, ties, ref points | `Connection` (ReCoDeAn), `Constraint`, `Link` | `Coupling` | S2 |
+| N10 | `Coupling` | kinematic, embedded bars, ties | `Connection` (ReCoDeAn), `Constraint`, `Link` | `Coupling` | S2 |
 | N11 | `target=` | field on items | `region=` (ReCoDeAn), `on=`, `where=` | Decision: `target` (2026-12-06) | S2 |
 | N14 | `Load.components`, `per=` | load values and measure | `values`, `measure=`, `intensity` | Decision: `components`, `per` (`Per` StrEnum) (2026-12-06) | S2 |
 | N15 | `LoadCase.scaled` / `constant` | FELA split | `variable`/`permanent`, `scalable`/`constant` (plato) | Decision: `scaled` / `constant` (2026-12-07, S2 review; was `fixed`) | S2 |

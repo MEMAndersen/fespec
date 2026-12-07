@@ -1,6 +1,6 @@
 # S7 Port plato
 
-[Plan](README.md) | Prev: [S6](s6-resolve-loads.md) | Next: [S8](s8-later.md)
+[Plan](README.md) | Prev: [S6](s6-resolve-loads.md) | Next: [S8](s8-couplings.md)
 
 ## Build (in the plato repo)
 

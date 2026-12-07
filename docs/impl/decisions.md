@@ -47,6 +47,12 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | `ResolvedLoad` per load and element type with values at element nodes; combinations are `ResolvedLoadCase`s with factors on each load | S6 |
 | 2026-12-06 | `model.loading(name=None)` default: the only analysis' loading, else the only case | S6 |
 | 2026-12-06 | Q6: `fespec.integrate.nodal_loads` reference integrator for `POINT1 LINE2 LINE3 TRI3 TRI6` | S6 |
+| 2026-12-06 | S7: plato keeps `ModelSpecification` as a facade with `to_fespec()`; plato-only checks (surface moments) stay in plato | S7, plato PR 1 |
+| 2026-12-06 | Couplings are registered kinds; fespec resolves its own kinds, consumer kinds pass through with a warning | S8 |
+| 2026-12-06 | Point coupling: target must be a selector; no frame on the coupling (frames go on the supports/loads at the point) | S8 |
+| 2026-12-06 | Coupling point components join the DOF layout and their conjugates count as accepted load components | S8 |
+| 2026-12-06 | `Bar(area)` section, kind `bar` | S8 |
+| 2026-12-06 | JSON format 0.3 (was 0.2 before `normal` took it): optional `couplings` collection | S8 |
 | 2026-12-06 | Q11: DOFs live on mesh entities: `Carrier` is `vertex edge face cell`, `Formulation.dofs` maps carriers to `Slots(*components, count)`; higher-order nodes are geometry only; slots are shared; fespec fixes edge/face orientation from global vertex rows | S1 rework, thread discussion |
 | 2026-12-06 | Layout over entities: one `CarrierLayout` per carrier with `(n, max_count, n_comp)` table; numbering carrier, entity, slot, component | S5 rework |
 | 2026-12-06 | Supports reach vertices, edges and faces inside the target; per carrier that has the component, every target entity must carry it | S5 rework |
@@ -56,9 +62,16 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-08 | Topology uses one int64 key per edge/face row (row sort only past 2M vertices) and a mask for unique entity ids. 1M TET10: resolve 4.5 s against 75 s meshing (was 14 s) | S5 review |
 | 2026-12-08 | `Normal` points away from the domain elements it bounds, not along the drawn direction; `outward_from` picks the side where elements lie on both (`frame.ambiguous` otherwise); without adjacent elements it follows the winding (`frame.no_host` warning) | S5 review |
 | 2026-12-06 | Load acceptance stays per node and formulation (`load_components`); `nodal_loads` maps midside nodes to edge slots | S6 rework |
+| 2026-12-06 | A carrier may equal the formulation dim: a line element is an edge, a triangle a face, so bars share edge slots with their host (relaxes S1's strict rule) | S8 |
 | 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
 | 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |
 | 2026-12-07 | Renamed `Support.fixed` to `restrained` and `LoadCase.fixed` to `constant`: "fixed" read as a clamped support and meant two things | S2 review |
 | 2026-12-08 | One frozen golden spec file per format version in `tests/data`; tests for read compatibility, writer drift and coverage of every kind and optional field | S3 review |
 | 2026-12-08 | JSON format 0.2 for the new frame kind `normal` (S5); couplings move to 0.3 (S8). Found by the golden-file coverage test | S3 review |
 | 2026-12-09 | `ResolvedLoad` holds an `ElementTable` on the shared mesh table instead of copied connectivity; `values` is read only and a constant load is a broadcast view | S6 review |
+| 2026-12-10 | Renamed `RigidToPoint` to `KinematicCoupling` (kind `kinematic`, the Abaqus term) and `reference` to `point`; leaves room for a `distributing` kind | S8 review |
+| 2026-12-10 | fespec computes the kinematic constraint rows (`fespec.constraints`, small rotations, Lagrange layout); resolved couplings carry the offsets | S8 review |
+| 2026-12-10 | Conforming `Embedded` dropped: shared nodes need no coupling. Embedded bars become S9: non-conforming, bond and anchorage in the spec, resolved as segments with one host element each | S8 review |
+| 2026-12-10 | Gap check only in the highest dim used by any domain; lower-dim domains (bars, shells in solids) cover part of their dim by nature | S8 review |
+| 2026-12-10 | S9 embedded bars are polylines; curved bars are discretised by the user | S8 review |
+| 2026-12-10 | S9 plan: name `EmbeddedBar`; bond and anchorage as registered kinds; boundary segments keep all touching hosts, flagged shared; outside parts an error unless accepted (then no host); host formulations follow the listed domains | S8 review |

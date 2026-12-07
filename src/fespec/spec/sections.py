@@ -6,7 +6,7 @@ from typing import ClassVar
 
 from fespec.spec._checks import check_finite, check_positive
 
-__all__ = ["Plate", "Section", "Thickness"]
+__all__ = ["Bar", "Plate", "Section", "Thickness"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -48,3 +48,18 @@ class Plate(Section):
         if self.t is not None:
             check_positive(self.t, what="Plate.t")
         check_finite(self.offset, what="Plate.offset")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Bar(Section):
+    """Cross-section of a truss member or embedded bar.
+
+    Attributes:
+        area: Cross-section area, positive.
+    """
+
+    kind: ClassVar[str] = "bar"
+    area: float
+
+    def __post_init__(self) -> None:
+        check_positive(self.area, what="Bar.area")

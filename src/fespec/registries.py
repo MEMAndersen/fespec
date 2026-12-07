@@ -11,15 +11,17 @@ Consumers register at import time::
 from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
+from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Overlay, SmearedReinforcement
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import Constant, Distribution, LinearAlongPath
 from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
-from fespec.spec.sections import Plate, Section, Thickness
+from fespec.spec.sections import Bar, Plate, Section, Thickness
 
 __all__ = [
     "Registries",
     "analyses",
+    "couplings",
     "default",
     "distributions",
     "formulations",
@@ -34,7 +36,7 @@ def _name(item: Formulation | AnalysisKind) -> str:
     return item.name
 
 
-def _kind(cls: type[Material | Section | Overlay | Frame | Distribution]) -> str:
+def _kind(cls: type[Material | Section | Overlay | Coupling | Frame | Distribution]) -> str:
     return cls.kind
 
 
@@ -58,6 +60,10 @@ def _overlays() -> Registry[type[Overlay]]:
     return Registry("overlay kind", _kind)
 
 
+def _couplings() -> Registry[type[Coupling]]:
+    return Registry("coupling kind", _kind)
+
+
 def _frames() -> Registry[type[Frame]]:
     return Registry("frame kind", _kind)
 
@@ -78,6 +84,7 @@ class Registries:
     materials: Registry[type[Material]] = field(default_factory=_materials)
     sections: Registry[type[Section]] = field(default_factory=_sections)
     overlays: Registry[type[Overlay]] = field(default_factory=_overlays)
+    couplings: Registry[type[Coupling]] = field(default_factory=_couplings)
     frames: Registry[type[Frame]] = field(default_factory=_frames)
     distributions: Registry[type[Distribution]] = field(default_factory=_distributions)
 
@@ -87,9 +94,10 @@ class Registries:
         regs = cls()
         for material in (LinearElastic, PlateYieldMoments, Concrete, Steel):
             regs.materials.register(material)
-        for section in (Thickness, Plate):
+        for section in (Thickness, Plate, Bar):
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
+        regs.couplings.register(KinematicCoupling)
         regs.frames.register(Basis)
         regs.frames.register(Normal)
         for distribution in (Constant, LinearAlongPath):
@@ -105,5 +113,6 @@ analyses = default.analyses
 materials = default.materials
 sections = default.sections
 overlays = default.overlays
+couplings = default.couplings
 frames = default.frames
 distributions = default.distributions

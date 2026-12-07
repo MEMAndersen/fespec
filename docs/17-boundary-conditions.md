@@ -71,4 +71,4 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 
 - Springs (`Spring(target, stiffness={"uz": k})`): FESA only.
 - Support capacity for FELA (ReCoDeAn `SectionForceSupport`): a support with bounded
-  reactions. Model as a [coupling](18-couplings.md) to a reference node with a material.
+  reactions. Model as a [coupling](18-couplings.md) to a point with a material.

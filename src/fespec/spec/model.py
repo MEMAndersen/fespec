@@ -7,6 +7,7 @@ from typing import Any, Literal
 from fespec.errors import SpecError
 from fespec.spec._checks import freeze_map
 from fespec.spec.analysis import Analysis
+from fespec.spec.couplings import Coupling
 from fespec.spec.domains import Domain, Overlay
 from fespec.spec.frames import Frame
 from fespec.spec.loads import Combination, LoadCase
@@ -21,6 +22,7 @@ type Collection = Literal[
     "sections",
     "domains",
     "overlays",
+    "couplings",
     "frames",
     "supports",
     "load_cases",
@@ -33,6 +35,7 @@ COLLECTIONS: tuple[Collection, ...] = (
     "sections",
     "domains",
     "overlays",
+    "couplings",
     "frames",
     "supports",
     "load_cases",
@@ -46,6 +49,7 @@ _ITEM_TYPES: dict[str, type] = {
     "sections": Section,
     "domains": Domain,
     "overlays": Overlay,
+    "couplings": Coupling,
     "frames": Frame,
     "supports": Support,
     "load_cases": LoadCase,
@@ -67,6 +71,7 @@ class ModelSpec:
         sections: Section name to section.
         domains: Domain name to domain.
         overlays: Overlay name to overlay; applied in this order.
+        couplings: Coupling name to coupling.
         frames: Frame name to frame.
         supports: Support name to support.
         load_cases: Load case name to case.
@@ -79,6 +84,7 @@ class ModelSpec:
     sections: Mapping[str, Section] = field(default_factory=dict[str, Section])
     domains: Mapping[str, Domain] = field(default_factory=dict[str, Domain])
     overlays: Mapping[str, Overlay] = field(default_factory=dict[str, Overlay])
+    couplings: Mapping[str, Coupling] = field(default_factory=dict[str, Coupling])
     frames: Mapping[str, Frame] = field(default_factory=dict[str, Frame])
     supports: Mapping[str, Support] = field(default_factory=dict[str, Support])
     load_cases: Mapping[str, LoadCase] = field(default_factory=dict[str, LoadCase])

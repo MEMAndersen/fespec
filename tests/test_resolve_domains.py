@@ -3,15 +3,20 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
-from shapemesh import ElementType, Mesh
+from shapemesh import ElementType, Line, Mesh, MeshSettings, Rectangle, Vec3, build
 
 from fespec import (
     AllOf,
     AnalysisKind,
+    Bar,
+    Carrier,
+    Dof,
     Domain,
+    Formulation,
     Label,
     ModelSpec,
     Registries,
+    Slots,
     Support,
     ValidationError,
     resolve,
@@ -149,6 +154,57 @@ def test_overlap_and_gap_list_tags(r3: ModelSpec, r3m_halves: Mesh, regs: Regist
     )
     assert "TRI6" in gap.message
     assert gap.tags
+
+
+_BAR = Formulation(
+    name="test.bar.line3",
+    dim=1,
+    element_types=frozenset({ElementType.LINE3}),
+    dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY), Carrier.EDGE: Slots(Dof.UX, Dof.UY)},
+    material_kinds=frozenset({"steel"}),
+    section_kinds=frozenset({"bar"}),
+    plane="xy",
+)
+
+
+def _bars_in_beam(r3: ModelSpec, *, with_beam: bool) -> tuple[ModelSpec, Mesh]:
+    mesh = build(
+        shapes=[
+            Rectangle(origin=Vec3(0, 0), dx=4.0, dy=2.0, label="beam"),
+            Line(start=Vec3(0.2, 0.2), end=Vec3(3.8, 0.2), label="bars"),
+        ],
+        settings=MeshSettings(0.5, order=2),
+    )
+    bars = Domain(target="bars", formulation=_BAR.name, material="B500", section="bar16")
+    domains = {"beam": r3.domains["beam"], "bars": bars} if with_beam else {"bars": bars}
+    spec = r3.with_(
+        overlays=r3.overlays if with_beam else {},
+        sections={**r3.sections, "bar16": Bar(area=2.01e-4)},
+        domains=domains,
+        supports={},
+        load_cases={},
+        combinations={},
+        analyses={},
+    )
+    return spec, mesh
+
+
+def test_gaps_are_checked_in_the_highest_dim_only(r3: ModelSpec, regs: Registries):
+    regs.formulations.register(_BAR)
+    spec, mesh = _bars_in_beam(r3, with_beam=True)
+    # The unlabelled boundary lines (dim 1) are not gaps: dim 2 is the highest.
+    model = resolve(spec, mesh, registries=regs)
+    bars = model.domain("bars").blocks[ElementType.LINE3]
+    beam = model.domain("beam").blocks[ElementType.TRI6]
+    # A bar meshed into the beam shares the beam's vertex and edge DOFs.
+    bar_edges = model.topology.elements[ElementType.LINE3].edges[bars.rows]
+    beam_edges = model.topology.elements[ElementType.TRI6].edges[beam.rows]
+    assert np.isin(bar_edges, beam_edges).all()
+    assert model.dof_layout.carriers[Carrier.EDGE].table.shape[0] == len(model.topology.edges)
+    # Without the beam, dim 1 is the highest and the boundary lines are gaps.
+    alone, _ = _bars_in_beam(r3, with_beam=False)
+    codes = {i.code for i in validate(alone, mesh, registries=regs).errors}
+    assert "domain.gap" in codes
 
 
 def test_split_domains_cover_exactly(r3: ModelSpec, r3m_halves: Mesh, regs: Registries):

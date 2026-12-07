@@ -16,6 +16,7 @@ ResolvedModel
   dof_layout: DofLayout           # per carrier: components, counts, table; dof(carrier, row, comp, slot)
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
+  couplings: tuple[ResolvedKinematicCoupling]   # fespec kinds only
   supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
   load_cases: dict[name, ResolvedLoadCase]
   combinations: dict[name, ResolvedLoadCase]   # loads carry term factors

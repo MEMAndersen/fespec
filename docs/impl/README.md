@@ -15,7 +15,9 @@ outline docs before the next stage if something felt forced.
 | [S5](s5-resolve-dofs.md) | DOF layout (node carrier), frames, supports | M2 | R1, R3 supports |
 | [S6](s6-resolve-loads.md) | Loads, distributions, line paths, cases, combinations | M3 | R1, R2, R3 complete |
 | [S7](s7-plato-port.md) | Port plato onto fespec (in plato repo) | M4 | plato tests pass |
-| [S8](s8-later.md) | Couplings, solids, ReCoDeAn port, shells, edge/face carriers | M5-M8 | R4-R8 |
+| [S8](s8-couplings.md) | Couplings: `kinematic` with constraint rows | M5 | R5 |
+| [S9](s9-embedded-bars.md) | Embedded bars: bond, anchorage, segments per host element | M5 | R4, R6 bars |
+| [later](s8-later.md) | Solids, ReCoDeAn port, edge/face carriers, shells | M5-M8 | R6-R8 |
 
 ## Pause protocol
 

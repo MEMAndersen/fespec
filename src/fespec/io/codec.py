@@ -2,12 +2,12 @@
 
 The document is plain JSON::
 
-    {"format": "fespec", "format_version": "0.2", "materials": {...}, ...}
+    {"format": "fespec", "format_version": "0.3", "materials": {...}, ...}
 
-Kinded items (materials, sections, overlays, frames, distributions) carry ``"kind"`` and are
-looked up in the registries. Fields equal to their default are left out. A plain-string target
-stays a string; selectors are ``{"label": name, "dim": d}``, ``{"any_of": [...]}``,
-``{"all_of": [...]}`` and ``{"minus": [base, cut]}``.
+Kinded items (materials, sections, overlays, couplings, frames, distributions) carry
+``"kind"`` and are looked up in the registries. Fields equal to their default are left out.
+A plain-string target stays a string; selectors are ``{"label": name, "dim": d}``,
+``{"any_of": [...]}``, ``{"all_of": [...]}`` and ``{"minus": [base, cut]}``.
 
 Reading never stops at the first problem: every problem becomes an `Issue` whose ref points
 into the document, and `spec_from_dict` raises one `ValidationError`.
@@ -37,7 +37,7 @@ from fespec.validation.issues import Ref
 __all__ = ["FORMAT_VERSION", "load_spec", "save_spec", "spec_from_dict", "spec_to_dict"]
 
 FORMAT = "fespec"
-FORMAT_VERSION = "0.2"
+FORMAT_VERSION = "0.3"
 """Current document version, ``MAJOR.MINOR``. See docs/format-history.md."""
 
 type Json = dict[str, Any]
@@ -230,6 +230,7 @@ def _decode_item(collection: str, value: object, ref: Ref, regs: Registries) -> 
         "materials": regs.materials,
         "sections": regs.sections,
         "overlays": regs.overlays,
+        "couplings": regs.couplings,
         "frames": regs.frames,
     }
     if collection in kinded:

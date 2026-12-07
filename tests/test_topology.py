@@ -80,8 +80,14 @@ def _plate(r1: ModelSpec, formulation: str, target: str = "domain") -> ModelSpec
 
 
 def test_formulation_carrier_rules():
-    with pytest.raises(SpecError, match="dim above 2"):
-        replace(LB_TRI3, dofs={Carrier.FACE: Slots(Dof.UN)})
+    with pytest.raises(SpecError, match="at least 2"):
+        replace(
+            LB_TRI3,
+            dim=1,
+            element_types=frozenset({ElementType.LINE2}),
+            plane="any",
+            dofs={Carrier.FACE: Slots(Dof.UX)},
+        )
     with pytest.raises(SpecError, match="dim 2 formulation"):
         replace(SOLID, dofs={Carrier.EDGE: Slots(Dof.UN)})
     with pytest.raises(SpecError, match="XY plane"):

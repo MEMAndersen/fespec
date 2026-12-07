@@ -140,7 +140,7 @@ def test_formulation_params_type():
         ({"dofs": {"node": Slots("ux")}}, "keys must be carriers"),
         ({"dofs": {}}, "at least one carrier"),
         ({"dofs": {Carrier.VERTEX: ("ux",)}}, "must be Slots"),
-        ({"dofs": {Carrier.FACE: Slots("un")}}, "dim above 2"),
+        ({"dofs": {Carrier.FACE: Slots("un")}}, "need a dim 3"),
         ({"load_components": ("fx", "fx")}, "duplicates"),
         ({"material_kinds": frozenset({" c"})}, "whitespace"),
         ({"plane": "xz"}, "plane must be"),

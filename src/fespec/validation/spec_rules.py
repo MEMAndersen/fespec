@@ -3,10 +3,11 @@
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 
-from fespec.kinematics import Dof, LoadComp
+from fespec.kinematics import CONJUGATE, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
+from fespec.spec.couplings import KinematicCoupling
 from fespec.spec.loads import Load
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
@@ -128,6 +129,7 @@ def _registry(spec: ModelSpec, regs: Registries, out: Collector) -> None:
         _registered(out, ("frames", name), frame.kind, regs.frames)
     used = _domains(spec, regs, out)
     _overlays(spec, regs, out)
+    _couplings(spec, regs, used, out)
     _components(spec, used, out)
     _analyses(spec, regs, used, out)
 
@@ -225,11 +227,36 @@ def _overlays(spec: ModelSpec, regs: Registries, out: Collector) -> None:
             )
 
 
+def _couplings(spec: ModelSpec, regs: Registries, used: list[Formulation], out: Collector) -> None:
+    known = {c for f in used for c in f.components}
+    known |= {d.value for d in Dof if d not in LOCAL_COMPONENTS}
+    for name, coupling in spec.couplings.items():
+        ref = ("couplings", name)
+        if not _registered(out, ref, coupling.kind, regs.couplings):
+            continue
+        if isinstance(coupling, KinematicCoupling):
+            for comp in coupling.components:
+                if comp not in known:
+                    out.error(
+                        "component.unknown",
+                        (*ref, "components"),
+                        f"coupling components must be global; {comp!r} is not one of "
+                        f"{sorted(known)}",
+                    )
+
+
+def _point_components(spec: ModelSpec) -> set[str]:
+    couplings = spec.couplings.values()
+    return {c for k in couplings if isinstance(k, KinematicCoupling) for c in k.components}
+
+
 def _components(spec: ModelSpec, used: list[Formulation], out: Collector) -> None:
     if not used:
         return
-    dofs = {c for f in used for c in f.components}
+    ref_dofs = _point_components(spec)
+    dofs = {c for f in used for c in f.components} | ref_dofs
     loads = {c for f in used for c in f.load_components}
+    loads |= {CONJUGATE[Dof(c)] for c in ref_dofs if c in Dof}
     for name, support in spec.supports.items():
         local_ok = support.frame is not None
         for comp in (*support.restrained, *support.prescribed):
