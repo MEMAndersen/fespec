@@ -11,7 +11,7 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q3 | Registry: entry points, explicit `register_*` calls, or both? | both; entry points for discovery |
 | Q4 | Smeared reinforcement: section layer or domain overlay? | Decision: overlay (2026-12-06, S2) |
 | Q5 | Plate DOF convention: map plato `(w, theta_x, theta_y)` to `(uz, rx, ry)` with which signs? | document in plate formulation; core stays neutral |
-| Q6 | Should resolve integrate loads to nodal vectors for standard Lagrange elements? | optional helper, not in core path |
+| Q6 | Should resolve integrate loads to nodal vectors for standard Lagrange elements? | Decision: optional `fespec.integrate.nodal_loads` (2026-12-06, S6) |
 | Q7 | Builder API on top of plain data (`spec.add_domain(...)`)? | yes, thin, after M1 |
 | Q8 | Does shapemesh need entity adjacency / element-to-entity maps upstream? | likely yes for `Boundary` selector and per-entity data |
 | Q9 | Where do result types live (shared result schema for viewers)? | separate package later |
