@@ -1,0 +1,108 @@
+"""Process-wide registries and the built-in item types (D2: explicit registration).
+
+Consumers register at import time::
+
+    from fespec import registries
+
+    registries.formulations.register(MY_PLATE)
+    registries.materials.register(MyMaterial)
+"""
+
+from dataclasses import dataclass, field
+
+from fespec.registry import AnalysisKind, Formulation, Registry
+from fespec.spec.domains import Overlay, SmearedReinforcement
+from fespec.spec.frames import Basis, Frame
+from fespec.spec.loads import Constant, Distribution, LinearAlongPath
+from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
+from fespec.spec.sections import Plate, Section, Thickness
+
+__all__ = [
+    "Registries",
+    "analyses",
+    "default",
+    "distributions",
+    "formulations",
+    "frames",
+    "materials",
+    "overlays",
+    "sections",
+]
+
+
+def _name(item: Formulation | AnalysisKind) -> str:
+    return item.name
+
+
+def _kind(cls: type[Material | Section | Overlay | Frame | Distribution]) -> str:
+    return cls.kind
+
+
+def _formulations() -> Registry[Formulation]:
+    return Registry("formulation", _name)
+
+
+def _analyses() -> Registry[AnalysisKind]:
+    return Registry("analysis kind", _name)
+
+
+def _materials() -> Registry[type[Material]]:
+    return Registry("material kind", _kind)
+
+
+def _sections() -> Registry[type[Section]]:
+    return Registry("section kind", _kind)
+
+
+def _overlays() -> Registry[type[Overlay]]:
+    return Registry("overlay kind", _kind)
+
+
+def _frames() -> Registry[type[Frame]]:
+    return Registry("frame kind", _kind)
+
+
+def _distributions() -> Registry[type[Distribution]]:
+    return Registry("distribution kind", _kind)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Registries:
+    """One set of registries. `validate` and the JSON codec take one; default is `default`.
+
+    Use `Registries.with_builtins()` for an isolated set, e.g. in tests.
+    """
+
+    formulations: Registry[Formulation] = field(default_factory=_formulations)
+    analyses: Registry[AnalysisKind] = field(default_factory=_analyses)
+    materials: Registry[type[Material]] = field(default_factory=_materials)
+    sections: Registry[type[Section]] = field(default_factory=_sections)
+    overlays: Registry[type[Overlay]] = field(default_factory=_overlays)
+    frames: Registry[type[Frame]] = field(default_factory=_frames)
+    distributions: Registry[type[Distribution]] = field(default_factory=_distributions)
+
+    @classmethod
+    def with_builtins(cls) -> "Registries":
+        """A fresh set holding only fespec's own item types."""
+        regs = cls()
+        for material in (LinearElastic, PlateYieldMoments, Concrete, Steel):
+            regs.materials.register(material)
+        for section in (Thickness, Plate):
+            regs.sections.register(section)
+        regs.overlays.register(SmearedReinforcement)
+        regs.frames.register(Basis)
+        for distribution in (Constant, LinearAlongPath):
+            regs.distributions.register(distribution)
+        return regs
+
+
+default = Registries.with_builtins()
+"""The process-wide registries."""
+
+formulations = default.formulations
+analyses = default.analyses
+materials = default.materials
+sections = default.sections
+overlays = default.overlays
+frames = default.frames
+distributions = default.distributions

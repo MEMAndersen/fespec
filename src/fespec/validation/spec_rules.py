@@ -1,0 +1,273 @@
+"""Validation stages 1 (spec only) and 2 (registry), see docs/20-validation.md."""
+
+from collections.abc import Mapping
+from dataclasses import fields, is_dataclass
+
+from fespec.kinematics import Dof, LoadComp
+from fespec.registries import Registries
+from fespec.registry import Formulation, Registry
+from fespec.spec._checks import JsonValue
+from fespec.spec.loads import Load
+from fespec.spec.model import COLLECTIONS, ModelSpec
+from fespec.spec.names import name_problem
+from fespec.spec.selectors import Selector
+from fespec.targets import overlay_dims
+from fespec.validation.collector import Collector
+
+__all__ = ["LOCAL_COMPONENTS", "check_spec"]
+
+LOCAL_COMPONENTS = frozenset({Dof.UN, Dof.UT1, Dof.UT2, LoadComp.FN, LoadComp.FT1, LoadComp.FT2})
+"""Components that only make sense in a frame."""
+
+
+def check_spec(spec: ModelSpec, registries: Registries, out: Collector) -> None:
+    """Add stage 1 and stage 2 issues for ``spec`` to ``out``."""
+    _names(spec, out)
+    _references(spec, out)
+    _loads(spec, out)
+    if not spec.supports:
+        out.warning("supports.none", ("supports",), "the model has no supports")
+    _registry(spec, registries, out)
+
+
+# -- stage 1 -----------------------------------------------------------------
+
+
+def _names(spec: ModelSpec, out: Collector) -> None:
+    for collection in COLLECTIONS:
+        for key in spec.collection(collection):
+            problem = name_problem(key)
+            if problem is not None:
+                out.error("name.invalid", (collection, key), f"name {problem}")
+    shared = set(spec.load_cases) & set(spec.combinations)
+    for name in sorted(shared):
+        out.error(
+            "name.ambiguous",
+            ("combinations", name),
+            f"{name!r} names both a load case and a combination",
+        )
+
+
+def _ref(
+    out: Collector, ref: tuple[str | int, ...], name: str | None, pool: Mapping[str, object]
+) -> None:
+    if name is not None and name not in pool:
+        known = ", ".join(sorted(pool)) or "none defined"
+        out.error("ref.dangling", ref, f"unknown {ref[-1]} {name!r} (known: {known})")
+
+
+def _references(spec: ModelSpec, out: Collector) -> None:
+    for name, domain in spec.domains.items():
+        _ref(out, ("domains", name, "material"), domain.material, spec.materials)
+        _ref(out, ("domains", name, "section"), domain.section, spec.sections)
+    for name, overlay in spec.overlays.items():
+        material: object = getattr(overlay, "material", None)
+        if isinstance(material, str):
+            _ref(out, ("overlays", name, "material"), material, spec.materials)
+    for name, support in spec.supports.items():
+        _ref(out, ("supports", name, "frame"), support.frame, spec.frames)
+        comps = (*support.restrained, *support.prescribed)
+        _need_frame(out, ("supports", name), comps, support.frame)
+    for name, combination in spec.combinations.items():
+        for case in combination.factors:
+            _ref(out, ("combinations", name, "factors", case), case, spec.load_cases)
+    loadings = {**spec.load_cases, **spec.combinations}
+    for name, analysis in spec.analyses.items():
+        _ref(out, ("analyses", name, "loading"), analysis.loading, loadings)
+
+
+def _need_frame(
+    out: Collector, ref: tuple[str | int, ...], comps: tuple[str, ...], frame: str | None
+) -> None:
+    local = sorted(c for c in comps if c in LOCAL_COMPONENTS)
+    if local and frame is None:
+        out.error("frame.required", ref, f"components {local} need a frame")
+
+
+def _loads(spec: ModelSpec, out: Collector) -> None:
+    for case_name, case in spec.load_cases.items():
+        if not case.scaled and not case.constant:
+            out.warning("load_case.empty", ("load_cases", case_name), "load case has no loads")
+        for name in sorted(set(case.scaled) & set(case.constant)):
+            out.error(
+                "name.duplicate",
+                ("load_cases", case_name, "constant", name),
+                f"load {name!r} is both scaled and constant",
+            )
+        for role, loads in (("scaled", case.scaled), ("constant", case.constant)):
+            for name, load in loads.items():
+                ref = ("load_cases", case_name, role, name)
+                if name_problem(name) is not None:
+                    out.error("name.invalid", ref, f"name {name_problem(name)}")
+                _ref(out, (*ref, "frame"), load.frame, spec.frames)
+                _need_frame(out, ref, tuple(load.components), load.frame)
+
+
+# -- stage 2 -----------------------------------------------------------------
+
+
+def _registered[T](
+    out: Collector, ref: tuple[str | int, ...], kind: str, registry: Registry[T]
+) -> bool:
+    if kind in registry:
+        return True
+    out.error("kind.unregistered", ref, registry.unknown_message(kind))
+    return False
+
+
+def _registry(spec: ModelSpec, regs: Registries, out: Collector) -> None:
+    for name, material in spec.materials.items():
+        _registered(out, ("materials", name), material.kind, regs.materials)
+    for name, section in spec.sections.items():
+        _registered(out, ("sections", name), section.kind, regs.sections)
+    for name, frame in spec.frames.items():
+        _registered(out, ("frames", name), frame.kind, regs.frames)
+    used = _domains(spec, regs, out)
+    _overlays(spec, regs, out)
+    _components(spec, used, out)
+    _analyses(spec, regs, used, out)
+
+
+def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulation]:
+    used: list[Formulation] = []
+    for name, domain in spec.domains.items():
+        ref = ("domains", name)
+        if not _registered(out, (*ref, "formulation"), domain.formulation, regs.formulations):
+            continue
+        formulation = regs.formulations.get(domain.formulation)
+        used.append(formulation)
+        if isinstance(domain.target, Selector) and domain.target.dim != formulation.dim:
+            out.error(
+                "target.dim",
+                (*ref, "target"),
+                f"target has dim {domain.target.dim} but formulation "
+                f"{formulation.name!r} has dim {formulation.dim}",
+                labels=tuple(lbl.name for lbl in domain.target.labels()),
+            )
+        material = spec.materials.get(domain.material)
+        if material is not None and material.kind not in formulation.material_kinds:
+            out.error(
+                "material.kind",
+                (*ref, "material"),
+                f"formulation {formulation.name!r} accepts material kinds "
+                f"{sorted(formulation.material_kinds)}, got {material.kind!r}",
+            )
+        _section(spec, formulation, domain.section, (*ref, "section"), out)
+        _options(formulation.params, domain.options, (*ref, "options"), out)
+    return used
+
+
+def _section(
+    spec: ModelSpec,
+    formulation: Formulation,
+    section_name: str | None,
+    ref: tuple[str | int, ...],
+    out: Collector,
+) -> None:
+    kinds = formulation.section_kinds
+    if section_name is None:
+        if kinds:
+            out.error("section.missing", ref, f"formulation needs a section of {sorted(kinds)}")
+        return
+    section = spec.sections.get(section_name)
+    if section is None:
+        return
+    if not kinds:
+        out.error("section.unexpected", ref, f"formulation {formulation.name!r} takes no section")
+    elif section.kind not in kinds:
+        out.error("section.kind", ref, f"expected one of {sorted(kinds)}, got {section.kind!r}")
+
+
+def _options(
+    params: type | None,
+    options: Mapping[str, JsonValue],
+    ref: tuple[str | int, ...],
+    out: Collector,
+) -> None:
+    if params is None:
+        if options:
+            out.error("options.invalid", ref, f"no options accepted, got {sorted(options)}")
+        return
+    if is_dataclass(params):
+        allowed = {f.name for f in fields(params)}
+        extra = sorted(set(options) - allowed)
+        if extra:
+            out.error("options.invalid", ref, f"unknown options {extra}; known {sorted(allowed)}")
+            return
+    try:
+        params(**options)
+    except (TypeError, ValueError) as exc:
+        out.error("options.invalid", ref, str(exc))
+
+
+def _overlays(spec: ModelSpec, regs: Registries, out: Collector) -> None:
+    for name, overlay in spec.overlays.items():
+        ref = ("overlays", name)
+        if not _registered(out, ref, overlay.kind, regs.overlays):
+            continue
+        dims = overlay_dims(overlay, spec, regs)
+        if not dims:
+            out.error(
+                "overlay.not_accepted",
+                ref,
+                f"no domain's formulation accepts overlay kind {overlay.kind!r}",
+            )
+        elif isinstance(overlay.target, str) and len(dims) > 1:
+            out.error(
+                "target.ambiguous",
+                (*ref, "target"),
+                f"plain label {overlay.target!r} could mean dims {sorted(dims)}; "
+                "write Label(name, dim)",
+            )
+
+
+def _components(spec: ModelSpec, used: list[Formulation], out: Collector) -> None:
+    if not used:
+        return
+    dofs = {c for f in used for c in f.components}
+    loads = {c for f in used for c in f.load_components}
+    for name, support in spec.supports.items():
+        local_ok = support.frame is not None
+        for comp in (*support.restrained, *support.prescribed):
+            if comp in dofs or support.skip_missing or (local_ok and comp in LOCAL_COMPONENTS):
+                continue
+            out.error(
+                "component.unknown",
+                ("supports", name),
+                f"no formulation in the model has component {comp!r}; have {sorted(dofs)}",
+            )
+    for case_name, case in spec.load_cases.items():
+        for role, items in (("scaled", case.scaled), ("constant", case.constant)):
+            for load_name, load in items.items():
+                _load_components(load, loads, ("load_cases", case_name, role, load_name), out)
+
+
+def _load_components(
+    load: Load, accepted: set[str], ref: tuple[str | int, ...], out: Collector
+) -> None:
+    local_ok = load.frame is not None
+    for comp in load.components:
+        if comp in accepted or (local_ok and comp in LOCAL_COMPONENTS):
+            continue
+        out.error(
+            "component.unknown",
+            (*ref, "components"),
+            f"no formulation in the model accepts load component {comp!r}; "
+            f"accepted {sorted(accepted)}",
+        )
+
+
+def _analyses(spec: ModelSpec, regs: Registries, used: list[Formulation], out: Collector) -> None:
+    for name, analysis in spec.analyses.items():
+        ref = ("analyses", name)
+        if not _registered(out, (*ref, "kind"), analysis.kind, regs.analyses):
+            continue
+        kind = regs.analyses.get(analysis.kind)
+        for formulation in used:
+            if formulation.name not in kind.formulations:
+                out.error(
+                    "analysis.formulation",
+                    (*ref, "kind"),
+                    f"analysis {kind.name!r} does not support formulation {formulation.name!r}",
+                )
+        _options(kind.options, analysis.options, (*ref, "options"), out)

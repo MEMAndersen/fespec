@@ -1,0 +1,80 @@
+"""Local frames for supports and loads (see docs/17-boundary-conditions.md#frames)."""
+
+import math
+from abc import ABC
+from dataclasses import dataclass
+from typing import ClassVar
+
+from fespec.errors import SpecError
+from fespec.spec._checks import check_finite, check_vector
+
+__all__ = ["Basis", "Frame"]
+
+_ORTHO_TOL = 1e-9
+
+type _Vec3 = tuple[float, float, float]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Frame(ABC):
+    """Base class for frames. Components ``un ut1 ut2`` act along a frame's axes."""
+
+    kind: ClassVar[str]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Basis(Frame):
+    """A constant orthonormal, right-handed basis; ``e3 = e1 x e2``.
+
+    ``un`` acts along ``e1``, ``ut1`` along ``e2``, ``ut2`` along ``e3``. Both axes are
+    normalized on construction, so ``Basis(e1=(1, 1))`` is the 45 deg basis; they must still
+    be orthogonal (nothing is orthogonalized). Without ``e2`` the basis is 2D: ``e2`` is ``e1``
+    turned +90 deg about z, so ``e3 = +z``.
+
+    Attributes:
+        e1: First axis, any non-zero length (2D input gets z = 0); stored normalized.
+        e2: Second axis, normalized and orthogonal to ``e1``; None for the 2D basis.
+    """
+
+    kind: ClassVar[str] = "basis"
+    e1: tuple[float, ...]
+    e2: tuple[float, ...] | None = None
+
+    def __post_init__(self) -> None:
+        e1 = _unit(check_vector(self.e1, what="Basis.e1"), what="Basis.e1")
+        object.__setattr__(self, "e1", e1)
+        if self.e2 is None:
+            return
+        e2 = _unit(check_vector(self.e2, what="Basis.e2"), what="Basis.e2")
+        object.__setattr__(self, "e2", e2)
+        if abs(sum(a * b for a, b in zip(e1, e2, strict=True))) > _ORTHO_TOL:
+            msg = f"Basis.e1 and Basis.e2 must be orthogonal, got {e1!r}, {e2!r}"
+            raise SpecError(msg)
+
+    @classmethod
+    def from_angle(cls, degrees: float) -> "Basis":
+        """2D basis with ``e1`` at ``degrees`` from the global x axis, counterclockwise."""
+        rad = math.radians(check_finite(degrees, what="Basis.from_angle degrees"))
+        return cls(e1=(math.cos(rad), math.sin(rad)))
+
+    @property
+    def axes(self) -> tuple[_Vec3, _Vec3, _Vec3]:
+        """``(e1, e2, e3)`` as unit 3-vectors, with the 2D ``e2`` filled in."""
+        a1, a2, a3 = self.e1
+        e2: _Vec3 = (-a2, a1, 0.0) if self.e2 is None else (self.e2[0], self.e2[1], self.e2[2])
+        b1, b2, b3 = e2
+        e3 = (a2 * b3 - a3 * b2, a3 * b1 - a1 * b3, a1 * b2 - a2 * b1)
+        return (a1, a2, a3), e2, e3
+
+    @property
+    def e3(self) -> _Vec3:
+        """Third axis, ``e1 x e2``."""
+        return self.axes[2]
+
+
+def _unit(vec: _Vec3, *, what: str) -> _Vec3:
+    norm = math.hypot(*vec)
+    if norm == 0.0:
+        msg = f"{what} must not be the zero vector"
+        raise SpecError(msg)
+    return (vec[0] / norm, vec[1] / norm, vec[2] / norm)

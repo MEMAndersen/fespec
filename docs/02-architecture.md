@@ -21,12 +21,15 @@ ModelSpec
   overlays:       dict[name, Overlay]          # additive data, e.g. smeared reinforcement
   frames:         dict[name, Frame]       # local bases for supports and loads
   supports:       dict[name, Support]
-  couplings:      dict[name, Coupling]
   load_cases:     dict[name, LoadCase]
   combinations:   dict[name, Combination]
   analyses:       dict[name, Analysis]
-  meta:           Meta                    # version, units note, description
+  description:    str
 ```
+
+`couplings` join in S8. The format version lives in the JSON document, not on the spec (S3).
+Edit helpers (D6): `spec.with_(field=...)`, `spec.with_item(collection, name, item)`,
+`spec.without_item(collection, name)`.
 
 Every collection is keyed by a stable name (D3), including supports and loads. Items reference
 each other by name (string keys), never by object identity. This keeps JSON simple, lets
@@ -39,7 +42,10 @@ validation report dangling names, and lets a GUI offer valid names in a drop dow
 fespec/
   spec/         model.py selectors.py domains.py materials.py sections.py
                 loads.py supports.py couplings.py analysis.py
-  registry.py   # Registry[T], Formulation, formulations
+  registry.py   # Registry[T], Formulation, AnalysisKind
+  registries.py # Registries, default instances, built-in item types
+  targets.py    # plain-string shorthand -> selectors
+  validate.py   # validate(spec, registries=None)
   kinematics.py # Dof, LoadComp, CONJUGATE, Carrier
   validation/   issues.py
   resolve/      resolve.py tables.py groups.py loads.py supports.py validation.py

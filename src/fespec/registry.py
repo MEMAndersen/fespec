@@ -1,7 +1,6 @@
 """Registries of named, consumer-provided declarations (D2: explicit registration).
 
-`Registry` is one generic class. This stage ships the `formulations` instance; registries
-for material, section, overlay and analysis kinds arrive with their base classes in S2.
+`Registry` is one generic class; the process-wide instances live in `fespec.registries`.
 """
 
 import difflib
@@ -16,7 +15,7 @@ from fespec.errors import RegistryError, SpecError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, Slots
 from fespec.spec.names import check_name, name_problem
 
-__all__ = ["Formulation", "Registry", "element_dim", "formulations"]
+__all__ = ["AnalysisKind", "Formulation", "Registry", "element_dim"]
 
 _CLOSE_MATCHES = 3
 
@@ -122,6 +121,7 @@ class Formulation:
             `Dof` members in ``dofs``; registered extras must be listed explicitly.
         section_kinds: Accepted section kinds; empty means no section.
         material_kinds: Accepted material kinds.
+        overlay_kinds: Accepted overlay kinds, e.g. ``"smeared_reinforcement"``.
         plane: ``"xy"`` if host elements must lie in the XY plane.
         params: Optional per-domain options dataclass.
     """
@@ -133,6 +133,7 @@ class Formulation:
     load_components: tuple[str, ...] = ()
     section_kinds: frozenset[str] = frozenset()
     material_kinds: frozenset[str] = frozenset()
+    overlay_kinds: frozenset[str] = frozenset()
     plane: Literal["xy", "any"] = "any"
     params: type | None = None
 
@@ -151,6 +152,7 @@ class Formulation:
         _check_names(self.load_components, what=f"{where}: load_components")
         _check_names(self.section_kinds, what=f"{where}: section_kinds")
         _check_names(self.material_kinds, what=f"{where}: material_kinds")
+        _check_names(self.overlay_kinds, what=f"{where}: overlay_kinds")
         if self.plane not in {"xy", "any"}:
             msg = f"{where}: plane must be 'xy' or 'any', got {self.plane!r}"
             raise SpecError(msg)
@@ -202,9 +204,20 @@ def _check_names(values: tuple[str, ...] | frozenset[str], *, what: str) -> None
         raise SpecError(msg)
 
 
-def _formulation_name(formulation: Formulation) -> str:
-    return formulation.name
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AnalysisKind:
+    """Declaration of an analysis kind implemented by a consumer.
 
+    Attributes:
+        name: Registered name, e.g. ``"fela.lower_bound"``.
+        formulations: Formulation names this analysis can run.
+        options: Optional options dataclass; ``Analysis.options`` must construct it.
+    """
 
-formulations: Registry[Formulation] = Registry("formulation", _formulation_name)
-"""Process-wide formulation registry. Consumers call ``formulations.register(...)``."""
+    name: str
+    formulations: frozenset[str]
+    options: type | None = None
+
+    def __post_init__(self) -> None:
+        check_name(self.name, what="AnalysisKind.name")
+        _check_names(self.formulations, what=f"AnalysisKind {self.name!r}: formulations")

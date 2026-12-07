@@ -7,15 +7,17 @@
 ```python
 Support(
     target=Label("left", 1),
-    fixed=("ux", "uy"),            # components set to zero
+    restrained=("ux", "uy"),       # components held at zero
     prescribed={},                 # component -> value (FESA settlement), optional
     frame=None,                    # node frame name, None = global
+    skip_missing=False,            # True: ignore components a node does not carry
 )
 ```
 
-Presets as helpers only: `Fixed(target)`, `Pinned(target)`, `RollerX(target)`,
-`Symmetry(target, "x")`, `NormalSupport(target)` (fixes `un` in a `Normal` frame).
-They expand to plain `Support` data; no special types in JSON.
+Presets are classmethods that return plain `Support` data with `skip_missing=True`, so one
+preset fits plates, discs and solids: `Support.clamped(t)`, `Support.pinned(t)`,
+`Support.symmetry(t, "x")` (restrains `ux ry rz`). The preset is `clamped`, not `Fixed`, and the
+field is `restrained`, not `fixed`, because "fixed" reads as a clamped boundary (N22). `Support.normal(t, frame)` comes in S5.
 
 ## Frames
 
@@ -24,7 +26,7 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 
 | Frame kind | Data | Resolved to |
 |---|---|---|
-| `Fixed(e1, e2)` | orthonormal basis, third by cross product | one `(3, 3)` matrix |
+| `Basis(e1, e2=None)`, `Basis.from_angle(deg)` | right-handed basis, axes normalized, third by cross product; without `e2` it is 2D: `e2` is `e1` turned +90 deg about z | one `(3, 3)` matrix |
 | `Normal(of=selector, flip=False)` | curve or surface selector | `(n_nodes, 3, 3)`: per node normal + tangents |
 
 - `Normal` on a surface: node normal is the area-weighted average of adjacent face normals
@@ -43,7 +45,7 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 - Components must exist in the node's DOF layout ([dofs](11-dofs.md)), after applying the frame.
 - Supporting `un` on a node whose layout is global `ux uy uz` is allowed: the consumer applies it
   as a constraint row (normal projection), not by deleting a DOF.
-- Two supports on one node: union of fixed components; conflicting prescribed values error.
+- Two supports on one node: union of restrained components; conflicting prescribed values error.
 - Fixed and prescribed on the same component: error.
 
 ## Later

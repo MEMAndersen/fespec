@@ -7,7 +7,7 @@
 - `resolve/dofs.py`: `DofLayout` for the **node** carrier only, union over domains, global
   numbering, `dof(carrier, row, comp)`.
 - `resolve/frames.py`: `Fixed`, `Normal(of=...)` with averaging and kink warning.
-- `resolve/supports.py`: fixed and prescribed DOF arrays, conflicts, local-frame supports.
+- `resolve/supports.py`: restrained and prescribed DOF arrays, conflicts, local-frame supports.
 
 ## Tests
 

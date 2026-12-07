@@ -33,6 +33,27 @@ for one item, e.g. `report.under("domains", "web")`, for a GUI). `resolve()` rai
 Constructors only check their own fields (D4). Stages 1-4 run in `validate()`; JSON load
 reports document errors as `Issue`s with refs into the document.
 
+## Codes (S2)
+
+| Code | Stage | Meaning |
+|---|---|---|
+| `name.invalid` | 1 | dict key breaks the name rules |
+| `name.ambiguous` | 1 | a load case and a combination share a name |
+| `name.duplicate` | 1 | a load is both scaled and constant in one case |
+| `ref.dangling` | 1 | material, section, frame, load case or loading not defined |
+| `frame.required` | 1 | `un ut1 ut2` / `fn ft1 ft2` without a frame |
+| `load_case.empty`, `supports.none` | 1 | warnings |
+| `kind.unregistered` | 2 | item kind, formulation or analysis kind not registered |
+| `target.dim`, `target.ambiguous` | 2 | selector dim vs formulation; plain overlay label with two possible dims |
+| `material.kind`, `section.missing`, `section.unexpected`, `section.kind` | 2 | domain vs formulation |
+| `options.invalid` | 2 | options do not build the params/options dataclass |
+| `overlay.not_accepted` | 2 | no domain formulation accepts the overlay kind |
+| `component.unknown` | 2 | support or load component no formulation in the model has |
+| `analysis.formulation` | 2 | analysis kind does not support a domain's formulation |
+
+Stage 2 checks components against all formulations in the spec; the per-node check needs
+the mesh (S5).
+
 ## Carry over from plato
 
 Overlap message with labels and tags, wrong-dim label lookup, line path branch/closed checks,
