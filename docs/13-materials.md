@@ -11,7 +11,7 @@ class Material(Protocol):   # registered types, frozen dataclasses
     kind: ClassVar[str]     # "linear_elastic", "mohr_coulomb", "rc_plane_stress", ...
 ```
 
-- Material types are registered like formulations (`register_material(cls)`), with `kind`
+- Material types are registered like formulations (a `Registry`, from S2), with `kind`
   as the JSON discriminator.
 - A material carries only its own parameters. Thickness, reinforcement ratio per direction
   and orientation belong to [sections](14-sections.md) or [domains](15-domains.md).

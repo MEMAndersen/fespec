@@ -1,0 +1,210 @@
+"""Registries of named, consumer-provided declarations (D2: explicit registration).
+
+`Registry` is one generic class. This stage ships the `formulations` instance; registries
+for material, section, overlay and analysis kinds arrive with their base classes in S2.
+"""
+
+import difflib
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Literal, override
+
+from shapemesh import ElementType
+
+from fespec.errors import RegistryError, SpecError
+from fespec.kinematics import CONJUGATE, Carrier, Dof, Slots
+from fespec.spec.names import check_name, name_problem
+
+__all__ = ["Formulation", "Registry", "element_dim", "formulations"]
+
+_CLOSE_MATCHES = 3
+
+
+class Registry[T]:
+    """Named items of one kind, e.g. formulations.
+
+    Args:
+        kind: What the items are, for messages (``"formulation"``).
+        key: Returns the registered name of an item.
+    """
+
+    def __init__(self, kind: str, key: Callable[[T], str]) -> None:
+        self.kind = kind
+        self._key = key
+        self._items: dict[str, T] = {}
+
+    def register(self, item: T, *, replace: bool = False) -> T:
+        """Add ``item`` under its name and return it (usable as a decorator).
+
+        Raises:
+            RegistryError: If the name is taken and ``replace`` is False.
+        """
+        name = self._key(item)
+        if not replace and name in self._items and self._items[name] != item:
+            msg = f"{self.kind} {name!r} is already registered; pass replace=True to override"
+            raise RegistryError(msg)
+        self._items[name] = item
+        return item
+
+    def unregister(self, name: str) -> None:
+        """Remove ``name``. Mainly for tests.
+
+        Raises:
+            RegistryError: If ``name`` is not registered.
+        """
+        self.get(name)
+        del self._items[name]
+
+    def get(self, name: str) -> T:
+        """Return the item registered as ``name``.
+
+        Raises:
+            RegistryError: If unknown; the message lists close matches and known names.
+        """
+        try:
+            return self._items[name]
+        except KeyError:
+            raise RegistryError(self.unknown_message(name)) from None
+
+    def unknown_message(self, name: str) -> str:
+        """Message for an unknown name, shared by `get` and validation issues."""
+        known = self.names()
+        msg = f"unknown {self.kind} {name!r}"
+        close = difflib.get_close_matches(name, known, n=_CLOSE_MATCHES)
+        if close:
+            msg += f"; did you mean {' or '.join(map(repr, close))}?"
+        return msg + (f" Known: {', '.join(known)}" if known else " Nothing is registered.")
+
+    def names(self) -> tuple[str, ...]:
+        """Registered names, sorted."""
+        return tuple(sorted(self._items))
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._items
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.names())
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    @override
+    def __repr__(self) -> str:
+        return f"Registry({self.kind!r}, {len(self)} items)"
+
+
+_DIM_BY_PREFIX = (("POINT", 0), ("LINE", 1), ("TRI", 2), ("QUAD", 2))
+
+
+def element_dim(element_type: ElementType) -> int:
+    """Topological dimension of a shapemesh element type."""
+    for prefix, dim in _DIM_BY_PREFIX:
+        if element_type.name.startswith(prefix):
+            return dim
+    return 3
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Formulation:
+    """Declaration of an element formulation implemented by a consumer.
+
+    The spec refers to a formulation by ``name``; fespec never runs element code.
+
+    Attributes:
+        name: Registered name, e.g. ``"disc.stress.tri6"``.
+        dim: Topological dim of host elements (1-3).
+        element_types: shapemesh element types accepted.
+        dofs: Slots per carrier, e.g. ``{Carrier.VERTEX: Slots(Dof.UX, Dof.UY)}``. Stored
+            in `Carrier` order. Edges need dim >= 2 and faces dim 3; use `Carrier.CELL` for
+            per-element components.
+        load_components: Accepted load components. Empty means the conjugates of the core
+            `Dof` members in ``dofs``; registered extras must be listed explicitly.
+        section_kinds: Accepted section kinds; empty means no section.
+        material_kinds: Accepted material kinds.
+        plane: ``"xy"`` if host elements must lie in the XY plane.
+        params: Optional per-domain options dataclass.
+    """
+
+    name: str
+    dim: int
+    element_types: frozenset[ElementType]
+    dofs: Mapping[Carrier, Slots] = field(hash=False)
+    load_components: tuple[str, ...] = ()
+    section_kinds: frozenset[str] = frozenset()
+    material_kinds: frozenset[str] = frozenset()
+    plane: Literal["xy", "any"] = "any"
+    params: type | None = None
+
+    def __post_init__(self) -> None:
+        check_name(self.name, what="Formulation.name")
+        where = f"Formulation {self.name!r}"
+        if isinstance(self.dim, bool) or self.dim not in {1, 2, 3}:
+            msg = f"{where}: dim must be 1, 2 or 3, got {self.dim!r}"
+            raise SpecError(msg)
+        self._check_element_types(where)
+        dofs = self._normalized_dofs(where)
+        object.__setattr__(self, "dofs", MappingProxyType(dofs))
+        if not self.load_components:
+            conj = tuple(CONJUGATE[Dof(c)] for c in self.components if c in Dof)
+            object.__setattr__(self, "load_components", tuple(dict.fromkeys(conj)))
+        _check_names(self.load_components, what=f"{where}: load_components")
+        _check_names(self.section_kinds, what=f"{where}: section_kinds")
+        _check_names(self.material_kinds, what=f"{where}: material_kinds")
+        if self.plane not in {"xy", "any"}:
+            msg = f"{where}: plane must be 'xy' or 'any', got {self.plane!r}"
+            raise SpecError(msg)
+
+    def _check_element_types(self, where: str) -> None:
+        if not self.element_types:
+            msg = f"{where}: element_types must not be empty"
+            raise SpecError(msg)
+        wrong = sorted(t.name for t in self.element_types if element_dim(t) != self.dim)
+        if wrong:
+            msg = f"{where}: element types {wrong} do not have dim {self.dim}"
+            raise SpecError(msg)
+
+    def _normalized_dofs(self, where: str) -> dict[Carrier, Slots]:
+        try:
+            given = {Carrier(k): v for k, v in self.dofs.items()}
+        except ValueError as exc:
+            msg = f"{where}: dofs keys must be carriers {[c.value for c in Carrier]}: {exc}"
+            raise SpecError(msg) from None
+        if not given:
+            msg = f"{where}: dofs must declare at least one carrier"
+            raise SpecError(msg)
+        for carrier, slots in given.items():
+            if not isinstance(slots, Slots):  # pyright: ignore[reportUnnecessaryIsInstance]
+                msg = f"{where}: dofs[{carrier.value!r}] must be Slots(...), got {slots!r}"
+                raise SpecError(msg)
+            if carrier.dim is not None and carrier.dim >= self.dim:
+                msg = (
+                    f"{where}: carrier {carrier.value!r} needs a formulation dim above "
+                    f"{carrier.dim}; use 'cell' for per-element components"
+                )
+                raise SpecError(msg)
+        return {c: given[c] for c in Carrier if c in given}
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        """All components over all carriers, first appearance order."""
+        return tuple(dict.fromkeys(c for s in self.dofs.values() for c in s.components))
+
+
+def _check_names(values: tuple[str, ...] | frozenset[str], *, what: str) -> None:
+    for value in values:
+        problem = name_problem(value)
+        if problem is not None:
+            msg = f"{what}: {problem}"
+            raise SpecError(msg)
+    if isinstance(values, tuple) and len(set(values)) != len(values):
+        msg = f"{what} has duplicates: {values!r}"
+        raise SpecError(msg)
+
+
+def _formulation_name(formulation: Formulation) -> str:
+    return formulation.name
+
+
+formulations: Registry[Formulation] = Registry("formulation", _formulation_name)
+"""Process-wide formulation registry. Consumers call ``formulations.register(...)``."""

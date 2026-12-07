@@ -13,11 +13,15 @@ Every spec item that targets mesh points uses a `Selector`:
 
 ```python
 Label("web", dim=2)              # one physical group
-Union(a, b) / Intersection(a, b) / Difference(a, b)
+AnyOf(a, b) / AllOf(a, b) / Minus(a, b)
 Boundary(Label("web", 2))        # optional later: derived from topology
 ```
 
 - `Label(name, dim)` points to one shapemesh physical group. `dim` is required.
+- Operators build set operations: `a | b`, `a & b`, `a - b`. `AnyOf` and `AllOf` take
+  two or more parts; all parts must share one dim (checked in the constructor).
+- Equality is structural: `AnyOf(a, b) != AnyOf(b, a)`, so JSON round trips stay exact.
+- Set operations take selectors only; a plain string gets a hint to write `Label(...)`.
 
 ## Plain string shorthand
 

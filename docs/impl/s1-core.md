@@ -6,12 +6,12 @@
 
 | Module | Content |
 |---|---|
-| `errors.py` | `FespecError`, `SpecError`, `ValidationError(report)` |
+| `errors.py` | `FespecError`, `SpecError`, `RegistryError`, `ValidationError(report)` |
 | `validation/issues.py` | `Issue`, `Severity`, `ValidationReport` (D5) |
 | `spec/names.py` | name rules (non-empty, no quotes/newlines, like shapemesh labels) |
 | `spec/selectors.py` | `Label(name, dim)`, `Union`, `Intersection`, `Difference`; equality, hashing, `labels()` |
-| `kinematics.py` | `Dof`, `LoadComp` `StrEnum`, conjugate map, `Carrier` |
-| `registry.py` | `Registry[T]` generic; instances for formulations, materials, sections, overlays, analyses; `Formulation` |
+| `kinematics.py` | `Dof`, `LoadComp` `StrEnum`, conjugate map, `Carrier` (vertex, edge, face, cell), `Slots` |
+| `registry.py` | `Registry[T]` generic; `formulations` instance; `Formulation`. Registries for materials, sections, overlays and analyses come with their base classes in S2 (no stubs). |
 
 ## Tests
 
