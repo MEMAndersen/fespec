@@ -4,8 +4,10 @@
 
 ## Build
 
-- `resolve/mesh.py`: node table (3D), element tables per type, group row maps, entity rows.
-- `resolve/selectors.py`: `element_rows`, `node_rows`, `entities` ([mesh-link](../10-mesh-link.md)).
+- `resolve/mesh_index.py`: node table (3D), element tables per type, group lookups, entity per
+  element row.
+- `resolve/selection.py`: `entities` with issues; `MeshIndex.element_rows`, `node_rows`
+  ([mesh-link](../10-mesh-link.md)).
 - `resolve/domains.py`: `ResolvedDomain`, coverage (overlap/gap) checks with tags, accepted
   element types, planarity; overlays inside domains.
 - `resolve()` returns a partial `ResolvedModel` (no DOFs, loads yet); `validate(spec, mesh)`.

@@ -2,11 +2,15 @@
 
 [Index](../README.md) | Prev: [validation](20-validation.md) | Next: [serialization](22-serialization.md)
 
-Output of `resolve(spec, mesh, analysis=None)`. Read only. All indices are zero-based rows.
+Output of `resolve(spec, mesh, *, registries=None)`. Read only. All indices are zero-based
+rows. Spec-level errors stop before the mesh stage; then every mesh issue is collected and one
+`ValidationError` is raised. Warnings stay on `model.report`.
 
 ```
 ResolvedModel
   spec, mesh                      # kept for reference, not mutated
+  index: MeshIndex                # mesh-wide tables per element type, group lookups
+  report: ValidationReport        # warnings
   nodes: (n, 3) float, node_tags: (n,)
   dof_layout: DofLayout           # offsets, components, dof(node, comp)
   domains: tuple[ResolvedDomain]
@@ -18,8 +22,17 @@ ResolvedModel
 
 ResolvedDomain
   name, formulation: Formulation, material, section, options
-  blocks: dict[ElementType, ElementTable]   # connectivity in node rows, element tags
-  entity_rows: per element, source shapemesh entity tag
+  blocks: dict[ElementType, ElementTable]
+
+ElementTable
+  rows (m,)            # rows into the mesh-wide table of this type
+  connectivity (m, k)  # node rows
+  tags (m,)            # element tags, reporting only
+  entity_tags (m,)     # source shapemesh entity per element
+
+ResolvedOverlay
+  name, overlay, material
+  blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
 ResolvedLoadCase
   scaled, constant: tuple[ResolvedLoad]

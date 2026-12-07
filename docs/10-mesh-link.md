@@ -41,15 +41,22 @@ meaning, never the mesh.
 - Selectors resolve to element rows per element type, or to node rows (`nodes_of(selector)`).
 - Set operations on selectors happen at resolve time, on entity sets first and element rows
   second.
-- An empty result is a validation error unless the item says `allow_empty=True`.
+- An empty result is a validation error (`selection.empty`). An `allow_empty` flag waits for a
+  case that needs it.
 
 ## Resolve helpers
 
-| Helper | Returns | shapemesh API used |
-|---|---|---|
-| `element_rows(sel)` | `dict[ElementType, ndarray]` | `element_indices_in_group` |
-| `node_rows(sel)` | `ndarray` (sorted, unique) | `node_indices_in_group` |
-| `entities(sel)` | `set[(dim, tag)]` | `physical_group().entities` |
+`resolve/mesh_index.py` builds a `MeshIndex` once per mesh from `blocks_by_type()` (its
+`BlockSlice`s give the entity of every element row) and `groups`.
+
+| Helper | Returns |
+|---|---|
+| `entities(sel, index, ...)` | `frozenset[(dim, tag)]`; set operations happen here |
+| `index.element_rows(entities)` | `dict[ElementType, ndarray]`, rows into the mesh-wide type table |
+| `index.node_rows(rows)` | `ndarray` (sorted, unique) |
+
+A missing label is `label.missing`; a label that exists in another dim is `label.dim` and the
+message lists the dims it has (plato's wrong-dim lookup).
 
 ## Line paths
 
@@ -60,4 +67,4 @@ orient from `path_start`, return cumulative arc length. Branches are an error.
 ## Gaps in shapemesh to raise upstream
 
 - Entity-level adjacency (which curve bounds which surface) for `Boundary`.
-- Element-to-entity row map in one call (needed for per-entity params as in ReCoDeAn).
+- ~~Element-to-entity row map in one call~~: `TypeBlockView.slices` already gives it (S4).

@@ -4,7 +4,7 @@ The formulations here stand in for plato and ReCoDeAn, which register their own.
 """
 
 import pytest
-from shapemesh import ElementType
+from shapemesh import ElementType, Line, Mesh, MeshSettings, Rectangle, Vec3, build
 
 from fespec import Analysis as AnalysisItem
 from fespec import (
@@ -136,3 +136,55 @@ def r2() -> ModelSpec:
 def r3() -> ModelSpec:
     """R3 spec."""
     return r3_spec()
+
+
+def r1_mesh(order: int = 1, z: float = 0.0) -> Mesh:
+    """R1 geometry: quarter plate ``domain`` with edges ``edge01 edge12 edge23 edge30``."""
+    h = R1_HALF
+    p = [Vec3(0, 0, z), Vec3(0, h, z), Vec3(h, h, z), Vec3(h, 0, z)]
+    shapes = [
+        Rectangle(origin=p[0], dx=h, dy=h, label="domain"),
+        Line(start=p[0], end=p[1], label="edge01"),
+        Line(start=p[1], end=p[2], label="edge12"),
+        Line(start=p[2], end=p[3], label="edge23"),
+        Line(start=p[3], end=p[0], label="edge30"),
+    ]
+    return build(shapes=shapes, settings=MeshSettings(0.5, order=order))
+
+
+def r3_mesh(*, halves: bool = False) -> Mesh:
+    """R3 geometry: 4 x 2 deep beam with ``shear_support symm_support top_edge``.
+
+    With ``halves``, two more labels ``left_half`` and ``right_half`` split the beam.
+    """
+    p = [Vec3(0, 0), Vec3(4, 0), Vec3(4, 2), Vec3(0, 2)]
+    shapes = [
+        Rectangle(origin=p[0], dx=4.0, dy=2.0, label="beam"),
+        Line(start=p[0], end=p[3], label="shear_support"),
+        Line(start=p[1], end=p[2], label="symm_support"),
+        Line(start=p[3], end=p[2], label="top_edge"),
+    ]
+    if halves:
+        shapes += [
+            Rectangle(origin=p[0], dx=2.0, dy=2.0, label="left_half"),
+            Rectangle(origin=Vec3(2, 0), dx=2.0, dy=2.0, label="right_half"),
+        ]
+    return build(shapes=shapes, settings=MeshSettings(0.5, order=2))
+
+
+@pytest.fixture(scope="session")
+def r1m() -> Mesh:
+    """R1 mesh, TRI3."""
+    return r1_mesh()
+
+
+@pytest.fixture(scope="session")
+def r3m() -> Mesh:
+    """R3 mesh, TRI6."""
+    return r3_mesh()
+
+
+@pytest.fixture(scope="session")
+def r3m_halves() -> Mesh:
+    """R3 mesh with two extra half labels."""
+    return r3_mesh(halves=True)

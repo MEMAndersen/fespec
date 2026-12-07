@@ -5,6 +5,8 @@ from fespec.errors import FespecError, RegistryError, SpecError, ValidationError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp, Slots
 from fespec.registries import Registries, formulations
 from fespec.registry import AnalysisKind, Formulation, Registry
+from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
+from fespec.resolve.model import ResolvedModel, resolve
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
 from fespec.spec.frames import Basis, Frame
@@ -42,6 +44,7 @@ __all__ = [
     "Distribution",
     "Dof",
     "Domain",
+    "ElementTable",
     "FespecError",
     "Formulation",
     "Frame",
@@ -62,6 +65,9 @@ __all__ = [
     "Registries",
     "Registry",
     "RegistryError",
+    "ResolvedDomain",
+    "ResolvedModel",
+    "ResolvedOverlay",
     "Section",
     "Selector",
     "Severity",
@@ -76,5 +82,6 @@ __all__ = [
     "__version__",
     "formulations",
     "registries",
+    "resolve",
     "validate",
 ]
