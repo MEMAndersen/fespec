@@ -42,6 +42,7 @@ Read in order. Each file is short and covers one concept.
 | 20 | [validation](docs/20-validation.md) | Rules and error reporting |
 | 21 | [resolved-model](docs/21-resolved-model.md) | Output of `resolve()` |
 | 22 | [serialization](docs/22-serialization.md) | JSON, versioning |
+| - | [format history](docs/format-history.md) | JSON format versions |
 | 30 | [reference-cases](docs/30-reference-cases.md) | Models the design must express |
 | 40 | [roadmap](docs/40-roadmap.md) | Milestones |
 | 41 | [open-questions](docs/41-open-questions.md) | Undecided items |

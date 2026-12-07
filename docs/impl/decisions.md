@@ -33,6 +33,9 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | `LinearAlongPath(path_start, end)`: start values in `Load.components`, end values in `end` | S2 |
 | 2026-12-06 | Plain-string overlay target takes the dim of the domains whose formulation accepts it | S2 |
 | 2026-12-06 | `validate(spec, *, registries=None)`; `Registries` bundles all registries, `registries.default` is global | S2 |
+| 2026-12-06 | N19: `fespec.io.save_spec/load_spec/spec_to_dict/spec_from_dict` free functions | S3 |
+| 2026-12-06 | JSON format 0.1: `format` marker, defaults omitted, selectors as `label/dim`, `any_of`, `all_of`, `minus` | S3 |
+| 2026-12-06 | Bundle deferred until shapemesh PR 11 merges; spec-only file for now | S3 |
 | 2026-12-06 | Q11: DOFs live on mesh entities: `Carrier` is `vertex edge face cell`, `Formulation.dofs` maps carriers to `Slots(*components, count)`; higher-order nodes are geometry only; slots are shared; fespec fixes edge/face orientation from global vertex rows | S1 rework, thread discussion |
 | 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
 | 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |

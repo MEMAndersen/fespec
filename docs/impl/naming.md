@@ -36,6 +36,6 @@ Names for discussion. Settle each at the stage listed; then log it in [decisions
 | N16 | `Combination.terms` | load combination | `factors`, `LoadCombination` | Decision: `Combination.factors` (2026-12-06) | S2 |
 | N17 | `Analysis.kind`, `options` | analysis | `type`, `settings`, `solver_options` | Decision: `kind`, `options`; declaration `AnalysisKind` (2026-12-06) | S2 |
 | N18 | `Frame`, `Fixed`, `Normal(of=)` | local axes | `CoordinateSystem`, `Basis`, `LocalAxes` | Decision: `Frame` base, `Basis(e1, e2)` for constant frames (2026-12-06) | S2 |
-| N19 | `save_spec` / `load_spec` | JSON | `to_json`/`from_json` methods, `dump`/`load` | free functions, shapemesh style | S3 |
+| N19 | `save_spec` / `load_spec` | JSON | `to_json`/`from_json` methods, `dump`/`load` | Decision: `save_spec` / `load_spec` free functions in `fespec.io` (2026-12-06) | S3 |
 | N20 | `ResolvedDomain.blocks` | element tables | `tables`, `by_type` | `blocks` (shapemesh word) | S4 |
 | N21 | `DofLayout`, `dof()` | numbering | `DofMap`, `Numbering` | `DofLayout` | S5 |

@@ -1,0 +1,11 @@
+# Format history
+
+[Index](../README.md) | [Serialization](22-serialization.md)
+
+JSON spec documents carry `"format": "fespec"` and `"format_version": "MAJOR.MINOR"`. A reader
+accepts the same major and any minor up to its own. Bump the minor for additive, optional
+fields; bump the major for anything an older reader would misread.
+
+| Version | Change |
+|---|---|
+| 0.1 | First format (S3): collections `materials sections domains overlays frames supports load_cases combinations analyses`, `description`; kinded items carry `kind`; selectors as `label/dim`, `any_of`, `all_of`, `minus`; defaults omitted. |
