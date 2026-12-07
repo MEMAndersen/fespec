@@ -17,6 +17,7 @@ class Formulation:
     load_components: tuple[str, ...]   # accepted conjugate loads (usually from dofs)
     section_kinds: frozenset[str]      # accepted section kinds, empty = none needed
     material_kinds: frozenset[str]     # accepted material kinds
+    overlay_kinds: frozenset[str]      # accepted overlay kinds, e.g. smeared_reinforcement
     plane: Literal["xy", "any"] = "any"   # geometric requirement checked at resolve
     params: type | None = None         # optional per-domain options dataclass
 ```
@@ -40,14 +41,15 @@ formulations.names()                # sorted, for GUIs and messages
 
 ## Referring to a formulation
 
-Spec fields are typed `str | Formulation`; a `Formulation` is stored by its name.
-Three ways to write it, all equal after construction:
+Spec fields are typed `str`. Two ways to write it, equal after construction:
 
 ```python
 formulation="disc.stress.tri6"                 # plain string
 formulation=recodean.Formulations.DISC_TRI6    # consumer StrEnum, autocompletes
-formulation=recodean.DISC_TRI6                 # Formulation object, autocompletes
 ```
+
+Passing the `Formulation` object itself was dropped in S2: a `str | Formulation` field reads
+back as a union everywhere, and the `StrEnum` already autocompletes.
 
 Core cannot ship an enum of formulation names because consumers add them. Each consumer
 should export a `StrEnum` of its names. See [authoring](03-authoring.md).
@@ -56,6 +58,11 @@ should export a `StrEnum` of its names. See [authoring](03-authoring.md).
 
 Spec stays plain data and JSON safe. ReCoDeAn stored classes (`TriElement`,
 `FELAReinforcedConcretePlaneStress`) and had to map class names back on load.
+
+## Analysis kinds
+
+`AnalysisKind(name, formulations, options=None)` is registered in `registries.analyses`.
+It lists the formulations it can run and its options dataclass.
 
 ## Analysis family
 

@@ -18,6 +18,27 @@ Analysis(
 - Solver options are opaque to the core beyond the dataclass check. Solver backends stay in
   consumers.
 
+## Load level
+
+A fixed load level belongs to the analysis, not the load case, so one case serves FELA (where
+the load factor is the unknown) and FESA at several levels without copies.
+
+- Reserved option names, spelled the same by every consumer: `load_factor` (a factor on the
+  scaled loads; constant loads stay, default 1) and `load_factors` (a sequence, e.g. for a
+  load-deformation curve). Constants `fespec.LOAD_FACTOR`, `fespec.LOAD_FACTORS`.
+- A kind accepts them only if its options dataclass declares them, so a FELA kind rejects them
+  (`options.invalid`).
+- `analysis.with_options(load_factor=1.5)` returns a copy at another level.
+
+```python
+@dataclass(frozen=True)
+class FesaOptions:
+    load_factor: float = 1.0
+    load_factors: tuple[float, ...] | None = None
+
+Analysis(kind="recodean.fesa", loading="LC1", options={"load_factor": 1.5})
+```
+
 ## Staged analyses (later)
 
 ReCoDeAn idea: FELA to find collapse, then FESA in steps. Model as a list of analyses with a

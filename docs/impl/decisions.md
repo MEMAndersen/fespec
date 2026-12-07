@@ -26,4 +26,14 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | Selector set operations renamed `AnyOf`, `AllOf`, `Minus(base, cut)` to avoid clashing with shapemesh `Union`/`Intersection`/`Difference` | S1 pause, PR #3 |
 | 2026-12-06 | Kept `LoadComp`, lowercase `formulations` registry instance, `ValidationReport.under()` | S1 pause |
 | 2026-12-06 | Settled N6 `Carrier`, N12 `Issue` | S1 pause |
+| 2026-12-06 | S2 names: `Domain`, `Overlay`, `Support`, `target`, `components`, `per`, `Combination.factors`, `Analysis.kind/options`, `Basis` (N7-N9, N11, N14, N16-N18) | S2 |
+| 2026-12-06 | Q4: smeared reinforcement is an overlay; formulations list accepted `overlay_kinds` | S2 |
+| 2026-12-06 | Formulation fields take `str` only (consumer `StrEnum` fits); the object form was dropped | S2 |
+| 2026-12-06 | Support presets are classmethods returning plain `Support` with `skip_missing=True` | S2 |
+| 2026-12-06 | `LinearAlongPath(path_start, end)`: start values in `Load.components`, end values in `end` | S2 |
+| 2026-12-06 | Plain-string overlay target takes the dim of the domains whose formulation accepts it | S2 |
+| 2026-12-06 | `validate(spec, *, registries=None)`; `Registries` bundles all registries, `registries.default` is global | S2 |
 | 2026-12-06 | Q11: DOFs live on mesh entities: `Carrier` is `vertex edge face cell`, `Formulation.dofs` maps carriers to `Slots(*components, count)`; higher-order nodes are geometry only; slots are shared; fespec fixes edge/face orientation from global vertex rows | S1 rework, thread discussion |
+| 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
+| 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |
+| 2026-12-07 | Renamed `Support.fixed` to `restrained` and `LoadCase.fixed` to `constant`: "fixed" read as a clamped support and meant two things | S2 review |

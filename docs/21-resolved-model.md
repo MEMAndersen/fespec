@@ -11,7 +11,7 @@ ResolvedModel
   dof_layout: DofLayout           # offsets, components, dof(node, comp)
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
-  supports: ResolvedSupports      # dof indices fixed, prescribed (idx, value)
+  supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
   couplings: tuple[ResolvedCoupling]
   load_cases: dict[name, ResolvedLoadCase]
   frames: dict[name, (3, 3) array]
@@ -22,7 +22,7 @@ ResolvedDomain
   entity_rows: per element, source shapemesh entity tag
 
 ResolvedLoadCase
-  scaled, fixed: tuple[ResolvedLoad]
+  scaled, constant: tuple[ResolvedLoad]
 ResolvedLoad
   rows: element or node rows, element_type, values at element nodes (nel, nnode, ncomp),
   components: tuple[str], frame

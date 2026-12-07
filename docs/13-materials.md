@@ -26,8 +26,11 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
 | `mohr_coulomb` | `c, phi, ft?` | FELA soils/concrete |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
-| `concrete` | `fc, ft, nu_eff?, Ec?` | ReCoDeAn |
-| `steel` | `fy, Es?, eps_u?` | bars, reinforcement layers |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`) |
+| `steel` | `fy, fyc?, Es?, eps_u?` | bars, reinforcement layers (`fyc=None` means `fy`) |
+
+Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. The others wait for a
+reference case.
 
 Consumers add their own kinds. Core ships only what has a reference case.
 

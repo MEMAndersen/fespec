@@ -161,3 +161,19 @@ def _check_parts(parts: tuple[object, ...], *, what: str) -> tuple[Selector, ...
 
 def _labels_of(parts: tuple[Selector, ...]) -> tuple[Label, ...]:
     return tuple(dict.fromkeys(label for p in parts for label in p.labels()))
+
+
+type Target = Selector | str
+"""A selector, or a plain label name where the item fixes the dim (docs/10-mesh-link.md)."""
+
+
+def check_target(target: object, *, what: str) -> None:
+    """Raise `SpecError` unless ``target`` is a selector or a valid label name."""
+    if isinstance(target, Selector):
+        return
+    check_name(target, what=what)
+
+
+def as_selector(target: Target, dim: int) -> Selector:
+    """Return ``target`` as a selector; a plain string becomes ``Label(target, dim)``."""
+    return Label(target, dim) if isinstance(target, str) else target

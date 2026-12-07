@@ -6,7 +6,7 @@
 
 - `resolve/paths.py`: port plato line path resolution.
 - `resolve/loads.py`: distributions evaluated at element nodes, `ResolvedLoad`,
-  `ResolvedLoadCase` (scaled/fixed), combinations.
+  `ResolvedLoadCase` (scaled/constant), combinations.
 - Optional helper: consistent nodal loads for linear Lagrange elements
   ([Q6](../41-open-questions.md)).
 

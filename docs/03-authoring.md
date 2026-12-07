@@ -9,7 +9,7 @@ The plain spec is precise and verbose on purpose. Day-to-day writing should be s
 | Level | Who writes it | Purpose |
 |---|---|---|
 | 1. Plain spec | JSON, tools, tests | Exact, every field explicit |
-| 2. Helpers and defaults | users | `Fixed()`, `SelfWeight()`, implicit default case/analysis |
+| 2. Helpers and defaults | users | `Support.clamped()`, `SelfWeight()`, implicit default case/analysis |
 | 3. Consumer facade | plato, ReCoDeAn | e.g. `plato.PlateModel(...)` fills formulation and component names |
 
 All levels produce the same level-1 objects. Nothing exists only in a facade.
@@ -19,7 +19,7 @@ All levels produce the same level-1 objects. Nothing exists only in a facade.
 - Spec with one load case and no `combinations`/`analyses`: resolve uses that case.
 - `section=None` allowed when the formulation accepts no section kinds (solids).
 - `Load.per` inferred from target dim when omitted.
-- Presets expand to plain data: `Fixed()`, `Pinned()`, `RollerX()`, `Symmetry("x")`.
+- Presets expand to plain data: `Support.clamped(t)`, `Support.pinned(t)`, `Support.symmetry(t, "x")`.
 
 ## Enums and IntelliSense
 
@@ -40,18 +40,17 @@ beam = Rectangle((0, 0), 4.0, 2.0, label="beam")
 left, right, top = (Line(..., label=n) for n in ("left", "right", "top"))
 mesh = build([beam, left, right, top], MeshSettings(element_size=0.1, order=2))
 
-web = Label("beam", 2)
 spec = ModelSpec(
-    materials={"C30": Concrete(fc=30.0, nu=0.6), "B500": Steel(fy=500.0)},
+    materials={"C30": Concrete(fc=30.0, nu_eff=0.6), "B500": Steel(fy=500.0, fyc=0.0)},
     sections={"t200": Thickness(t=0.2)},
-    domains={"beam": Domain(target=web, formulation=recodean.F.DISC_TRI6_LB,
+    domains={"beam": Domain(target="beam", formulation=recodean.F.DISC_TRI6_LB,
                             material="C30", section="t200")},
     overlays={
-        "rx": SmearedReinforcement(target=web, material="B500", rho=0.015, angle=0.0),
-        "ry": SmearedReinforcement(target=web, material="B500", rho=0.015, angle=90.0),
+        "rx": SmearedReinforcement(target="beam", material="B500", rho=0.015, angle=0.0),
+        "ry": SmearedReinforcement(target="beam", material="B500", rho=0.015, angle=90.0),
     },
-    supports={"left": Support(target=Label("left", 1), fixed=(Dof.UY,)),
-              "sym": Symmetry(target=Label("right", 1), normal="x")},
+    supports={"left": Support(target=Label("left", 1), restrained=(Dof.UY,)),
+              "sym": Support.symmetry(Label("right", 1), "x")},
     load_cases={"LC1": LoadCase(scaled={"q": Load(target=Label("top", 1),
                                                    components={LoadComp.FY: -1.0})})},
 )

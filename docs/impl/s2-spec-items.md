@@ -10,10 +10,10 @@ kinds R1-R3 need:
 - Materials: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`.
 - Sections: `Thickness`, `Plate`.
 - `Domain`, `SmearedReinforcement` overlay.
-- `Support` + presets, `Frame` (`Fixed` only; `Normal` in S5).
+- `Support` + presets, `Frame` (`Basis` only; `Normal` in S5).
 - `Load`, `Constant`, `LinearAlongPath`, `LoadCase`, `Combination`.
 - `Analysis`.
-- `ModelSpec` container and `validate(spec, registry=None)` for spec-only and registry rules.
+- `ModelSpec` container and `validate(spec, registries=None)` for spec-only and registry rules.
 - Test-only formulations registered in `tests/` (plate, disc) to validate R1, R3.
 
 ## Tests

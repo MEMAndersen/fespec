@@ -8,23 +8,23 @@
 Load(
     target=Label("top", 1),
     components={"fy": -1.0},           # conjugate load names, see dofs
-    distribution=Constant(),           # how the value varies over the target
-    frame="global",                    # or "local" (normal/tangent) for lines and surfaces
-    per="length",                      # "point" | "length" | "area" | "volume", must match target dim
+    distribution=Constant(),           # default
+    frame=None,                        # name of a spec frame for fn ft1 ft2; None = global
+    per="length",                      # Per enum; inferred from a Label target, required for a plain string
 )
 ```
 
 - `components` is a dict, not a fixed `(p, mx, my)` tuple. Formulation validates accepted names.
 - `per` is redundant with target dim but stated explicitly; mismatch is an error. Catches
   "line load on a surface label".
-- `frame="local"` lets pressure act normal to curved boundaries (shells, solids).
+- `frame="n"` naming a `Normal` frame lets pressure act normal to curved boundaries.
 
 ## Distributions
 
 | Distribution | Data | Note |
 |---|---|---|
 | `Constant()` | none | |
-| `LinearAlongPath(path_start, end_factor)` | start point, factor at end | port plato |
+| `LinearAlongPath(path_start, end)` | start point; `components` are start values, `end` the end values | port plato |
 | `LinearField(origin, gradient)` | value = v * (1 + g . (x - x0)) | hydrostatic, wind |
 | `Tabulated(...)` | later | |
 
@@ -40,7 +40,7 @@ material `density`. Self weight is common enough to be first class.
 ```python
 LoadCase(
     scaled={...},      # dict[name, Load]; FELA: multiplied by load factor lambda; FESA: applied as is
-    fixed={...},       # dict[name, Load]; FELA: dead load, never scaled
+    constant={...},    # dict[name, Load]; FELA: dead load, never scaled
 )
 ```
 
@@ -50,7 +50,7 @@ load definition can be reused in either role.
 ## Combinations
 
 `Combination(factors={"LC1": 1.35, "LC2": 1.5})` resolves to one summed load set. FELA
-combinations keep the scaled/fixed split per term.
+combinations keep the scaled/constant split per term.
 
 ## Resolved form
 
