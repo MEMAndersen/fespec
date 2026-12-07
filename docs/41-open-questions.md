@@ -17,6 +17,6 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q9 | Where do result types live (shared result schema for viewers)? | separate package later |
 | Q10 | Allow callables for distributions in-memory (non-serializable)? | no in v1 |
 | Q11 | Carriers beyond nodes: identify edges/faces by sorted node rows, or ask shapemesh for edge/face tables? | Decision (2026-12-06): entity carriers `vertex edge face cell` with `Slots`, own tables in resolve from sorted vertex rows; upstream later if slow |
-| Q12 | `Normal` frame at kinks: average, split per adjacent face, or error? | average + warning above angle tolerance |
-| Q13 | Are `un ut1 ut2` real layout components (local DOFs), or only constraint/load directions on global DOFs? | consumer choice; spec allows both |
+| Q12 | `Normal` frame at kinks: average, split per adjacent face, or error? | Decision: average + `frame.kink` warning above 30 deg (2026-12-06, S5) |
+| Q13 | Are `un ut1 ut2` real layout components (local DOFs), or only constraint/load directions on global DOFs? | Decision: both (2026-12-06, S5): in the layout they are restrained directly, otherwise resolve emits a `Projection` |
 | Q14 | Name of the DOF vocabulary enum | Decision: `Dof` (2026-12-06); docs explain it means kinematic component |

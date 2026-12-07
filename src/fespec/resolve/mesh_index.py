@@ -10,10 +10,11 @@ from shapemesh import ElementType, Mesh
 
 from fespec.registry import element_dim
 
-__all__ = ["Entity", "FloatArray", "IntArray", "MeshIndex", "TypeTable", "frozen"]
+__all__ = ["BoolArray", "Entity", "FloatArray", "IntArray", "MeshIndex", "TypeTable", "frozen"]
 
 type IntArray = npt.NDArray[np.intp]
 type FloatArray = npt.NDArray[np.float64]
+type BoolArray = npt.NDArray[np.bool_]
 type Entity = tuple[int, int]
 """A shapemesh entity ``(dim, tag)``."""
 

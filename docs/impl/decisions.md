@@ -40,8 +40,18 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | `ElementTable` carries `rows` into the mesh-wide type table; overlays are split by host domain | S4 |
 | 2026-12-08 | `ElementTable(source, rows)` references the shared `TypeTable`; connectivity, tags, entity tags and coordinates are gathered on first use and cached. Helpers `coordinates`, `subset`, `ResolvedDomain.count`, `ResolvedModel.elements()`. A `ResolvedModel` is never serialized (rebuilt from spec and mesh) | S4 review |
 | 2026-12-06 | Planarity tolerance is relative (1e-9 of the mesh extent); issues list at most 20 tags | S4 |
+| 2026-12-06 | `DofLayout`: `(n_nodes, n_comp)` table with -1 plus CSR offsets; DOFs numbered node by node | S5 |
+| 2026-12-06 | Q13: local components restrained directly when in the layout, otherwise a `Projection` constraint | S5 |
+| 2026-12-06 | Q12: averaged normals with a 30 deg `frame.kink` warning; `Normal(of, flip, ref)`, curve frames in XY only | S5 |
+| 2026-12-06 | `Support.normal(target, frame)` preset | S5 |
 | 2026-12-06 | Q11: DOFs live on mesh entities: `Carrier` is `vertex edge face cell`, `Formulation.dofs` maps carriers to `Slots(*components, count)`; higher-order nodes are geometry only; slots are shared; fespec fixes edge/face orientation from global vertex rows | S1 rework, thread discussion |
+| 2026-12-06 | Layout over entities: one `CarrierLayout` per carrier with `(n, max_count, n_comp)` table; numbering carrier, entity, slot, component | S5 rework |
+| 2026-12-06 | Supports reach vertices, edges and faces inside the target; per carrier that has the component, every target entity must carry it | S5 rework |
+| 2026-12-06 | Projections are per carrier; on edges/faces the frame is averaged over the entity's vertices; prescribed local values on edge/face DOFs take the sign of frame vs canonical axis | S5 rework |
+| 2026-12-06 | Edge/face tables for line, tri, quad, tet; hex, prism, pyramid support vertex and cell carriers only until tabulated | S5 rework |
+| 2026-12-06 | `un ut1 ut2` on edges need a dim-2 XY formulation, on faces a dim-3 formulation | S5 rework |
 | 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
 | 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |
 | 2026-12-07 | Renamed `Support.fixed` to `restrained` and `LoadCase.fixed` to `constant`: "fixed" read as a clamped support and meant two things | S2 review |
 | 2026-12-08 | One frozen golden spec file per format version in `tests/data`; tests for read compatibility, writer drift and coverage of every kind and optional field | S3 review |
+| 2026-12-08 | JSON format 0.2 for the new frame kind `normal` (S5); couplings move to 0.3 (S8). Found by the golden-file coverage test | S3 review |

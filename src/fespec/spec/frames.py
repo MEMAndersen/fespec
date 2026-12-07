@@ -7,9 +7,10 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from fespec.errors import SpecError
-from fespec.spec._checks import check_finite, check_vector
+from fespec.spec._checks import check_finite, check_vector, is_a
+from fespec.spec.selectors import Selector
 
-__all__ = ["Basis", "Frame"]
+__all__ = ["Basis", "Frame", "Normal"]
 
 _ORTHO_TOL = 1e-9
 _UNIT_TOL = 4 * sys.float_info.epsilon
@@ -84,3 +85,36 @@ def _unit(vec: _Vec3, *, what: str) -> _Vec3:
         return vec  # already unit: dividing again can move the last bit, so a saved basis
         # would not read back equal
     return (vec[0] / norm, vec[1] / norm, vec[2] / norm)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Normal(Frame):
+    """Per-node frame from the normal of a curve or surface (resolved in S5).
+
+    On a surface, the node normal is the area-weighted average of the adjacent element
+    normals within ``of``; ``ut1`` follows ``ref`` projected onto the tangent plane. On a curve
+    in the XY plane, the normal is in-plane and ``ut1`` is the tangent. Axes: ``un`` along the
+    normal, ``ut1``, ``ut2 = un x ut1``.
+
+    Attributes:
+        of: Curve (dim 1) or surface (dim 2) selector.
+        flip: Reverse the normal (and so ``ut2``).
+        ref: Reference direction for ``ut1`` on surfaces; default global x (global y if x is
+            normal to the surface).
+    """
+
+    kind: ClassVar[str] = "normal"
+    of: Selector
+    flip: bool = False
+    ref: tuple[float, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if not is_a(self.of, Selector) or self.of.dim not in {1, 2}:
+            msg = f"Normal.of must be a dim 1 or dim 2 selector, got {self.of!r}"
+            raise SpecError(msg)
+        if self.ref is not None:
+            ref = check_vector(self.ref, what="Normal.ref")
+            if ref == (0.0, 0.0, 0.0):
+                msg = "Normal.ref must not be zero"
+                raise SpecError(msg)
+            object.__setattr__(self, "ref", ref)

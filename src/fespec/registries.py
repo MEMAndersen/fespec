@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.spec.domains import Overlay, SmearedReinforcement
-from fespec.spec.frames import Basis, Frame
+from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import Constant, Distribution, LinearAlongPath
 from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
 from fespec.spec.sections import Plate, Section, Thickness
@@ -91,6 +91,7 @@ class Registries:
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.frames.register(Basis)
+        regs.frames.register(Normal)
         for distribution in (Constant, LinearAlongPath):
             regs.distributions.register(distribution)
         return regs

@@ -1,13 +1,15 @@
 """`resolve()` and the `ResolvedModel` it returns (docs/21-resolved-model.md)."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from shapemesh import ElementType, Mesh
 
 from fespec.errors import ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
+from fespec.resolve.dofs import DofLayout, build_layout
 from fespec.resolve.domains import (
     ElementTable,
     ResolvedDomain,
@@ -15,8 +17,11 @@ from fespec.resolve.domains import (
     resolve_domains,
     resolve_overlays,
 )
+from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
 from fespec.resolve.selection import select_rows
+from fespec.resolve.supports import ResolvedSupports, resolve_supports
+from fespec.resolve.topology import Topology, build_topology
 from fespec.spec.model import ModelSpec
 from fespec.targets import load_selector
 from fespec.validation.collector import Collector
@@ -38,6 +43,10 @@ class ResolvedModel:
         node_tags: ``(n,)`` node tags, for reporting.
         domains: Domains in spec order.
         overlays: Overlays in spec order.
+        topology: Shared edges, faces and cells, and each element's entity rows.
+        dof_layout: Components per entity and global DOF numbering.
+        frames: Resolved frames by name.
+        supports: Fixed and prescribed DOFs, and local-frame projections.
         report: Warnings found while resolving (no errors, or resolve would have raised).
     """
 
@@ -48,6 +57,10 @@ class ResolvedModel:
     node_tags: IntArray
     domains: tuple[ResolvedDomain, ...]
     overlays: tuple[ResolvedOverlay, ...]
+    topology: Topology
+    dof_layout: DofLayout
+    frames: Mapping[str, ResolvedFrame]
+    supports: ResolvedSupports
     report: ValidationReport
 
     def elements(self) -> Iterator[tuple[ResolvedDomain, ElementType, ElementTable]]:
@@ -80,6 +93,13 @@ def run_resolve(
     index = MeshIndex(mesh)
     domains = resolve_domains(spec, index, regs, out)
     overlays = resolve_overlays(spec, index, domains, regs, out)
+    topology = build_topology(index, domains)
+    layout = build_layout(index, topology, domains, out)
+    frames = resolve_frames(spec, index, out)
+    complete = len(domains) == len(spec.domains)
+    supports = resolve_supports(
+        spec, index, topology, layout, frames, out=out, check_components=complete
+    )
     _check_targets(spec, index, out)
     return ResolvedModel(
         spec=spec,
@@ -89,15 +109,16 @@ def run_resolve(
         node_tags=index.node_tags,
         domains=domains,
         overlays=overlays,
+        topology=topology,
+        dof_layout=layout,
+        frames=MappingProxyType(frames),
+        supports=supports,
         report=out.report(),
     )
 
 
 def _check_targets(spec: ModelSpec, index: MeshIndex, out: Collector) -> None:
-    """Supports and loads must select something (full resolve comes in S5 and S6)."""
-    for name, support in spec.supports.items():
-        ref = ("supports", name, "target")
-        select_rows(support.target, index, out, ref)
+    """Loads must select something (full resolve comes in S6)."""
     for case_name, case in spec.load_cases.items():
         for role, loads in (("scaled", case.scaled), ("constant", case.constant)):
             for load_name, load in loads.items():

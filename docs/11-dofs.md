@@ -89,7 +89,9 @@ type patterns and no per-side copies.
 - Components follow vocabulary order, so layouts are deterministic.
 - Numbering: carrier by carrier (vertices, edges, faces, cells), entity by entity, slot by
   slot, component by component. Consumers renumber if they need bandwidth.
-- Helper `layout.dof(Carrier.EDGE, edge_row, "un", slot=1) -> int`.
+- Helpers `layout.dof(Carrier.EDGE, edge_row, "un", slot=1) -> int` and
+  `layout.dofs(carrier, rows, comp) -> (m, max_count)` (-1 where missing). Entity tables and
+  per-element entity rows live in `ResolvedModel.topology` ([resolved-model](21-resolved-model.md)).
 
 ## Examples
 

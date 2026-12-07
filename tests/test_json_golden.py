@@ -29,6 +29,7 @@ from fespec import (
     LoadCase,
     Minus,
     ModelSpec,
+    Normal,
     Per,
     Plate,
     PlateYieldMoments,
@@ -82,6 +83,7 @@ def golden_spec() -> ModelSpec:
         frames={
             "skew": Basis(e1=(1.0, 1.0, 0.0), e2=(-1.0, 1.0, 0.0)),
             "flat": Basis(e1=(0.0, 1.0)),
+            "rim": Normal(of=Label("rim", 1) | Label("top", 1), flip=True, ref=(0.0, 1.0)),
         },
         supports={
             "left": Support(
