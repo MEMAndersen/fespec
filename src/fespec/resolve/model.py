@@ -95,7 +95,7 @@ def run_resolve(
     overlays = resolve_overlays(spec, index, domains, regs, out)
     topology = build_topology(index, domains)
     layout = build_layout(index, topology, domains, out)
-    frames = resolve_frames(spec, index, out)
+    frames = resolve_frames(spec, index, topology, domains, out)
     complete = len(domains) == len(spec.domains)
     supports = resolve_supports(
         spec, index, topology, layout, frames, out=out, check_components=complete

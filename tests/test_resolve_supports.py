@@ -3,7 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
-from shapemesh import Circle, Disk, Line, Mesh, MeshSettings, Vec3, build
+from shapemesh import Circle, Disk, Line, Mesh, MeshSettings, Rectangle, Vec3, build
 
 from fespec import (
     AnalysisKind,
@@ -215,8 +215,7 @@ def test_normal_support_on_curved_boundary(r3: ModelSpec, disk_mesh: Mesh, regs:
     ):
         radial = x / np.linalg.norm(x, axis=1)[:, None]
         cos = np.einsum("ij,ij->i", p.directions, radial)
-        assert_allclose(np.abs(cos), 1.0, atol=1e-3)
-        assert np.all(np.sign(cos) == np.sign(cos[0]))
+        assert_allclose(cos, 1.0, atol=1e-3)  # outward from the disk
         assert_array_equal(p.dofs[:, 2], -1)
         assert_allclose(p.values, 0.0)
     has_x = np.abs(proj.directions[:, 0]) > 0.0
@@ -306,3 +305,90 @@ def test_curve_frame_must_lie_in_xy(r3: ModelSpec, regs: Registries):
     assert ("frame.plane", ("frames", "n", "of")) in [
         (i.code, i.ref) for i in validate(spec, post, registries=regs)
     ]
+
+
+@pytest.fixture(scope="module")
+def split_mesh() -> Mesh:
+    """Two 2 x 2 squares side by side; the top edge is two lines drawn towards each other."""
+    return build(
+        shapes=[
+            Rectangle(origin=Vec3(0, 0), dx=2.0, dy=2.0, label="left"),
+            Rectangle(origin=Vec3(2, 0), dx=2.0, dy=2.0, label="right"),
+            Line(start=Vec3(0, 2), end=Vec3(2, 2), label="top_a"),
+            Line(start=Vec3(4, 2), end=Vec3(2, 2), label="top_b"),
+            Line(start=Vec3(2, 0), end=Vec3(2, 2), label="mid"),
+            Line(start=Vec3(0, 0), end=Vec3(0, 2), label="side"),
+        ],
+        settings=MeshSettings(0.5, order=2),
+    )
+
+
+def _split_spec(r3: ModelSpec, normal: Normal) -> ModelSpec:
+    def half(target: str) -> Domain:
+        return Domain(target=target, formulation=DISC.name, material="C30", section="t200")
+
+    return r3.with_(
+        domains={"left": half("left"), "right": half("right")},
+        overlays={},
+        supports={},
+        load_cases={},
+        combinations={},
+        analyses={},
+        frames={"n": normal},
+    )
+
+
+def _un(model: ResolvedModel) -> np.ndarray:
+    return model.frames["n"].axes[:, 0]
+
+
+def test_normal_points_away_from_the_domain_however_drawn(
+    r3: ModelSpec, split_mesh: Mesh, regs: Registries
+):
+    top = Label("top_a", 1) | Label("top_b", 1)
+    model = resolve(_split_spec(r3, Normal(of=top)), split_mesh, registries=regs)
+    assert [w.code for w in model.report.warnings] == ["supports.none"]
+    assert_allclose(_un(model), np.tile([0.0, 1.0, 0.0], (len(_un(model)), 1)), atol=ATOL)
+    side = resolve(_split_spec(r3, Normal(of=Label("side", 1))), split_mesh, registries=regs)
+    assert_allclose(_un(side)[:, 0], -1.0, atol=ATOL)
+    flipped = resolve(_split_spec(r3, Normal(of=top, flip=True)), split_mesh, registries=regs)
+    assert_allclose(_un(flipped), -_un(model), atol=ATOL)
+
+
+def test_interior_curve_needs_outward_from(r3: ModelSpec, split_mesh: Mesh, regs: Registries):
+    mid = Label("mid", 1)
+    codes = [
+        (i.code, i.ref)
+        for i in validate(_split_spec(r3, Normal(of=mid)), split_mesh, registries=regs)
+    ]
+    assert ("frame.ambiguous", ("frames", "n")) in codes
+    model = resolve(
+        _split_spec(r3, Normal(of=mid, outward_from="left")), split_mesh, registries=regs
+    )
+    assert_allclose(_un(model)[:, 0], 1.0, atol=ATOL)
+    model = resolve(
+        _split_spec(r3, Normal(of=mid, outward_from="right")), split_mesh, registries=regs
+    )
+    assert_allclose(_un(model)[:, 0], -1.0, atol=ATOL)
+
+
+def test_outward_from_must_touch_and_exist(r3: ModelSpec, split_mesh: Mesh, regs: Registries):
+    wrong = _split_spec(r3, Normal(of=Label("side", 1), outward_from="right"))
+    assert ("frame.outward_from", ("frames", "n", "outward_from")) in [
+        (i.code, i.ref) for i in validate(wrong, split_mesh, registries=regs)
+    ]
+    dangling = _split_spec(r3, Normal(of=Label("side", 1), outward_from="nope"))
+    assert ("ref.dangling", ("frames", "n", "outward_from")) in [
+        (i.code, i.ref) for i in validate(dangling, registries=regs)
+    ]
+
+
+def test_curve_outside_every_domain_keeps_winding(
+    r3: ModelSpec, split_mesh: Mesh, regs: Registries
+):
+    spec = _split_spec(r3, Normal(of=Label("top_a", 1))).with_(
+        domains={
+            "right": Domain(target="right", formulation=DISC.name, material="C30", section="t200")
+        }
+    )
+    assert "frame.no_host" in [i.code for i in validate(spec, split_mesh, registries=regs)]

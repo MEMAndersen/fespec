@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, check_vector, is_a
+from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector
 
 __all__ = ["Basis", "Frame", "Normal"]
@@ -96,19 +97,29 @@ class Normal(Frame):
     in the XY plane, the normal is in-plane and ``ut1`` is the tangent. Axes: ``un`` along the
     normal, ``ut1``, ``ut2 = un x ut1``.
 
+    The normal points away from the domain elements that ``of`` bounds (triangles and quads
+    for a curve, tets for a surface), whatever direction the geometry was drawn in. Where
+    elements lie on both sides, name the side with ``outward_from``; ``flip`` then reverses
+    the result. Where ``of`` bounds no domain element, the normal follows the element winding.
+
     Attributes:
         of: Curve (dim 1) or surface (dim 2) selector.
         flip: Reverse the normal (and so ``ut2``).
         ref: Reference direction for ``ut1`` on surfaces; default global x (global y if x is
             normal to the surface).
+        outward_from: Domain the normal points away from, needed where ``of`` has domain
+            elements on both sides.
     """
 
     kind: ClassVar[str] = "normal"
     of: Selector
     flip: bool = False
     ref: tuple[float, ...] | None = None
+    outward_from: str | None = None
 
     def __post_init__(self) -> None:
+        if self.outward_from is not None:
+            check_name(self.outward_from, what="Normal.outward_from")
         if not is_a(self.of, Selector) or self.of.dim not in {1, 2}:
             msg = f"Normal.of must be a dim 1 or dim 2 selector, got {self.of!r}"
             raise SpecError(msg)

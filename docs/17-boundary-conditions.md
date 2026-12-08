@@ -27,11 +27,20 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 | Frame kind | Data | Resolved to |
 |---|---|---|
 | `Basis(e1, e2=None)`, `Basis.from_angle(deg)` | right-handed basis, axes normalized, third by cross product; without `e2` it is 2D: `e2` is `e1` turned +90 deg about z | one `(3, 3)` matrix |
-| `Normal(of=selector, flip=False, ref=None)` | curve (in XY) or surface selector | `(n_nodes, 3, 3)`: per node normal + tangents |
+| `Normal(of=selector, flip=False, ref=None, outward_from=None)` | curve (in XY) or surface selector | `(n_nodes, 3, 3)`: per node normal + tangents |
 
 - `Normal` on a surface: node normal is the area-weighted average of adjacent face normals
   within the selector. On a curve in a plane: in-plane normal. Tangent `t1` follows a
   reference direction (global x, or projected `ref` vector if given) for determinism.
+- Direction: the normal points away from the domain elements that `of` bounds (triangles and
+  quads for a curve, tets for a surface), not along the direction the geometry was drawn in, so
+  a label made of curves drawn in opposite directions still gets one consistent normal.
+  - Elements on both sides (an interface between domains, or a line inside one): error
+    `frame.ambiguous` unless `outward_from="<domain>"` names the side to point away from;
+    `frame.outward_from` if some of `of` does not touch that domain.
+  - No adjacent domain element (e.g. a plate surface, or a curve off the mesh): the normal
+    follows the element winding; warning `frame.no_host` when other parts of `of` do have one.
+  - `flip` reverses the result.
 - Kinks (corners, edges of a box) give a poor averaged normal. Validation warns
   (`frame.kink`) when an element normal differs by more than 30 deg from the averaged one; the
   user can split the selector. See [open-questions](41-open-questions.md).

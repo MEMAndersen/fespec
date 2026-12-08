@@ -51,6 +51,7 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | Edge/face tables for line, tri, quad, tet; hex, prism, pyramid support vertex and cell carriers only until tabulated | S5 rework |
 | 2026-12-06 | `un ut1 ut2` on edges need a dim-2 XY formulation, on faces a dim-3 formulation | S5 rework |
 | 2026-12-08 | Topology uses one int64 key per edge/face row (row sort only past 2M vertices) and a mask for unique entity ids. 1M TET10: resolve 4.5 s against 75 s meshing (was 14 s) | S5 review |
+| 2026-12-08 | `Normal` points away from the domain elements it bounds, not along the drawn direction; `outward_from` picks the side where elements lie on both (`frame.ambiguous` otherwise); without adjacent elements it follows the winding (`frame.no_host` warning) | S5 review |
 | 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
 | 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |
 | 2026-12-07 | Renamed `Support.fixed` to `restrained` and `LoadCase.fixed` to `constant`: "fixed" read as a clamped support and meant two things | S2 review |
