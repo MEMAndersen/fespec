@@ -23,6 +23,7 @@ from fespec import (
     validate,
 )
 from fespec.cells import reference_cell
+from fespec.resolve.topology import _unique_ids, _unique_rows  # pyright: ignore[reportPrivateUsage]
 
 from .conftest import DISC, PLATE
 
@@ -201,3 +202,17 @@ def test_cell_carrier(r1: ModelSpec, r1m: Mesh, regs3: Registries):
     first_cell = layout.dof(Carrier.CELL, 0, "uz")
     assert first_cell == vertices
     assert DISC.dofs[Carrier.EDGE].components == ("ux", "uy")
+
+
+@pytest.mark.parametrize("scale", [1, 3_000_000])
+def test_unique_rows_key_and_fallback_paths(scale: int):
+    """Small rows use int64 keys; vertex rows too large for one key fall back to a row sort."""
+    rows = np.array([[3, 5, 7], [0, 1, 2], [3, 5, 7], [0, 1, 4]], dtype=np.intp) * scale
+    unique, inverse = _unique_rows(rows)
+    assert_array_equal(unique, np.unique(rows, axis=0))
+    assert_array_equal(unique[inverse], rows)
+
+
+def test_unique_ids_keeps_missing_once():
+    ids = np.array([4, -1, 2, 4, -1, 0], dtype=np.intp)
+    assert_array_equal(_unique_ids(ids, 5), [-1, 0, 2, 4])

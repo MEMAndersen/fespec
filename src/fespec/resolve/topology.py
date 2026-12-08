@@ -138,7 +138,18 @@ class Topology:
                 found.append(table[type_rows].ravel())
         if not found:
             return np.empty(0, dtype=np.intp)
-        return np.unique(np.concatenate(found)).astype(np.intp)
+        return _unique_ids(np.concatenate(found), self.count(carrier, len(index.nodes)))
+
+
+def _unique_ids(ids: IntArray, n: int) -> IntArray:
+    """Sorted unique values of ``ids`` in ``-1 .. n-1``; a mask is O(n), unlike a sort."""
+    seen = np.zeros(n + 1, dtype=bool)
+    seen[ids + 1] = True
+    return (np.flatnonzero(seen) - 1).astype(np.intp)
+
+
+_MAX_KEY = np.iinfo(np.int64).max
+"""Rows encode to one int64 key while ``base ** width`` stays below this (2M vertices for faces)."""
 
 
 def _keys(sorted_rows: IntArray, base: int) -> IntArray:
@@ -153,8 +164,14 @@ def _unique_rows(rows: IntArray) -> tuple[IntArray, IntArray]:
     """Unique ascending-vertex rows and the inverse map."""
     if len(rows) == 0:
         return np.empty((0, rows.shape[1]), dtype=np.intp), np.empty(0, dtype=np.intp)
-    unique, inverse = np.unique(rows, axis=0, return_inverse=True)
-    return unique.astype(np.intp), inverse.reshape(-1).astype(np.intp)
+    base = int(rows.max()) + 1
+    if base ** rows.shape[1] > _MAX_KEY:
+        unique, inverse = np.unique(rows, axis=0, return_inverse=True)
+        return unique.astype(np.intp), inverse.reshape(-1).astype(np.intp)
+    # One int64 key per row: a 1D unique is about 10x faster than ``unique(axis=0)``.
+    keys, first, inverse = np.unique(_keys(rows, base), return_index=True, return_inverse=True)
+    del keys
+    return rows[first].astype(np.intp), inverse.reshape(-1).astype(np.intp)
 
 
 def _parity(perm: IntArray) -> BoolArray:
