@@ -33,12 +33,14 @@ class TypeTable:
         connectivity: ``(m, k)`` node rows.
         tags: ``(m,)`` element tags.
         entity_tags: ``(m,)`` tag of the entity each element sits on.
+        nodes: ``(n, 3)`` node coordinates of the whole mesh (shared, not copied).
     """
 
     element_type: ElementType
     connectivity: IntArray
     tags: IntArray
     entity_tags: IntArray
+    nodes: FloatArray
 
     @property
     def dim(self) -> int:
@@ -67,6 +69,7 @@ class MeshIndex:
                 connectivity=frozen(np.asarray(view.connectivity, dtype=np.intp)),
                 tags=frozen(np.asarray(view.element_tags, dtype=np.intp)),
                 entity_tags=frozen(entity_tags),
+                nodes=self.nodes,
             )
         self.tables: Mapping[ElementType, TypeTable] = MappingProxyType(tables)
         self._slices = slices

@@ -19,16 +19,22 @@ ResolvedModel
   couplings: tuple[ResolvedCoupling]
   load_cases: dict[name, ResolvedLoadCase]
   frames: dict[name, (3, 3) array]
+  elements() -> (domain, element_type, ElementTable) for every table
 
 ResolvedDomain
   name, formulation: Formulation, material, section, options
   blocks: dict[ElementType, ElementTable]
+  count                # elements over all types
 
-ElementTable
-  rows (m,)            # rows into the mesh-wide table of this type
+ElementTable           # stores only source + rows; the rest is gathered on first use, cached
+  source: TypeTable    # shared mesh-wide table of this type (index.tables[t]), never copied
+  rows (m,)            # rows into source
+  element_type, count
   connectivity (m, k)  # node rows
   tags (m,)            # element tags, reporting only
   entity_tags (m,)     # source shapemesh entity per element
+  coordinates (m, k, 3)
+  subset(mask) -> ElementTable
 
 ResolvedOverlay
   name, overlay, material
@@ -45,6 +51,9 @@ ResolvedLoad
 
 - Element tables per domain per element type, so a consumer loops
   `for dom in model.domains: kernel = my_kernels[dom.formulation.name]`.
+- Mesh data is stored once, in `index.tables`. Domain and overlay tables hold `rows` and a
+  reference to it, so many overlays on one domain cost one int array each. A pickled model
+  writes each shared table once.
 - Material and section stay as spec objects (small). Per-element arrays only where values vary.
 - A consumer can build its own global DOF numbering from `dof_layout`; the default one is
   provided for convenience.

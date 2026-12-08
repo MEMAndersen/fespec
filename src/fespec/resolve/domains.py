@@ -1,15 +1,17 @@
 """Resolve domains and overlays to element tables (docs/15-domains.md)."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import cast
 
 import numpy as np
+import numpy.typing as npt
 from shapemesh import ElementType
 
 from fespec.registries import Registries
 from fespec.registry import Formulation
-from fespec.resolve.mesh_index import IntArray, MeshIndex, frozen
+from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
 from fespec.resolve.selection import select_rows
 from fespec.spec._checks import JsonValue
 from fespec.spec.domains import Overlay
@@ -37,26 +39,67 @@ PLANE_TOL = 1e-9
 
 @dataclass(frozen=True, slots=True, eq=False)
 class ElementTable:
-    """Elements of one type in one domain or overlay.
+    """Elements of one type in one domain or overlay: rows into a shared mesh-wide table.
+
+    Only ``rows`` is stored; ``connectivity``, ``tags``, ``entity_tags`` and ``coordinates``
+    are gathered from ``source`` on first access and cached, so domains and overlays never
+    copy mesh data they are not asked for.
 
     Attributes:
-        element_type: shapemesh element type.
-        rows: ``(m,)`` rows into the mesh-wide table of this type (`MeshIndex.tables`).
-        connectivity: ``(m, k)`` node rows.
-        tags: ``(m,)`` element tags, for reporting.
-        entity_tags: ``(m,)`` source shapemesh entity tag per element.
+        source: The mesh-wide table of this element type (`MeshIndex.tables`), shared.
+        rows: ``(m,)`` rows into ``source``, ascending.
     """
 
-    element_type: ElementType
+    source: TypeTable
     rows: IntArray
-    connectivity: IntArray
-    tags: IntArray
-    entity_tags: IntArray
+    _cache: dict[str, np.ndarray] = field(
+        default_factory=dict[str, np.ndarray], init=False, repr=False
+    )
+
+    @property
+    def element_type(self) -> ElementType:
+        """Shapemesh element type."""
+        return self.source.element_type
 
     @property
     def count(self) -> int:
         """Number of elements."""
         return len(self.rows)
+
+    @property
+    def connectivity(self) -> IntArray:
+        """``(m, k)`` node rows."""
+        return self._gather("connectivity", self.source.connectivity)
+
+    @property
+    def tags(self) -> IntArray:
+        """``(m,)`` element tags, for reporting."""
+        return self._gather("tags", self.source.tags)
+
+    @property
+    def entity_tags(self) -> IntArray:
+        """``(m,)`` source shapemesh entity tag per element."""
+        return self._gather("entity_tags", self.source.entity_tags)
+
+    @property
+    def coordinates(self) -> FloatArray:
+        """``(m, k, 3)`` node coordinates per element."""
+        cached = self._cache.get("coordinates")
+        if cached is None:
+            cached = frozen(self.source.nodes[self.connectivity])
+            self._cache["coordinates"] = cached
+        return cast("FloatArray", cached)
+
+    def subset(self, mask: npt.NDArray[np.bool_] | IntArray) -> "ElementTable":
+        """A table of the selected elements: a boolean mask or positions into this table."""
+        return ElementTable(source=self.source, rows=frozen(self.rows[mask]))
+
+    def _gather(self, key: str, array: IntArray) -> IntArray:
+        cached = self._cache.get(key)
+        if cached is None:
+            cached = frozen(array[self.rows])
+            self._cache[key] = cached
+        return cast("IntArray", cached)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -69,6 +112,11 @@ class ResolvedDomain:
     section: Section | None
     options: Mapping[str, JsonValue]
     blocks: Mapping[ElementType, ElementTable]
+
+    @property
+    def count(self) -> int:
+        """Number of elements over all element types."""
+        return sum(table.count for table in self.blocks.values())
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -90,14 +138,7 @@ class ResolvedOverlay:
 
 
 def _table(index: MeshIndex, element_type: ElementType, rows: IntArray) -> ElementTable:
-    table = index.tables[element_type]
-    return ElementTable(
-        element_type=element_type,
-        rows=rows,
-        connectivity=frozen(table.connectivity[rows]),
-        tags=frozen(table.tags[rows]),
-        entity_tags=frozen(table.entity_tags[rows]),
-    )
+    return ElementTable(source=index.tables[element_type], rows=rows)
 
 
 def _tags(table_tags: IntArray, rows: IntArray) -> tuple[int, ...]:
@@ -241,7 +282,9 @@ def resolve_overlays(
                 covered[element_type] |= inside
                 if np.any(inside):
                     host = blocks.setdefault(domain.name, {})
-                    host[element_type] = _table(index, element_type, rows[element_type][inside])
+                    host[element_type] = ElementTable(
+                        source=table.source, rows=frozen(rows[element_type][inside])
+                    )
         for element_type, hit in covered.items():
             if not np.all(hit):
                 out.error(

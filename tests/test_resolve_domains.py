@@ -66,6 +66,42 @@ def test_r3_tables_and_overlays(r3: ModelSpec, r3m: Mesh, regs: Registries):
         model.domain("nope")
 
 
+def test_tables_share_mesh_data(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    model = resolve(r3, r3m, registries=regs)
+    beam = model.domain("beam").blocks[ElementType.TRI6]
+    source = model.index.tables[ElementType.TRI6]
+    assert beam.source is source
+    for overlay in model.overlays:
+        assert overlay.blocks["beam"][ElementType.TRI6].source is source
+    assert beam.connectivity is beam.connectivity  # gathered once, then cached
+    assert not beam.connectivity.flags.writeable
+    assert_array_equal(beam.connectivity, source.connectivity[beam.rows])
+    assert source.nodes is model.nodes
+
+
+def test_table_helpers(r3: ModelSpec, r3m_halves: Mesh, regs: Registries):
+    left = Domain(target="left_half", formulation=DISC.name, material="C30", section="t200")
+    right = Domain(
+        target=Label("beam", 2) - Label("left_half", 2),
+        formulation=DISC.name,
+        material="C30",
+        section="t200",
+    )
+    model = resolve(r3.with_(domains={"left": left, "right": right}), r3m_halves, registries=regs)
+    seen = [(d.name, t, table.count) for d, t, table in model.elements()]
+    assert [(n, t) for n, t, _ in seen] == [("left", ElementType.TRI6), ("right", ElementType.TRI6)]
+    assert [c for *_, c in seen] == [d.count for d in model.domains]
+    table = model.domain("left").blocks[ElementType.TRI6]
+    xe = table.coordinates
+    assert xe.shape == (table.count, 6, 3)
+    assert_array_equal(xe, model.nodes[table.connectivity])
+    first = table.subset(np.arange(3))
+    assert first.source is table.source
+    assert_array_equal(first.tags, table.tags[:3])
+    upper = table.subset(xe[:, :, 1].mean(axis=1) > 0.5)
+    assert_array_equal(upper.rows, table.rows[xe[:, :, 1].mean(axis=1) > 0.5])
+
+
 def test_label_missing_and_wrong_dim(r3: ModelSpec, r3m: Mesh, regs: Registries):
     spec = r3.with_item(
         "domains",

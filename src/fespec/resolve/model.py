@@ -1,13 +1,15 @@
 """`resolve()` and the `ResolvedModel` it returns (docs/21-resolved-model.md)."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
-from shapemesh import Mesh
+from shapemesh import ElementType, Mesh
 
 from fespec.errors import ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
 from fespec.resolve.domains import (
+    ElementTable,
     ResolvedDomain,
     ResolvedOverlay,
     resolve_domains,
@@ -47,6 +49,18 @@ class ResolvedModel:
     domains: tuple[ResolvedDomain, ...]
     overlays: tuple[ResolvedOverlay, ...]
     report: ValidationReport
+
+    def elements(self) -> Iterator[tuple[ResolvedDomain, ElementType, ElementTable]]:
+        """Every element table, as ``(domain, element_type, table)``, domains in spec order.
+
+        Example::
+
+            for domain, element_type, table in model.elements():
+                xe = table.coordinates  # (m, k, 3)
+        """
+        for domain in self.domains:
+            for element_type, table in domain.blocks.items():
+                yield domain, element_type, table
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""
