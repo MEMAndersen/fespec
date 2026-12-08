@@ -89,14 +89,14 @@ def test_global_formulation_registry():
 
 def test_formulation_defaults_and_normalization():
     dofs = {"edge": Slots("un", count=2), "vertex": Slots(Dof.UX, Dof.UY, "pp")}
-    f = _disc(dofs=dofs)
+    f = _disc(dofs=dofs, plane="xy")
     assert list(f.dofs) == [Carrier.VERTEX, Carrier.EDGE]
     assert f.dofs[Carrier.VERTEX].components == ("ux", "uy", "pp")
     assert f.dofs[Carrier.EDGE].count == 2
     assert f.components == ("ux", "uy", "pp", "un")
     assert f.load_components == (LoadComp.FX, LoadComp.FY, LoadComp.FN)
-    assert f.plane == "any"
-    assert hash(f) == hash(_disc(dofs=dofs))
+    assert _disc().plane == "any"
+    assert hash(f) == hash(_disc(dofs=dofs, plane="xy"))
     with pytest.raises(TypeError):
         f.dofs[Carrier.FACE] = Slots("uz")  # pyright: ignore[reportIndexIssue]
 

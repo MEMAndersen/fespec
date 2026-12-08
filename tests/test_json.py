@@ -14,6 +14,7 @@ from fespec import (
     LoadCase,
     Minus,
     ModelSpec,
+    Normal,
     Per,
     Registries,
     ValidationError,
@@ -181,3 +182,13 @@ def test_option_lists_stay_lists(regs: Registries):
     back = _round_trip(spec, regs)
     assert back.analyses["a"].options["steps"] == [1, 2]
     assert back == spec
+
+
+def test_normal_frame_round_trip(r3: ModelSpec, regs: Registries):
+    rim = Label("rim", 1) | Label("top_edge", 1)
+    spec = r3.with_item("frames", "n", Normal(of=rim, flip=True, ref=(0.0, 1.0)))
+    doc = spec_to_dict(spec)
+    assert doc["frames"]["n"]["of"] == {
+        "any_of": [{"label": "rim", "dim": 1}, {"label": "top_edge", "dim": 1}]
+    }
+    assert _round_trip(spec, regs) == spec

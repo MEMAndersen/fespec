@@ -64,6 +64,10 @@ def _references(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             _ref(out, ("overlays", name, "material"), material, spec.materials)
+    for name, frame in spec.frames.items():
+        outward: object = getattr(frame, "outward_from", None)
+        if isinstance(outward, str):
+            _ref(out, ("frames", name, "outward_from"), outward, spec.domains)
     for name, support in spec.supports.items():
         _ref(out, ("supports", name, "frame"), support.frame, spec.frames)
         comps = (*support.restrained, *support.prescribed)

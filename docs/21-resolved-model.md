@@ -12,7 +12,8 @@ ResolvedModel
   index: MeshIndex                # mesh-wide tables per element type, group lookups
   report: ValidationReport        # warnings
   nodes: (n, 3) float, node_tags: (n,)
-  dof_layout: DofLayout           # offsets, components, dof(node, comp)
+  topology: Topology              # edges (n, 2), faces (n, 3), n_cells, per-type entity rows
+  dof_layout: DofLayout           # per carrier: components, counts, table; dof(carrier, row, comp, slot)
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
   supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
@@ -35,6 +36,17 @@ ElementTable           # stores only source + rows; the rest is gathered on firs
   entity_tags (m,)     # source shapemesh entity per element
   coordinates (m, k, 3)
   subset(mask) -> ElementTable
+
+Topology
+  edges (n_edges, 2)       # ascending vertex rows = canonical direction
+  faces (n_faces, 3)       # ascending vertex rows (tet faces)
+  elements[ElementType]    # ElementEntities: edges, edge_flips, faces, face_flips, cells,
+                           # indexed by mesh-wide row (ElementTable.rows), -1 outside domains
+  edge_axes(nodes), face_axes(nodes), lookup(carrier, vertices), entities_in(carrier, rows)
+
+DofLayout
+  carriers[Carrier]: CarrierLayout(components, counts (n,), table (n, max_count, n_comp))
+  size; dof(carrier, row, comp, slot=0); dofs(carrier, rows, comp) -> (m, max_count)
 
 ResolvedOverlay
   name, overlay, material

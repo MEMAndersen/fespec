@@ -86,3 +86,8 @@ class Support:
             msg = f"Support.symmetry normal must be 'x', 'y' or 'z', got {normal!r}"
             raise SpecError(msg)
         return cls(target=target, restrained=_SYMMETRY[normal], skip_missing=True)
+
+    @classmethod
+    def normal(cls, target: Selector, frame: str) -> "Support":
+        """Normal displacement zero in the named frame (usually a `Normal` frame)."""
+        return cls(target=target, restrained=(Dof.UN,), frame=frame)

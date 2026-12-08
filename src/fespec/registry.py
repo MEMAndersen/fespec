@@ -11,6 +11,7 @@ from typing import Literal, override
 
 from shapemesh import ElementType
 
+from fespec.cells import reference_cell
 from fespec.errors import RegistryError, SpecError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, Slots
 from fespec.spec.names import check_name, name_problem
@@ -185,7 +186,29 @@ class Formulation:
                     f"{carrier.dim}; use 'cell' for per-element components"
                 )
                 raise SpecError(msg)
+        self._check_carrier_support(given, where)
         return {c: given[c] for c in Carrier if c in given}
+
+    def _check_carrier_support(self, given: Mapping[Carrier, Slots], where: str) -> None:
+        for carrier, attr in ((Carrier.EDGE, "edges"), (Carrier.FACE, "faces")):
+            if carrier not in given:
+                continue
+            missing = sorted(
+                t.name for t in self.element_types if getattr(reference_cell(t), attr) is None
+            )
+            if missing:
+                msg = f"{where}: {carrier.value} carriers are not tabulated for {missing} yet"
+                raise SpecError(msg)
+        local = {Dof.UN, Dof.UT1, Dof.UT2}
+        for carrier, entity_dim in ((Carrier.EDGE, 1), (Carrier.FACE, 2)):
+            slots = given.get(carrier)
+            wrong_dim = entity_dim != self.dim - 1 or (entity_dim == 1 and self.plane != "xy")
+            if slots and wrong_dim and local & set(slots.components):
+                msg = (
+                    f"{where}: un/ut1/ut2 on {carrier.value}s need a dim {entity_dim + 1} "
+                    "formulation (edges: in the XY plane), where the entity has a normal"
+                )
+                raise SpecError(msg)
 
     @property
     def components(self) -> tuple[str, ...]:

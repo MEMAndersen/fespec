@@ -5,11 +5,15 @@ from fespec.errors import FespecError, RegistryError, SpecError, ValidationError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp, Slots
 from fespec.registries import Registries, formulations
 from fespec.registry import AnalysisKind, Formulation, Registry
+from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
+from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.model import ResolvedModel, resolve
+from fespec.resolve.supports import Projection, ResolvedSupports
+from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
-from fespec.spec.frames import Basis, Frame
+from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import (
     Combination,
     Constant,
@@ -38,12 +42,15 @@ __all__ = [
     "AnyOf",
     "Basis",
     "Carrier",
+    "CarrierLayout",
     "Combination",
     "Concrete",
     "Constant",
     "Distribution",
     "Dof",
+    "DofLayout",
     "Domain",
+    "ElementEntities",
     "ElementTable",
     "FespecError",
     "Formulation",
@@ -58,16 +65,20 @@ __all__ = [
     "Material",
     "Minus",
     "ModelSpec",
+    "Normal",
     "Overlay",
     "Per",
     "Plate",
     "PlateYieldMoments",
+    "Projection",
     "Registries",
     "Registry",
     "RegistryError",
     "ResolvedDomain",
+    "ResolvedFrame",
     "ResolvedModel",
     "ResolvedOverlay",
+    "ResolvedSupports",
     "Section",
     "Selector",
     "Severity",
@@ -77,6 +88,7 @@ __all__ = [
     "Steel",
     "Support",
     "Thickness",
+    "Topology",
     "ValidationError",
     "ValidationReport",
     "__version__",

@@ -9,3 +9,4 @@ fields; bump the major for anything an older reader would misread.
 | Version | Change |
 |---|---|
 | 0.1 | First format (S3): collections `materials sections domains overlays frames supports load_cases combinations analyses`, `description`; kinded items carry `kind`; selectors as `label/dim`, `any_of`, `all_of`, `minus`; defaults omitted. |
+| 0.2 | Added frame kind `normal` (S5). 0.1 documents still read. |

@@ -2,7 +2,7 @@
 
 The document is plain JSON::
 
-    {"format": "fespec", "format_version": "0.1", "materials": {...}, ...}
+    {"format": "fespec", "format_version": "0.2", "materials": {...}, ...}
 
 Kinded items (materials, sections, overlays, frames, distributions) carry ``"kind"`` and are
 looked up in the registries. Fields equal to their default are left out. A plain-string target
@@ -24,6 +24,7 @@ from fespec.errors import SpecError, ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
 from fespec.registry import Registry
+from fespec.spec._checks import JsonValue
 from fespec.spec.analysis import Analysis
 from fespec.spec.domains import Domain
 from fespec.spec.loads import Combination, Load, LoadCase
@@ -36,10 +37,13 @@ from fespec.validation.issues import Ref
 __all__ = ["FORMAT_VERSION", "load_spec", "save_spec", "spec_from_dict", "spec_to_dict"]
 
 FORMAT = "fespec"
-FORMAT_VERSION = "0.1"
+FORMAT_VERSION = "0.2"
 """Current document version, ``MAJOR.MINOR``. See docs/format-history.md."""
 
 type Json = dict[str, Any]
+
+_OPTIONS = Mapping[str, JsonValue]
+"""Field type of ``options``: decoded as written, not thawed into tuples."""
 
 
 # -- writing -------------------------------------------------------------------
@@ -261,7 +265,8 @@ def _plain[T](cls: type[T], data: Json, ref: Ref, decoded: Mapping[str, object] 
     unknown = sorted(set(data) - names)
     if unknown:
         _fail("doc.unknown_key", (*ref, unknown[0]), f"unknown field(s) {unknown}")
-    kwargs = {key: _field(key, value, (*ref, key)) for key, value in data.items()}
+    types = {f.name: f.type for f in fields(cls)}
+    kwargs = {key: _field(types[key], value, (*ref, key)) for key, value in data.items()}
     kwargs.update(decoded or {})
     try:
         return cls(**kwargs)
@@ -269,10 +274,12 @@ def _plain[T](cls: type[T], data: Json, ref: Ref, decoded: Mapping[str, object] 
         _fail("doc.missing", ref, str(exc))
 
 
-def _field(key: str, value: object, ref: Ref) -> object:
-    if key == "target":
+def _field(field_type: object, value: object, ref: Ref) -> object:
+    if field_type is Target:
         return _target(value, ref)
-    if key == "options":
+    if field_type is Selector:
+        return _selector(value, ref)
+    if field_type == _OPTIONS:
         return value  # JSON values as written: lists stay lists, matching ``JsonValue``
     return _thaw(value)
 

@@ -56,6 +56,11 @@ Mesh stage (S4): `label.missing`, `label.dim`, `selection.empty`, `element_type.
 `domain.overlap`, `domain.gap`, `domain.plane`, `overlay.outside`. Overlap and gap issues list
 up to 20 element tags.
 
+S5: `dof.count_conflict` (formulations sharing an entity declare different slot counts),
+`support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
+`frame.not_covering`, `frame.plane`, `frame.degenerate`, `frame.ambiguous`,
+`frame.outward_from`, warnings `frame.kink`, `frame.no_host`.
+
 Stage 2 checks components against all formulations in the spec; the per-node check needs
 the mesh (S5).
 
