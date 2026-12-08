@@ -40,3 +40,4 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-07 | `Basis` normalizes its axes; `e2=None` means the 2D basis (`e2` = `e1` turned +90 deg); `Basis.from_angle(deg)` | S2 review |
 | 2026-12-07 | A fixed load level is an analysis option (`load_factor`, `load_factors` reserved names), not a `LoadCase` field; `Analysis.with_options()` | S2 review |
 | 2026-12-07 | Renamed `Support.fixed` to `restrained` and `LoadCase.fixed` to `constant`: "fixed" read as a clamped support and meant two things | S2 review |
+| 2026-12-08 | One frozen golden spec file per format version in `tests/data`; tests for read compatibility, writer drift and coverage of every kind and optional field | S3 review |

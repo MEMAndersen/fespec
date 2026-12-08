@@ -19,3 +19,11 @@
 - Bundle (`{"spec": ..., "shapes": ..., "mesh_settings": ...}`) waits for shapemesh PR 11
   (shape graph JSON, still open). Spec-only until then.
 - Implementation: frozen dataclasses with a small hand-written codec (D1), `fespec/io/codec.py`.
+- Golden files: `tests/data/spec_v<MAJOR>.<MINOR>.json`, one per format version, written once
+  with `save_spec(golden_spec())` and never edited. Tests check that every golden file still
+  reads with all its content, that the writer reproduces the current one exactly (so any
+  format change forces a version bump and a new file), and that `golden_spec()` uses every
+  built-in kind, item, selector form and optional field. Dropping an old file means dropping
+  read support for that version on purpose.
+- A saved spec reads back equal: normalizing an already unit `Basis` axis changes nothing, and
+  `options` keep JSON lists as lists.

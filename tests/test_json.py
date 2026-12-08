@@ -5,6 +5,7 @@ import pytest
 
 from fespec import (
     AllOf,
+    Analysis,
     Basis,
     Domain,
     Label,
@@ -173,3 +174,10 @@ def test_bad_json_file(tmp_path: Path):
 def test_options_round_trip(regs: Registries):
     spec = ModelSpec(materials={"e": LinearElastic(E=210e3, nu=0.3, density=7.85)})
     assert _round_trip(spec, regs) == spec
+
+
+def test_option_lists_stay_lists(regs: Registries):
+    spec = ModelSpec(analyses={"a": Analysis(kind="k", loading="LC", options={"steps": [1, 2]})})
+    back = _round_trip(spec, regs)
+    assert back.analyses["a"].options["steps"] == [1, 2]
+    assert back == spec

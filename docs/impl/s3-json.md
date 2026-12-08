@@ -16,6 +16,7 @@
 ## Tests
 
 R1, R3 exact round trip; malformed documents give `Issue` refs into the document.
+Golden file `tests/data/spec_v0.1.json` (S3 review): still reads, writer drift, coverage.
 
 ## Pause
 

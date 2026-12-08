@@ -136,6 +136,11 @@ def test_basis_normalizes_and_from_angle():
     assert_allclose(np.array(full.axes), [[0, 0, 1], [1, 0, 0], [0, 1, 0]], atol=ATOL)
 
 
+def test_basis_normalizing_twice_changes_nothing():
+    basis = Basis(e1=(1.0, 1.0, 0.0), e2=(-1.0, 1.0, 0.0))
+    assert Basis(e1=basis.e1, e2=basis.e2) == basis
+
+
 def test_support_presets():
     assert Support.symmetry(TOP, "x").restrained == ("ux", "ry", "rz")
     assert Support.pinned(TOP).restrained == ("ux", "uy", "uz")

@@ -272,6 +272,8 @@ def _plain[T](cls: type[T], data: Json, ref: Ref, decoded: Mapping[str, object] 
 def _field(key: str, value: object, ref: Ref) -> object:
     if key == "target":
         return _target(value, ref)
+    if key == "options":
+        return value  # JSON values as written: lists stay lists, matching ``JsonValue``
     return _thaw(value)
 
 
