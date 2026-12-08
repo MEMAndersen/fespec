@@ -4,7 +4,8 @@
 
 ## Build
 
-- `io/json.py`: `spec_to_dict`, `spec_from_dict`, `save_spec`, `load_spec`. Stdlib `json`.
+- `io/codec.py` (not `json.py`, which would shadow the stdlib): `spec_to_dict`,
+  `spec_from_dict`, `save_spec`, `load_spec`. Stdlib `json`.
 - `kind` discriminator from the registry; unknown kind error names the entry point group.
 - `format_version` `MAJOR.MINOR`, same policy as shapemesh (same major, minor up to ours);
   `docs/format-history.md`.
@@ -15,6 +16,7 @@
 ## Tests
 
 R1, R3 exact round trip; malformed documents give `Issue` refs into the document.
+Golden file `tests/data/spec_v0.1.json` (S3 review): still reads, writer drift, coverage.
 
 ## Pause
 

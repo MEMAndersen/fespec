@@ -2,13 +2,28 @@
 
 [Index](../README.md) | Prev: [resolved-model](21-resolved-model.md) | Next: [reference-cases](30-reference-cases.md)
 
-- `spec.to_json(path)` / `ModelSpec.from_json(path)`. Only the spec is serialized; the mesh
-  has its own MSH 4.1 I/O in shapemesh, and resolved models are rebuilt.
-- Polymorphic items carry a `kind` (or `type`) discriminator; lookup through the registry.
-- Unknown kind on load: error naming the kind and the entry point group to install.
-- Top-level `format_version`, semver string, same policy as ReCoDeAn snapshots: bump on
-  breaking changes, additive optional fields do not bump. Keep a `docs/format-history.md`.
-- Optional bundle: `.zip` with `model.json` + `mesh.msh` + shapemesh shape graph if shapemesh
-  later serializes shapes.
-- Implementation: frozen dataclasses with a small hand-written codec, or pydantic. See
-  [open-questions](41-open-questions.md).
+- Free functions in `fespec.io` (N19, shapemesh style): `save_spec(spec, path)`,
+  `load_spec(path)`, `spec_to_dict(spec)`, `spec_from_dict(data)`. Only the spec is
+  serialized; the mesh has its own MSH 4.1 I/O in shapemesh, and resolved models are rebuilt.
+- Document: `{"format": "fespec", "format_version": "0.1", "materials": {...}, ...}`. Empty
+  collections and fields equal to their default are left out. A plain-string target stays a
+  string; selectors are `{"label": n, "dim": d}`, `{"any_of": [...]}`, `{"all_of": [...]}`,
+  `{"minus": [base, cut]}`.
+- Reading collects every problem as an `Issue` with a ref into the document (`doc.*` codes,
+  `kind.unregistered`) and raises one `ValidationError`.
+- Polymorphic items carry a `kind` discriminator; lookup through `Registries`.
+- Unknown kind on load: error naming the kind, close matches, and telling the user to import
+  the package that registers it (entry point groups come in S9).
+- `format_version` is `MAJOR.MINOR` (shapemesh policy): same major, minor up to ours is
+  readable. See [format-history](format-history.md).
+- Bundle (`{"spec": ..., "shapes": ..., "mesh_settings": ...}`) waits for shapemesh PR 11
+  (shape graph JSON, still open). Spec-only until then.
+- Implementation: frozen dataclasses with a small hand-written codec (D1), `fespec/io/codec.py`.
+- Golden files: `tests/data/spec_v<MAJOR>.<MINOR>.json`, one per format version, written once
+  with `save_spec(golden_spec())` and never edited. Tests check that every golden file still
+  reads with all its content, that the writer reproduces the current one exactly (so any
+  format change forces a version bump and a new file), and that `golden_spec()` uses every
+  built-in kind, item, selector form and optional field. Dropping an old file means dropping
+  read support for that version on purpose.
+- A saved spec reads back equal: normalizing an already unit `Basis` axis changes nothing, and
+  `options` keep JSON lists as lists.

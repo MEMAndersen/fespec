@@ -1,6 +1,7 @@
 """Local frames for supports and loads (see docs/17-boundary-conditions.md#frames)."""
 
 import math
+import sys
 from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
@@ -11,6 +12,8 @@ from fespec.spec._checks import check_finite, check_vector
 __all__ = ["Basis", "Frame"]
 
 _ORTHO_TOL = 1e-9
+_UNIT_TOL = 4 * sys.float_info.epsilon
+"""Norms this close to 1 are left alone, so normalizing a stored basis changes nothing."""
 
 type _Vec3 = tuple[float, float, float]
 
@@ -77,4 +80,7 @@ def _unit(vec: _Vec3, *, what: str) -> _Vec3:
     if norm == 0.0:
         msg = f"{what} must not be the zero vector"
         raise SpecError(msg)
+    if abs(norm - 1.0) <= _UNIT_TOL:
+        return vec  # already unit: dividing again can move the last bit, so a saved basis
+        # would not read back equal
     return (vec[0] / norm, vec[1] / norm, vec[2] / norm)

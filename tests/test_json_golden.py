@@ -1,0 +1,224 @@
+"""Golden spec files: older documents must stay readable (see docs/22-serialization.md).
+
+``tests/data/spec_v<MAJOR>.<MINOR>.json`` holds one document per format version, written once
+by `save_spec(golden_spec())` and never edited afterwards. When the writer output changes,
+bump ``FORMAT_VERSION``, add ``docs/format-history.md`` and write a new golden file; keep the
+old ones until ``MIN`` support for them is dropped on purpose.
+"""
+
+import json
+from collections.abc import Mapping
+from dataclasses import MISSING, fields, is_dataclass
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+from fespec import (
+    AllOf,
+    Analysis,
+    AnyOf,
+    Basis,
+    Combination,
+    Concrete,
+    Domain,
+    Label,
+    LinearAlongPath,
+    LinearElastic,
+    Load,
+    LoadCase,
+    Minus,
+    ModelSpec,
+    Per,
+    Plate,
+    PlateYieldMoments,
+    Registries,
+    SmearedReinforcement,
+    Steel,
+    Support,
+    Thickness,
+)
+from fespec.io import FORMAT_VERSION, load_spec, save_spec, spec_from_dict, spec_to_dict
+
+DATA = Path(__file__).parent / "data"
+GOLDEN = sorted(DATA.glob("spec_v*.json"))
+CURRENT = DATA / f"spec_v{FORMAT_VERSION}.json"
+HEADER = ("format", "format_version")
+
+
+def golden_spec() -> ModelSpec:
+    """A spec that uses every collection, built-in kind, selector form and optional field."""
+    left = Label("left", 1)
+    plate = Label("plate", 2)
+    return ModelSpec(
+        description="Golden spec: every item kind and optional field",
+        materials={
+            "elastic": LinearElastic(E=210e3, nu=0.3, density=7.85e-9),
+            "yield": PlateYieldMoments(mpx=10.0, mpxn=12.0, mpy=8.0, mpyn=9.0),
+            "C30": Concrete(fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3),
+            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05),
+        },
+        sections={
+            "t200": Thickness(t=200.0),
+            "slab": Plate(t=250.0, offset=10.0),
+        },
+        domains={
+            "beam": Domain(
+                target="beam",
+                formulation="consumer.disc",
+                material="C30",
+                section="t200",
+                options={"order": 2, "tags": ["a", "b"], "strict": True, "note": None},
+            ),
+            "slab": Domain(
+                target=Minus(plate | Label("deck", 2), plate & Label("hole", 2)),
+                formulation="consumer.plate",
+                material="yield",
+            ),
+        },
+        overlays={
+            "rebar": SmearedReinforcement(target="beam", material="B500", rho=0.01, angle=30.0),
+        },
+        frames={
+            "skew": Basis(e1=(1.0, 1.0, 0.0), e2=(-1.0, 1.0, 0.0)),
+            "flat": Basis(e1=(0.0, 1.0)),
+        },
+        supports={
+            "left": Support(
+                target=left,
+                restrained=("ux", "uy"),
+                prescribed={"uz": -0.5},
+                frame=None,
+            ),
+            "skew": Support(
+                target=AnyOf(Label("edge_a", 1), Label("edge_b", 1)),
+                restrained=("un",),
+                frame="skew",
+                skip_missing=True,
+            ),
+        },
+        load_cases={
+            "LC1": LoadCase(
+                scaled={
+                    "q": Load(target=Label("top", 1), components={"fy": -1.0}, per=Per.LENGTH),
+                    "ramp": Load(
+                        target=AllOf(Label("top", 1), Label("span", 1)),
+                        components={"fy": -1.0, "fx": 0.5},
+                        per=Per.LENGTH,
+                        distribution=LinearAlongPath(path_start=(0.0, 0.0), end={"fy": -2.0}),
+                        frame="flat",
+                    ),
+                },
+                constant={
+                    "g": Load(target="beam", components={"fy": -0.025}, per=Per.AREA),
+                },
+            ),
+            "LC2": LoadCase(
+                constant={"p": Load(target=Label("corner", 0), components={"fx": 3.0})},
+            ),
+        },
+        combinations={"ULS": Combination(factors={"LC1": 1.5, "LC2": 1.2})},
+        analyses={
+            "collapse": Analysis(kind="consumer.fela", loading="ULS"),
+            "service": Analysis(kind="consumer.fesa", loading="LC1", options={"load_factor": 0.8}),
+        },
+    )
+
+
+def _items(doc: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in doc.items() if k not in HEADER}
+
+
+def test_golden_files_exist():
+    assert CURRENT in GOLDEN, (
+        f"no golden file for format {FORMAT_VERSION}: write {CURRENT.name} with "
+        "save_spec(golden_spec(), path) and never edit it afterwards"
+    )
+
+
+@pytest.mark.parametrize("path", GOLDEN, ids=[p.name for p in GOLDEN])
+def test_golden_file_still_reads(path: Path):
+    """Every golden document loads with today's reader and keeps all its content."""
+    spec = load_spec(path, registries=Registries.with_builtins())
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    assert _items(spec_to_dict(spec)) == _items(stored)
+
+
+def test_writer_matches_current_golden_file():
+    """Any change to the written format needs a version bump and a new golden file."""
+    stored = json.loads(CURRENT.read_text(encoding="utf-8"))
+    assert spec_to_dict(golden_spec()) == stored, (
+        f"the writer no longer reproduces {CURRENT.name}: bump FORMAT_VERSION and add a new "
+        "golden file instead of editing this one"
+    )
+    assert spec_from_dict(stored, registries=Registries.with_builtins()) == golden_spec()
+
+
+def test_save_spec_writes_the_golden_text(tmp_path: Path):
+    path = tmp_path / "spec.json"
+    save_spec(golden_spec(), path)
+    assert path.read_text(encoding="utf-8") == CURRENT.read_text(encoding="utf-8")
+
+
+def _walk(value: object, seen: dict[type, set[str]], targets: list[object]) -> None:
+    """Record, per dataclass type, the fields that hold a non-default value somewhere."""
+    if is_dataclass(value) and not isinstance(value, type):
+        used = seen.setdefault(type(value), set())
+        for f in fields(value):
+            item = getattr(value, f.name)
+            if f.name == "target":
+                targets.append(item)
+            default = (
+                f.default
+                if f.default is not MISSING
+                else f.default_factory()
+                if f.default_factory is not MISSING
+                else MISSING
+            )
+            if default is MISSING or item != default:
+                used.add(f.name)
+            _walk(item, seen, targets)
+    elif isinstance(value, Mapping):
+        for item in cast("Mapping[object, object]", value).values():
+            _walk(item, seen, targets)
+    elif isinstance(value, tuple):
+        for item in cast("tuple[object, ...]", value):
+            _walk(item, seen, targets)
+
+
+def test_golden_spec_covers_everything():
+    """New built-in kinds, items and optional fields must be added to `golden_spec`."""
+    regs = Registries.with_builtins()
+    required: set[type] = {
+        ModelSpec,
+        Domain,
+        Support,
+        Load,
+        LoadCase,
+        Combination,
+        Analysis,
+        Label,
+        AnyOf,
+        AllOf,
+        Minus,
+    }
+    for registry in (
+        regs.materials,
+        regs.sections,
+        regs.overlays,
+        regs.frames,
+        regs.distributions,
+    ):
+        required |= {registry.get(name) for name in registry}
+    seen: dict[type, set[str]] = {}
+    targets: list[object] = []
+    _walk(golden_spec(), seen, targets)
+    missing = sorted(cls.__name__ for cls in required - set(seen))
+    assert not missing, f"golden_spec() has no {missing}"
+    unused = {
+        cls.__name__: sorted({f.name for f in fields(cls)} - seen[cls])
+        for cls in required
+        if {f.name for f in fields(cls)} - seen[cls]
+    }
+    assert not unused, f"golden_spec() never sets these fields: {unused}"
+    assert any(isinstance(t, str) for t in targets), "golden_spec() needs a plain-string target"
