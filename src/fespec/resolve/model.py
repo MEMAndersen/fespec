@@ -18,12 +18,11 @@ from fespec.resolve.domains import (
     resolve_overlays,
 )
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
+from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
-from fespec.resolve.selection import select_rows
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
 from fespec.spec.model import ModelSpec
-from fespec.targets import load_selector
 from fespec.validation.collector import Collector
 from fespec.validation.issues import ValidationReport
 from fespec.validation.spec_rules import check_spec
@@ -47,6 +46,8 @@ class ResolvedModel:
         dof_layout: Components per entity and global DOF numbering.
         frames: Resolved frames by name.
         supports: Fixed and prescribed DOFs, and local-frame projections.
+        load_cases: Resolved load cases by name.
+        combinations: Resolved combinations by name (loads carry their factors).
         report: Warnings found while resolving (no errors, or resolve would have raised).
     """
 
@@ -61,6 +62,8 @@ class ResolvedModel:
     dof_layout: DofLayout
     frames: Mapping[str, ResolvedFrame]
     supports: ResolvedSupports
+    load_cases: Mapping[str, ResolvedLoadCase]
+    combinations: Mapping[str, ResolvedLoadCase]
     report: ValidationReport
 
     def elements(self) -> Iterator[tuple[ResolvedDomain, ElementType, ElementTable]]:
@@ -74,6 +77,32 @@ class ResolvedModel:
         for domain in self.domains:
             for element_type, table in domain.blocks.items():
                 yield domain, element_type, table
+
+    def loading(self, name: str | None = None) -> ResolvedLoadCase:
+        """A load case or combination by name.
+
+        With no name: the loading of the only analysis, else the only load case when there
+        are no combinations (docs/03-authoring.md defaults).
+
+        Raises:
+            KeyError: If the name is unknown or no default applies.
+        """
+        if name is None:
+            name = self._default_loading()
+        if name in self.load_cases:
+            return self.load_cases[name]
+        if name in self.combinations:
+            return self.combinations[name]
+        raise KeyError(name)
+
+    def _default_loading(self) -> str:
+        analyses = list(self.spec.analyses.values())
+        if len(analyses) == 1:
+            return analyses[0].loading
+        if len(self.load_cases) == 1 and not self.combinations:
+            return next(iter(self.load_cases))
+        msg = "no default loading: name a load case or combination"
+        raise KeyError(msg)
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""
@@ -100,7 +129,9 @@ def run_resolve(
     supports = resolve_supports(
         spec, index, topology, layout, frames, out=out, check_components=complete
     )
-    _check_targets(spec, index, out)
+    cases, combinations = resolve_load_cases(
+        spec, index, domains, frames, out, check_components=complete
+    )
     return ResolvedModel(
         spec=spec,
         mesh=mesh,
@@ -113,17 +144,10 @@ def run_resolve(
         dof_layout=layout,
         frames=MappingProxyType(frames),
         supports=supports,
+        load_cases=cases,
+        combinations=combinations,
         report=out.report(),
     )
-
-
-def _check_targets(spec: ModelSpec, index: MeshIndex, out: Collector) -> None:
-    """Loads must select something (full resolve comes in S6)."""
-    for case_name, case in spec.load_cases.items():
-        for role, loads in (("scaled", case.scaled), ("constant", case.constant)):
-            for load_name, load in loads.items():
-                ref = ("load_cases", case_name, role, load_name, "target")
-                select_rows(load_selector(load), index, out, ref)
 
 
 def resolve(spec: ModelSpec, mesh: Mesh, *, registries: Registries | None = None) -> ResolvedModel:

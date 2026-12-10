@@ -55,5 +55,22 @@ combinations keep the scaled/constant split per term.
 ## Resolved form
 
 Per case: equivalent nodal values are **not** computed here (needs shape functions). Resolve
-gives element rows, the distribution evaluated at element nodes, and the conjugate component
-index. Consumers integrate. A reference integrator for linear Lagrange elements can be a helper.
+gives, per load and element type, a `ResolvedLoad(name, case, factor, elements, values (m, k,
+ncomp), components, per, frame)`: the distribution evaluated at every element node.
+`elements` is an `ElementTable` on the shared mesh table (`element_type`, `rows` and
+`connectivity` are read through it), and `values` is read only: a `Constant` load is a
+broadcast view of one row, so it costs no memory per element. Point loads use `POINT1` elements. `LinearAlongPath` interior nodes
+(`LINE3`) use the straight distance from the element start.
+
+`ResolvedLoadCase(name, scaled, constant)`; a combination is one too, its loads carrying the
+term factor. `model.loading(name=None)` returns a case or combination; with no name, the only
+analysis' loading, else the only case.
+
+Q6: `fespec.integrate.nodal_loads(model, loading=None)` is an optional reference integrator
+(consistent loads, `POINT1 LINE2 LINE3 TRI3 TRI6`, core and frame components). It assumes a
+Lagrange layout: a corner node maps to its vertex DOF, a midside node to its edge's single
+slot. Not on the resolve path.
+
+Mesh-stage checks: `load.component_missing` (a load node lies in no domain accepting the
+component), `frame.not_covering`, `path.*` (empty, branched, closed, disconnected, degenerate,
+start).

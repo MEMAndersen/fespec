@@ -5,9 +5,9 @@
 | M | Content | Done when |
 |---|---|---|
 | M0 | Repo, CI, package skeleton, [tooling](04-tooling.md) (done), settle [open-questions](41-open-questions.md) Q1-Q3 | CI green on empty package |
-| M1 | Spec dataclasses, selectors, registry, spec-only validation, JSON round trip | round trip tests for every item |
-| M2 | `resolve()`: nodes, selectors, domains, overlays, DOF layout, supports, mesh validation | R1 and R3 tables resolve |
-| M3 | Loads, distributions, line paths, load cases, combinations | R1, R2, R3 complete |
+| M1 | Spec dataclasses, selectors, registry, spec-only validation, JSON round trip | round trip tests for every item (drafted S1-S3, PRs 3-5) |
+| M2 | `resolve()`: nodes, selectors, domains, overlays, DOF layout, supports, mesh validation | R1 and R3 tables resolve (drafted S4-S5, PRs 6-7) |
+| M3 | Loads, distributions, line paths, load cases, combinations | R1, R2, R3 complete (drafted S6, PR 8) |
 | M4 | Port plato onto the library (replace `model_specification.py`) | plato tests pass |
 | M5 | Couplings: conforming embedded, rigid_to_point, frames | R4, R5 |
 | M6 | Solids and self weight | R6 |

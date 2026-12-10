@@ -17,9 +17,10 @@ ResolvedModel
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
   supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
-  couplings: tuple[ResolvedCoupling]
   load_cases: dict[name, ResolvedLoadCase]
-  frames: dict[name, (3, 3) array]
+  combinations: dict[name, ResolvedLoadCase]   # loads carry term factors
+  frames: dict[name, ResolvedFrame]
+  loading(name=None) -> ResolvedLoadCase
   elements() -> (domain, element_type, ElementTable) for every table
 
 ResolvedDomain
@@ -53,10 +54,11 @@ ResolvedOverlay
   blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
 ResolvedLoadCase
-  scaled, constant: tuple[ResolvedLoad]
+  name, scaled, constant: tuple[ResolvedLoad]
 ResolvedLoad
-  rows: element or node rows, element_type, values at element nodes (nel, nnode, ncomp),
-  components: tuple[str], frame
+  name, case, factor, per, frame
+  elements: ElementTable    # shares the mesh table; element_type, rows, connectivity
+  values (m, k, ncomp) at element nodes, read only, components: tuple[str]
 ```
 
 ## Notes

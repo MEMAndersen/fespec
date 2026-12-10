@@ -8,6 +8,7 @@ from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
 from fespec.resolve.frames import ResolvedFrame
+from fespec.resolve.loads import ResolvedLoad, ResolvedLoadCase
 from fespec.resolve.model import ResolvedModel, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
@@ -76,6 +77,8 @@ __all__ = [
     "RegistryError",
     "ResolvedDomain",
     "ResolvedFrame",
+    "ResolvedLoad",
+    "ResolvedLoadCase",
     "ResolvedModel",
     "ResolvedOverlay",
     "ResolvedSupports",

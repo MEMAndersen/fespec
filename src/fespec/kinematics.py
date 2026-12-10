@@ -11,7 +11,7 @@ from types import MappingProxyType
 from fespec.errors import SpecError
 from fespec.spec.names import name_problem
 
-__all__ = ["CONJUGATE", "Carrier", "Dof", "LoadComp", "Slots"]
+__all__ = ["CONJUGATE", "DOF_OF", "Carrier", "Dof", "LoadComp", "Slots"]
 
 
 class Dof(StrEnum):
@@ -47,6 +47,9 @@ class LoadComp(StrEnum):
 
 CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(dict(zip(Dof, LoadComp, strict=True)))
 """Core `Dof` to conjugate `LoadComp`, e.g. ``CONJUGATE[Dof.UX] is LoadComp.FX``."""
+
+DOF_OF: MappingProxyType[LoadComp, Dof] = MappingProxyType({v: k for k, v in CONJUGATE.items()})
+"""Inverse of `CONJUGATE`: the `Dof` a core load component works on."""
 
 
 class Carrier(StrEnum):

@@ -40,16 +40,19 @@ validation report dangling names, and lets a GUI offer valid names in a drop dow
 
 ```
 fespec/
-  spec/         model.py selectors.py domains.py materials.py sections.py
-                loads.py supports.py couplings.py analysis.py
+  spec/         model.py selectors.py names.py domains.py materials.py sections.py
+                frames.py loads.py supports.py analysis.py
   registry.py   # Registry[T], Formulation, AnalysisKind
   registries.py # Registries, default instances, built-in item types
   targets.py    # plain-string shorthand -> selectors
   validate.py   # validate(spec, registries=None)
   kinematics.py # Dof, LoadComp, CONJUGATE, Carrier
   validation/   issues.py
-  resolve/      resolve.py tables.py groups.py loads.py supports.py validation.py
-  io/           json.py
+  resolve/      model.py mesh_index.py selection.py domains.py dofs.py frames.py
+                supports.py paths.py loads.py
+  validation/   issues.py collector.py spec_rules.py
+  integrate.py  # optional reference integrator (Q6)
+  io/           codec.py
   errors.py
 ```
 
