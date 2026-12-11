@@ -271,3 +271,16 @@ def test_load_factor_is_an_analysis_option(r3: ModelSpec, regs: Registries):
     assert ("options.invalid", ("analyses", "lb", "options")) in _codes(
         r3.with_(analyses={"lb": fela}), regs
     )
+
+
+def test_load_components_by_per(r1: ModelSpec, regs: Registries):
+    plate = replace(PLATE, load_components_by_per={Per.AREA: ("fz",)})
+    regs.formulations.register(plate, replace=True)
+    area = Load(target="domain", per=Per.AREA, components={"mx": 1.0})
+    spec = r1.with_(load_cases={"LC1": LoadCase(scaled={"m": area})})
+    assert _codes(spec, regs) == [
+        ("component.unknown", ("load_cases", "LC1", "scaled", "m", "components"))
+    ]
+    line = Load(target=Label("edge12", 1), per=Per.LENGTH, components={"mx": 1.0})
+    spec = r1.with_(load_cases={"LC1": LoadCase(scaled={"m": line})})
+    assert validate(spec, registries=regs).ok

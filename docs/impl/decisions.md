@@ -75,3 +75,5 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-10 | Gap check only in the highest dim used by any domain; lower-dim domains (bars, shells in solids) cover part of their dim by nature | S8 review |
 | 2026-12-10 | S9 embedded bars are polylines; curved bars are discretised by the user | S8 review |
 | 2026-12-10 | S9 plan: name `EmbeddedBar`; bond and anchorage as registered kinds; boundary segments keep all touching hosts, flagged shared; outside parts an error unless accepted (then no host); host formulations follow the listed domains | S8 review |
+| 2026-12-11 | Formulations may narrow accepted load components per measure (`load_components_by_per`), e.g. a plate takes moments at points and on lines but only `fz` on its area. Found porting plato | S7 follow-up |
+| 2026-12-11 | `ResolvedModel.select(selector)` gives element tables for any selector, so consumers need no group tables of their own for results or reporting | S7 follow-up |

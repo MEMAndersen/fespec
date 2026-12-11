@@ -14,6 +14,7 @@ from shapemesh import ElementType
 from fespec.cells import reference_cell
 from fespec.errors import RegistryError, SpecError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, Slots
+from fespec.spec.loads import Per
 from fespec.spec.names import check_name, name_problem
 
 __all__ = ["AnalysisKind", "Formulation", "Registry", "element_dim"]
@@ -120,6 +121,10 @@ class Formulation:
             per-element components.
         load_components: Accepted load components. Empty means the conjugates of the core
             `Dof` members in ``dofs``; registered extras must be listed explicitly.
+        load_components_by_per: Optional narrower lists per load measure, e.g. a plate that
+            takes moments at points and on lines but only pressure on its area:
+            ``{Per.AREA: ("fz",)}``. A measure not listed accepts all ``load_components``.
+            Each list must be a subset of ``load_components``.
         section_kinds: Accepted section kinds; empty means no section.
         material_kinds: Accepted material kinds.
         overlay_kinds: Accepted overlay kinds, e.g. ``"smeared_reinforcement"``.
@@ -132,6 +137,9 @@ class Formulation:
     element_types: frozenset[ElementType]
     dofs: Mapping[Carrier, Slots] = field(hash=False)
     load_components: tuple[str, ...] = ()
+    load_components_by_per: Mapping[Per, tuple[str, ...]] = field(
+        default_factory=dict[Per, tuple[str, ...]], hash=False
+    )
     section_kinds: frozenset[str] = frozenset()
     material_kinds: frozenset[str] = frozenset()
     overlay_kinds: frozenset[str] = frozenset()
@@ -151,12 +159,39 @@ class Formulation:
             conj = tuple(CONJUGATE[Dof(c)] for c in self.components if c in Dof)
             object.__setattr__(self, "load_components", tuple(dict.fromkeys(conj)))
         _check_names(self.load_components, what=f"{where}: load_components")
+        object.__setattr__(
+            self, "load_components_by_per", MappingProxyType(self._normalized_by_per(where))
+        )
         _check_names(self.section_kinds, what=f"{where}: section_kinds")
         _check_names(self.material_kinds, what=f"{where}: material_kinds")
         _check_names(self.overlay_kinds, what=f"{where}: overlay_kinds")
         if self.plane not in {"xy", "any"}:
             msg = f"{where}: plane must be 'xy' or 'any', got {self.plane!r}"
             raise SpecError(msg)
+
+    def accepted_loads(self, per: Per) -> tuple[str, ...]:
+        """Load components accepted on targets measured ``per``."""
+        return self.load_components_by_per.get(per, self.load_components)
+
+    def _normalized_by_per(self, where: str) -> dict[Per, tuple[str, ...]]:
+        result: dict[Per, tuple[str, ...]] = {}
+        for key, comps in self.load_components_by_per.items():
+            try:
+                per = Per(key)
+            except ValueError:
+                msg = f"{where}: load_components_by_per keys must be {[p.value for p in Per]}"
+                raise SpecError(msg) from None
+            names = tuple(comps)
+            _check_names(names, what=f"{where}: load_components_by_per[{per.value!r}]")
+            extra = sorted(set(names) - set(self.load_components))
+            if extra:
+                msg = (
+                    f"{where}: load_components_by_per[{per.value!r}] has {extra}, which are "
+                    "not in load_components"
+                )
+                raise SpecError(msg)
+            result[per] = names
+        return {p: result[p] for p in Per if p in result}
 
     def _check_element_types(self, where: str) -> None:
         if not self.element_types:

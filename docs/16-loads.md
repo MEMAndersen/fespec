@@ -72,5 +72,5 @@ Lagrange layout: a corner node maps to its vertex DOF, a midside node to its edg
 slot. Not on the resolve path.
 
 Mesh-stage checks: `load.component_missing` (a load node lies in no domain accepting the
-component), `frame.not_covering`, `path.*` (empty, branched, closed, disconnected, degenerate,
+component for the load's measure, see `load_components_by_per`), `frame.not_covering`, `path.*` (empty, branched, closed, disconnected, degenerate,
 start).

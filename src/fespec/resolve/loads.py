@@ -137,21 +137,23 @@ def accepted_nodes(
     index: MeshIndex,
     domains: tuple[ResolvedDomain, ...],
     extra: Sequence[tuple[IntArray, tuple[str, ...]]] = (),
-) -> dict[str, IntArray]:
-    """Per load component, the sorted node rows that accept it.
+) -> dict[tuple[Per, str], IntArray]:
+    """Per load measure and component, the sorted node rows that accept it.
 
-    A node accepts the load components of its domains' formulations, plus the conjugates of
-    ``extra`` node components (kinematic coupling points).
+    A node accepts the load components its domains' formulations accept for that measure,
+    plus, for point loads, the conjugates of ``extra`` node components (kinematic coupling
+    points).
     """
-    found: dict[str, list[IntArray]] = {}
+    found: dict[tuple[Per, str], list[IntArray]] = {}
     for rows, comps in extra:
         for comp in comps:
             if comp in Dof:
-                found.setdefault(CONJUGATE[Dof(comp)], []).append(rows)
+                found.setdefault((Per.POINT, CONJUGATE[Dof(comp)]), []).append(rows)
     for domain in domains:
         nodes = index.node_rows({t: b.rows for t, b in domain.blocks.items()})
-        for comp in domain.formulation.load_components:
-            found.setdefault(comp, []).append(nodes)
+        for per in Per:
+            for comp in domain.formulation.accepted_loads(per):
+                found.setdefault((per, comp), []).append(nodes)
     return {c: np.unique(np.concatenate(v)).astype(np.intp) for c, v in found.items()}
 
 
@@ -163,7 +165,7 @@ def _factored(load: ResolvedLoad, factor: float) -> ResolvedLoad:
 class _Ctx:
     index: MeshIndex
     frames: Mapping[str, ResolvedFrame]
-    nodes_with: Mapping[str, IntArray]
+    nodes_with: Mapping[tuple[Per, str], IntArray]
     out: Collector
     ref: Ref
     check_components: bool
@@ -213,7 +215,9 @@ def _check_components(ctx: _Ctx, load: Load, nodes: IntArray) -> None:
                     f"frame {load.frame!r} is not defined at every load node",
                 )
             continue
-        has = np.isin(nodes, ctx.nodes_with.get(comp, np.empty(0, dtype=np.intp)))
+        assert load.per is not None  # noqa: S101 - set by Load.__post_init__
+        accepted = ctx.nodes_with.get((load.per, comp), np.empty(0, dtype=np.intp))
+        has = np.isin(nodes, accepted)
         if not np.all(has):
             ctx.out.error(
                 "load.component_missing",
