@@ -25,7 +25,7 @@ from fespec import (
     resolve,
     validate,
 )
-from fespec.integrate import nodal_loads
+from fespec.integrate import load_vector, nodal_loads
 from fespec.resolve.loads import accepted_nodes
 from fespec.resolve.mesh_index import MeshIndex
 from fespec.resolve.paths import PathError, resolve_path
@@ -253,3 +253,12 @@ def test_accepted_nodes_per_measure(r1: ModelSpec, r1m: Mesh, regs: Registries):
     assert (Per.AREA, "mx") not in found
     assert_array_equal(found[Per.AREA, "fz"], np.arange(n_nodes))
     assert_array_equal(found[Per.LENGTH, "mx"], np.arange(n_nodes))
+
+
+def test_load_vector_of_a_subset(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    model = resolve(r3, r3m, registries=regs)
+    case = model.loading()
+    full = nodal_loads(model)
+    parts = [load_vector(model, [load]) for load in case.scaled]
+    assert_allclose(sum(parts), full.scaled, atol=ATOL)
+    assert_allclose(load_vector(model, []), 0.0)
