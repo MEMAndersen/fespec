@@ -222,7 +222,8 @@ def _check_components(ctx: _Ctx, load: Load, nodes: IntArray) -> None:
             ctx.out.error(
                 "load.component_missing",
                 (*ctx.ref, "components"),
-                f"{int((~has).sum())} load node(s) lie in no domain accepting {comp!r}",
+                f"{int((~has).sum())} load node(s) lie in no domain accepting {str(comp)!r} "
+                f"per {load.per.value}",
                 tags=tuple(int(t) for t in ctx.index.node_tags[nodes[~has]][:20]),
             )
 
