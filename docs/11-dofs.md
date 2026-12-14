@@ -43,9 +43,13 @@ Components live on mesh **entities** (the Basix/FEniCS model). The carrier says 
 | Carrier | Entity | Allowed for formulation dim |
 |---|---|---|
 | `vertex` | corner node of an element | 1, 2, 3 |
-| `edge` | element edge, shared by neighbours | 2, 3 |
-| `face` | element face, shared by neighbours | 3 |
+| `edge` | element edge, shared by neighbours; a line element is itself an edge | 1, 2, 3 |
+| `face` | triangle face, shared by neighbours; a triangle is itself a face | 2, 3 |
 | `cell` | the element itself, not shared | 1, 2, 3 |
+
+A bar (dim 1) with `edge` slots shares them with the surface elements whose edge it lies on;
+this is what makes a bar meshed into its host ([couplings](18-couplings.md)) share its midside
+DOFs with a TRI6 host. Face carriers are tabulated for triangles (TRI, TET) only.
 
 Each carrier holds `Slots(*components, count=1)`: every entity of that carrier gets `count`
 slots, each with the same components. All slots are shared by the elements meeting at the

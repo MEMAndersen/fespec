@@ -233,9 +233,16 @@ def _check_gaps(
     index: MeshIndex,
     out: Collector,
 ) -> None:
-    dims = {d.formulation.dim for d in resolved}
+    """Report uncovered elements of the highest dim any domain uses.
+
+    Lower-dim domains (bars in a disc, shells in a solid) cover only part of their dim by
+    nature, so their dim is not checked; its boundary lines stay free for supports and loads.
+    """
+    if not resolved:
+        return
+    top = max(d.formulation.dim for d in resolved)
     for element_type, table in index.tables.items():
-        if table.dim not in dims:
+        if table.dim != top:
             continue
         owner = owners.get(element_type)
         free = (

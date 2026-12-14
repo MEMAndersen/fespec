@@ -139,7 +139,7 @@ def build_layout(
         domains: Resolved domains.
         out: Collects ``dof.count_conflict`` when formulations sharing an entity declare
             different slot counts.
-        extra: ``(vertex rows, components)`` added on top, e.g. coupling reference nodes.
+        extra: ``(vertex rows, components)`` added on top, e.g. kinematic coupling points.
     """
     sources = _sources(index, topology, domains)
     sources += [_Source(Carrier.VERTEX, r, c, 1, "") for r, c in extra if c]

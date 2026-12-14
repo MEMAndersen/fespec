@@ -5,6 +5,7 @@ from fespec.errors import FespecError, RegistryError, SpecError, ValidationError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp, Slots
 from fespec.registries import Registries, formulations
 from fespec.registry import AnalysisKind, Formulation, Registry
+from fespec.resolve.couplings import ResolvedCoupling, ResolvedKinematicCoupling
 from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
 from fespec.resolve.frames import ResolvedFrame
@@ -13,6 +14,7 @@ from fespec.resolve.model import ResolvedModel, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
+from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import (
@@ -26,7 +28,7 @@ from fespec.spec.loads import (
 )
 from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
 from fespec.spec.model import ModelSpec
-from fespec.spec.sections import Plate, Section, Thickness
+from fespec.spec.sections import Bar, Plate, Section, Thickness
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector
 from fespec.spec.supports import Support
 from fespec.validate import validate
@@ -41,12 +43,14 @@ __all__ = [
     "Analysis",
     "AnalysisKind",
     "AnyOf",
+    "Bar",
     "Basis",
     "Carrier",
     "CarrierLayout",
     "Combination",
     "Concrete",
     "Constant",
+    "Coupling",
     "Distribution",
     "Dof",
     "DofLayout",
@@ -57,6 +61,7 @@ __all__ = [
     "Formulation",
     "Frame",
     "Issue",
+    "KinematicCoupling",
     "Label",
     "LinearAlongPath",
     "LinearElastic",
@@ -75,8 +80,10 @@ __all__ = [
     "Registries",
     "Registry",
     "RegistryError",
+    "ResolvedCoupling",
     "ResolvedDomain",
     "ResolvedFrame",
+    "ResolvedKinematicCoupling",
     "ResolvedLoad",
     "ResolvedLoadCase",
     "ResolvedModel",

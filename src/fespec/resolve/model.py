@@ -4,11 +4,13 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+import numpy as np
 from shapemesh import ElementType, Mesh
 
 from fespec.errors import ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
+from fespec.resolve.couplings import ResolvedCoupling, resolve_couplings
 from fespec.resolve.dofs import DofLayout, build_layout
 from fespec.resolve.domains import (
     ElementTable,
@@ -22,6 +24,7 @@ from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
+from fespec.spec.couplings import KinematicCoupling
 from fespec.spec.model import ModelSpec
 from fespec.validation.collector import Collector
 from fespec.validation.issues import ValidationReport
@@ -42,6 +45,7 @@ class ResolvedModel:
         node_tags: ``(n,)`` node tags, for reporting.
         domains: Domains in spec order.
         overlays: Overlays in spec order.
+        couplings: Couplings fespec resolves, in spec order.
         topology: Shared edges, faces and cells, and each element's entity rows.
         dof_layout: Components per entity and global DOF numbering.
         frames: Resolved frames by name.
@@ -58,6 +62,7 @@ class ResolvedModel:
     node_tags: IntArray
     domains: tuple[ResolvedDomain, ...]
     overlays: tuple[ResolvedOverlay, ...]
+    couplings: tuple[ResolvedCoupling, ...]
     topology: Topology
     dof_layout: DofLayout
     frames: Mapping[str, ResolvedFrame]
@@ -123,14 +128,18 @@ def run_resolve(
     domains = resolve_domains(spec, index, regs, out)
     overlays = resolve_overlays(spec, index, domains, regs, out)
     topology = build_topology(index, domains)
-    layout = build_layout(index, topology, domains, out)
+    couplings = resolve_couplings(spec, index, out)
+    points = [(np.array([c.point], dtype=np.intp), c.components) for c in couplings]
+    layout = build_layout(index, topology, domains, out, points)
     frames = resolve_frames(spec, index, topology, domains, out)
-    complete = len(domains) == len(spec.domains)
+    complete = len(domains) == len(spec.domains) and len(points) == sum(
+        isinstance(c, KinematicCoupling) for c in spec.couplings.values()
+    )
     supports = resolve_supports(
         spec, index, topology, layout, frames, out=out, check_components=complete
     )
     cases, combinations = resolve_load_cases(
-        spec, index, domains, frames, out, check_components=complete
+        spec, index, domains, frames, out, extra=points, check_components=complete
     )
     return ResolvedModel(
         spec=spec,
@@ -140,6 +149,7 @@ def run_resolve(
         node_tags=index.node_tags,
         domains=domains,
         overlays=overlays,
+        couplings=couplings,
         topology=topology,
         dof_layout=layout,
         frames=MappingProxyType(frames),

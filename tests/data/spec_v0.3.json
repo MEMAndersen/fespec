@@ -1,0 +1,295 @@
+{
+  "format": "fespec",
+  "format_version": "0.3",
+  "description": "Golden spec: every item kind and optional field",
+  "materials": {
+    "elastic": {
+      "kind": "linear_elastic",
+      "E": 210000.0,
+      "nu": 0.3,
+      "density": 7.85e-09
+    },
+    "yield": {
+      "kind": "plate_yield_moments",
+      "mpx": 10.0,
+      "mpxn": 12.0,
+      "mpy": 8.0,
+      "mpyn": 9.0
+    },
+    "C30": {
+      "kind": "concrete",
+      "fc": 30.0,
+      "ft": 2.0,
+      "nu_eff": 0.6,
+      "Ec": 33000.0
+    },
+    "B500": {
+      "kind": "steel",
+      "fy": 500.0,
+      "fyc": 450.0,
+      "Es": 200000.0,
+      "eps_u": 0.05
+    }
+  },
+  "sections": {
+    "t200": {
+      "kind": "thickness",
+      "t": 200.0
+    },
+    "slab": {
+      "kind": "plate",
+      "t": 250.0,
+      "offset": 10.0
+    },
+    "bar": {
+      "kind": "bar",
+      "area": 314.0
+    }
+  },
+  "domains": {
+    "beam": {
+      "target": "beam",
+      "formulation": "consumer.disc",
+      "material": "C30",
+      "section": "t200",
+      "options": {
+        "order": 2,
+        "tags": [
+          "a",
+          "b"
+        ],
+        "strict": true,
+        "note": null
+      }
+    },
+    "slab": {
+      "target": {
+        "minus": [
+          {
+            "any_of": [
+              {
+                "label": "plate",
+                "dim": 2
+              },
+              {
+                "label": "deck",
+                "dim": 2
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "label": "plate",
+                "dim": 2
+              },
+              {
+                "label": "hole",
+                "dim": 2
+              }
+            ]
+          }
+        ]
+      },
+      "formulation": "consumer.plate",
+      "material": "yield"
+    }
+  },
+  "overlays": {
+    "rebar": {
+      "kind": "smeared_reinforcement",
+      "target": "beam",
+      "material": "B500",
+      "rho": 0.01,
+      "angle": 30.0
+    }
+  },
+  "couplings": {
+    "joint": {
+      "kind": "kinematic",
+      "target": {
+        "label": "pier_top",
+        "dim": 1
+      },
+      "point": {
+        "label": "ref",
+        "dim": 0
+      },
+      "components": [
+        "ux",
+        "uy",
+        "rz"
+      ]
+    }
+  },
+  "frames": {
+    "skew": {
+      "kind": "basis",
+      "e1": [
+        0.7071067811865475,
+        0.7071067811865475,
+        0.0
+      ],
+      "e2": [
+        -0.7071067811865475,
+        0.7071067811865475,
+        0.0
+      ]
+    },
+    "flat": {
+      "kind": "basis",
+      "e1": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "rim": {
+      "kind": "normal",
+      "of": {
+        "any_of": [
+          {
+            "label": "rim",
+            "dim": 1
+          },
+          {
+            "label": "top",
+            "dim": 1
+          }
+        ]
+      },
+      "flip": true,
+      "ref": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "outward_from": "slab"
+    }
+  },
+  "supports": {
+    "left": {
+      "target": {
+        "label": "left",
+        "dim": 1
+      },
+      "restrained": [
+        "ux",
+        "uy"
+      ],
+      "prescribed": {
+        "uz": -0.5
+      }
+    },
+    "skew": {
+      "target": {
+        "any_of": [
+          {
+            "label": "edge_a",
+            "dim": 1
+          },
+          {
+            "label": "edge_b",
+            "dim": 1
+          }
+        ]
+      },
+      "restrained": [
+        "un"
+      ],
+      "frame": "skew",
+      "skip_missing": true
+    }
+  },
+  "load_cases": {
+    "LC1": {
+      "scaled": {
+        "q": {
+          "target": {
+            "label": "top",
+            "dim": 1
+          },
+          "components": {
+            "fy": -1.0
+          },
+          "per": "length"
+        },
+        "ramp": {
+          "target": {
+            "all_of": [
+              {
+                "label": "top",
+                "dim": 1
+              },
+              {
+                "label": "span",
+                "dim": 1
+              }
+            ]
+          },
+          "components": {
+            "fy": -1.0,
+            "fx": 0.5
+          },
+          "per": "length",
+          "distribution": {
+            "kind": "linear_along_path",
+            "path_start": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "end": {
+              "fy": -2.0
+            }
+          },
+          "frame": "flat"
+        }
+      },
+      "constant": {
+        "g": {
+          "target": "beam",
+          "components": {
+            "fy": -0.025
+          },
+          "per": "area"
+        }
+      }
+    },
+    "LC2": {
+      "constant": {
+        "p": {
+          "target": {
+            "label": "corner",
+            "dim": 0
+          },
+          "components": {
+            "fx": 3.0
+          },
+          "per": "point"
+        }
+      }
+    }
+  },
+  "combinations": {
+    "ULS": {
+      "factors": {
+        "LC1": 1.5,
+        "LC2": 1.2
+      }
+    }
+  },
+  "analyses": {
+    "collapse": {
+      "kind": "consumer.fela",
+      "loading": "ULS"
+    },
+    "service": {
+      "kind": "consumer.fesa",
+      "loading": "LC1",
+      "options": {
+        "load_factor": 0.8
+      }
+    }
+  }
+}

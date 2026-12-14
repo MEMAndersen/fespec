@@ -37,7 +37,7 @@ Read in order. Each file is short and covers one concept.
 | 15 | [domains](docs/15-domains.md) | Assigning formulation + material + section to regions |
 | 16 | [loads](docs/16-loads.md) | Loads and load cases |
 | 17 | [boundary-conditions](docs/17-boundary-conditions.md) | Supports, prescribed DOFs |
-| 18 | [couplings](docs/18-couplings.md) | Embedded elements, ties, reference nodes |
+| 18 | [couplings](docs/18-couplings.md) | Kinematic coupling, embedded bars, ties |
 | 19 | [analysis](docs/19-analysis.md) | Analysis and solver settings |
 | 20 | [validation](docs/20-validation.md) | Rules and error reporting |
 | 21 | [resolved-model](docs/21-resolved-model.md) | Output of `resolve()` |

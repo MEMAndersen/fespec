@@ -4,7 +4,7 @@ The formulations here stand in for plato and ReCoDeAn, which register their own.
 """
 
 import pytest
-from shapemesh import ElementType, Line, Mesh, MeshSettings, Rectangle, Vec3, build
+from shapemesh import ElementType, Line, Mesh, MeshSettings, Point, Rectangle, Vec3, build
 
 from fespec import Analysis as AnalysisItem
 from fespec import (
@@ -15,6 +15,7 @@ from fespec import (
     Dof,
     Domain,
     Formulation,
+    KinematicCoupling,
     Label,
     LinearAlongPath,
     Load,
@@ -120,6 +121,31 @@ def r3_spec() -> ModelSpec:
     )
 
 
+def r5_spec() -> ModelSpec:
+    """R5: R3 with its right edge tied to a coupling point that is supported and loaded."""
+    r3 = r3_spec()
+    point = Label("ref", 0)
+    return r3.with_(
+        couplings={
+            "joint": KinematicCoupling(
+                target=Label("symm_support", 1),
+                point="ref",
+                components=(Dof.UX, Dof.UY, Dof.RZ),
+            )
+        },
+        supports={
+            "shear": r3.supports["shear"],
+            "ref": Support(target=point, restrained=(Dof.UX, Dof.UY, Dof.RZ)),
+        },
+        load_cases={
+            **r3.load_cases,
+            "LC2": LoadCase(
+                constant={"m": Load(target=point, components={LoadComp.FX: 1.0, LoadComp.MZ: 2.0})}
+            ),
+        },
+    )
+
+
 @pytest.fixture
 def r1() -> ModelSpec:
     """R1 spec."""
@@ -169,6 +195,18 @@ def r3_mesh(*, halves: bool = False) -> Mesh:
             Rectangle(origin=p[0], dx=2.0, dy=2.0, label="left_half"),
             Rectangle(origin=Vec3(2, 0), dx=2.0, dy=2.0, label="right_half"),
         ]
+    return build(shapes=shapes, settings=MeshSettings(0.5, order=2))
+
+
+def r5_mesh() -> Mesh:
+    """R3 geometry plus a coupling point ``ref`` right of the beam."""
+    shapes = [
+        Rectangle(origin=Vec3(0, 0), dx=4.0, dy=2.0, label="beam"),
+        Line(start=Vec3(0, 0), end=Vec3(0, 2), label="shear_support"),
+        Line(start=Vec3(4, 0), end=Vec3(4, 2), label="symm_support"),
+        Line(start=Vec3(0, 2), end=Vec3(4, 2), label="top_edge"),
+        Point(Vec3(5, 1), label="ref"),
+    ]
     return build(shapes=shapes, settings=MeshSettings(0.5, order=2))
 
 

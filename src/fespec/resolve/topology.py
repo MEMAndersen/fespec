@@ -29,7 +29,7 @@ class ElementEntities:
         edges: ``(m, n_local_edges)`` edge rows in reference-cell order.
         edge_flips: ``(m, n_local_edges)`` True where the local edge runs against the canonical
             direction (from the lower to the higher vertex row).
-        faces: ``(m, n_local_faces)`` face rows (3D cells only).
+        faces: ``(m, n_local_faces)`` face rows (TRI: its own face; TET: four faces).
         face_flips: ``(m, n_local_faces)`` True where the local (outward) face normal is
             opposite to the canonical normal.
         cells: ``(m,)`` cell rows.
@@ -48,7 +48,7 @@ class Topology:
 
     Attributes:
         edges: ``(n_edges, 2)`` vertex rows, ascending: the canonical direction.
-        faces: ``(n_faces, 3)`` vertex rows, ascending (triangles; faces come from TET cells).
+        faces: ``(n_faces, 3)`` vertex rows, ascending (triangles of TRI and TET elements).
         n_cells: Number of cells (domain elements).
         elements: Per element type, the entity rows of each element.
     """
@@ -202,7 +202,14 @@ class _Block:
 
 
 def build_topology(index: MeshIndex, domains: Sequence[ResolvedDomain]) -> Topology:
-    """Edges of dim >= 2 domains, faces of dim 3 domains and cells of all domains."""
+    """Shared entities of the domains: edges, triangle faces and cells.
+
+    Edges come from line, surface and solid elements; faces are the own faces of TRI elements
+    and the faces of TET elements.
+
+    A line element is itself an edge and a triangle is itself a face, so a bar shares its
+    edge with the surface it lies in, and a shell triangle its face with a solid.
+    """
     blocks: list[_Block] = []
     for domain in domains:
         for element_type, table in domain.blocks.items():
@@ -212,9 +219,9 @@ def build_topology(index: MeshIndex, domains: Sequence[ResolvedDomain]) -> Topol
             m = len(verts)
             edges = np.empty((m, 0, 2), dtype=np.intp)
             faces = np.empty((m, 0, 3), dtype=np.intp)
-            if dim >= 2 and cell.edges is not None:
+            if dim >= 1 and cell.edges is not None:
                 edges = verts[:, np.array(cell.edges, dtype=np.intp)]
-            if dim == 3 and cell.faces is not None and cell.family == "tet":
+            if dim >= 2 and cell.faces is not None and cell.family in {"tri", "tet"}:
                 faces = verts[:, np.array(cell.faces, dtype=np.intp)]
             blocks.append(_Block(element_type, table.rows, edges, faces))
     all_edges = np.concatenate([b.edges.reshape(-1, 2) for b in blocks]) if blocks else None

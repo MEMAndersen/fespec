@@ -56,6 +56,11 @@ Mesh stage (S4): `label.missing`, `label.dim`, `selection.empty`, `element_type.
 `domain.overlap`, `domain.gap`, `domain.plane`, `overlay.outside`. Overlap and gap issues list
 up to 20 element tags.
 
+S8: stage 2 `component.unknown` for non-global coupling components; mesh stage
+`coupling.point` (the point selects not exactly one node), warning `coupling.unresolved` (a
+consumer coupling kind fespec passes through).
+
+S5: `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
 S5: `dof.count_conflict` (formulations sharing an entity declare different slot counts),
 `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
 `frame.not_covering`, `frame.plane`, `frame.degenerate`, `frame.ambiguous`,

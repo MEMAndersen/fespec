@@ -13,9 +13,9 @@ from dataclasses import dataclass
 import numpy as np
 from shapemesh import ElementType
 
-from fespec.cells import reference_cell
 from fespec.errors import FespecError
-from fespec.kinematics import DOF_OF, Carrier, Dof, LoadComp
+from fespec.kinematics import DOF_OF, Dof, LoadComp
+from fespec.node_dofs import NodeDofs
 from fespec.resolve.loads import ResolvedLoad
 from fespec.resolve.mesh_index import FloatArray, IntArray, frozen
 from fespec.resolve.model import ResolvedModel
@@ -36,9 +36,6 @@ _TRI_QP = np.array(
 _TRI_W = np.array([_WA, _WA, _WA, _WB, _WB, _WB]) / 2.0
 _LOCAL = {LoadComp.FN: 0, LoadComp.FT1: 1, LoadComp.FT2: 2}
 _GLOBAL_U = (Dof.UX, Dof.UY, Dof.UZ)
-_ONE_NODE_PER_EDGE = frozenset(
-    {ElementType.LINE3, ElementType.TRI6, ElementType.QUAD8, ElementType.QUAD9, ElementType.TET10}
-)
 
 
 def _line2(p: FloatArray) -> tuple[FloatArray, FloatArray]:
@@ -110,7 +107,7 @@ def nodal_loads(model: ResolvedModel, loading: str | None = None) -> NodalLoads:
     """
     case = model.loading(loading)
     size = model.dof_layout.size
-    node_dofs = _NodeDofs(model)
+    node_dofs = NodeDofs(model)
     vectors: list[FloatArray] = []
     for loads in (case.scaled, case.constant):
         vector = np.zeros(size)
@@ -143,38 +140,7 @@ def _element_forces(model: ResolvedModel, load: ResolvedLoad) -> FloatArray:
     return forces
 
 
-class _NodeDofs:
-    """Node row to DOF for a Lagrange layout: vertex DOF, else the midside node's edge slot."""
-
-    def __init__(self, model: ResolvedModel) -> None:
-        self._layout = model.dof_layout
-        n = len(model.nodes)
-        self._edge_of = np.full(n, -1, dtype=np.intp)
-        for domain in model.domains:
-            for element_type, table in domain.blocks.items():
-                cell = reference_cell(element_type)
-                ents = model.topology.elements.get(element_type)
-                if ents is None or cell.edges is None:
-                    continue
-                ne, nv = len(cell.edges), cell.vertices
-                if element_type not in _ONE_NODE_PER_EDGE:
-                    continue  # linear, or more than one node per edge (cubic and up)
-                mids = table.connectivity[:, nv : nv + ne]
-                self._edge_of[mids.ravel()] = ents.edges[table.rows].ravel()
-
-    def dofs(self, nodes: IntArray, comp: str) -> IntArray:
-        result = self._layout.dofs(Carrier.VERTEX, nodes, comp)[:, 0]
-        edges = self._edge_of[nodes]
-        mid = (result < 0) & (edges >= 0)
-        if np.any(mid):
-            result = result.copy()
-            result[mid] = self._layout.dofs(Carrier.EDGE, edges[mid], comp)[:, 0]
-        return result
-
-
-def _add(
-    model: ResolvedModel, load: ResolvedLoad, vector: FloatArray, node_dofs: _NodeDofs
-) -> None:
+def _add(model: ResolvedModel, load: ResolvedLoad, vector: FloatArray, node_dofs: NodeDofs) -> None:
     forces = _element_forces(model, load) * load.factor
     nodes = load.connectivity.ravel()
     layout = node_dofs

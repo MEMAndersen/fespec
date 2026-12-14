@@ -6,12 +6,19 @@ The dim always comes from the spec and the registries, never from the mesh
 """
 
 from fespec.registries import Registries
+from fespec.spec.couplings import KinematicCoupling
 from fespec.spec.domains import Domain, Overlay
 from fespec.spec.loads import Load
 from fespec.spec.model import ModelSpec
 from fespec.spec.selectors import Selector, as_selector
 
-__all__ = ["domain_selector", "load_selector", "overlay_dims", "overlay_selector"]
+__all__ = [
+    "domain_selector",
+    "load_selector",
+    "overlay_dims",
+    "overlay_selector",
+    "point_selector",
+]
 
 
 def domain_selector(domain: Domain, registries: Registries) -> Selector | None:
@@ -47,3 +54,8 @@ def overlay_selector(overlay: Overlay, spec: ModelSpec, registries: Registries) 
 def load_selector(load: Load) -> Selector:
     """Selector of a load; a plain string takes the dim of ``per``."""
     return as_selector(load.target, load.dim)
+
+
+def point_selector(coupling: KinematicCoupling) -> Selector:
+    """Selector of a kinematic coupling's point; a plain string means dim 0."""
+    return as_selector(coupling.point, 0)

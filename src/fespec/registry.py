@@ -180,9 +180,9 @@ class Formulation:
             if not isinstance(slots, Slots):  # pyright: ignore[reportUnnecessaryIsInstance]
                 msg = f"{where}: dofs[{carrier.value!r}] must be Slots(...), got {slots!r}"
                 raise SpecError(msg)
-            if carrier.dim is not None and carrier.dim >= self.dim:
+            if carrier.dim is not None and carrier.dim > self.dim:
                 msg = (
-                    f"{where}: carrier {carrier.value!r} needs a formulation dim above "
+                    f"{where}: carrier {carrier.value!r} needs a formulation dim of at least "
                     f"{carrier.dim}; use 'cell' for per-element components"
                 )
                 raise SpecError(msg)
@@ -194,7 +194,10 @@ class Formulation:
             if carrier not in given:
                 continue
             missing = sorted(
-                t.name for t in self.element_types if getattr(reference_cell(t), attr) is None
+                t.name
+                for t in self.element_types
+                if getattr(reference_cell(t), attr) is None
+                or (carrier is Carrier.FACE and reference_cell(t).family not in {"tri", "tet"})
             )
             if missing:
                 msg = f"{where}: {carrier.value} carriers are not tabulated for {missing} yet"
