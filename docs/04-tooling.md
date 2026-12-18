@@ -17,7 +17,7 @@ tightened where a spec library benefits.
 | Types | pyright | `strict` on `src` and `tests`, plus unnecessary-ignore, implicit-override, import-cycle checks |
 | Tests | pytest | warnings are errors, strict markers/config, strict xfail, `importlib` import mode |
 | Coverage | pytest-cov | branch coverage on `fespec` |
-| CI | GitHub Actions | quality job (ruff, format, pyright) + tests on Linux/macOS/Windows, 3.13 and 3.14 |
+| CI | GitHub Actions | quality job (ruff, format, pyright) + tests on Linux/macOS/Windows, 3.13 and 3.14 (pull requests run macOS on 3.13 only; pushes to main run the full matrix); stale runs on a branch are cancelled |
 
 ## Rule notes
 

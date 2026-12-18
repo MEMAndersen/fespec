@@ -66,6 +66,11 @@ jobs:
         python-version:
           - "3.13"
           - "3.14"
+        # macOS runners queue for a long time on pull requests (few run at once). Pull
+        # requests test macOS on 3.13 only; pushes to main run the full matrix.
+        exclude:
+          - os: macos-latest
+            python-version: ${{ github.event_name == 'pull_request' && '3.14' || 'none' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
