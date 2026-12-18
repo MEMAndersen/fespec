@@ -10,7 +10,7 @@ share mesh nodes are already connected and need no coupling.
 | `kinematic` | `target` selector (curve or surface), `point` label, `components` | ReCoDeAn curve-to-point connection, column head, load introduction |
 | `embedded_bar` | bar path or domain, `hosts`, bond, anchorage (S9, planned) | ReCoDeAn discrete bars crossing a disc |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
-| `tie` | `source`, `target`, components | shell-to-solid, mesh tying (later) |
+| `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |
 
 ## Kinematic coupling
@@ -53,6 +53,14 @@ Non-conforming: the bar is not part of the host mesh and may cross elements and 
 A bar meshed into its host (shapemesh fragments a labelled line into the surface) is
 conforming and needs no coupling: it is a 1D domain sharing vertex and edge slots with the host
 ([dofs](11-dofs.md#carriers)).
+
+## Tie and trace mismatch (planned)
+
+Two domains with incompatible [traces](12-formulations.md#traces-planned) on a shared edge or
+face are an error (`interface.trace_mismatch`) unless a `tie` covers the interface. The tie
+gives the consumer the interface: the entities, both adjacent elements per entity, and both
+formulations. The consumer adds interface traction variables tested against both sides' traces.
+The tie's exact fields are settled when it is staged ([Q16](41-open-questions.md)).
 
 ## Registry
 

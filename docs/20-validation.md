@@ -60,7 +60,6 @@ S8: stage 2 `component.unknown` for non-global coupling components; mesh stage
 `coupling.point` (the point selects not exactly one node), warning `coupling.unresolved` (a
 consumer coupling kind fespec passes through).
 
-S5: `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
 S5: `dof.count_conflict` (formulations sharing an entity declare different slot counts),
 `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
 `frame.not_covering`, `frame.plane`, `frame.degenerate`, `frame.ambiguous`,
@@ -68,6 +67,20 @@ S5: `dof.count_conflict` (formulations sharing an entity declare different slot 
 
 Stage 2 checks components against all formulations in the spec; the per-node check needs
 the mesh (S5).
+
+Planned, mesh stage: `interface.trace_mismatch` (error). It applies to an **interface**, an edge
+between 2D elements or a face between 3D elements, where the adjacent elements belong to two
+domains whose formulations declare different [traces](12-formulations.md#traces-planned) for an
+action both carry, and no `tie` coupling covers the entity. The rule:
+- Reports one issue per domain pair and action, with up to 20 node tags of the interface and
+  the hint "add a tie or use compatible formulations".
+- Does not flag free boundaries, where only one side exists; there a one-sided row is the
+  normal traction-free case.
+- Does not flag lower-dim domains on the entity (a bar along a disc edge, a beam on a shell
+  edge). They add to the joint and do not separate two sides; S9 and the gap rule treat them the
+  same way.
+- Uses only declarations and topology (entity to adjacent elements). Numerical checks that need
+  element math, such as a loaded row that assembles to zero, stay in the consumer.
 
 ## Carry over from plato
 

@@ -20,3 +20,5 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q12 | `Normal` frame at kinks: average, split per adjacent face, or error? | Decision: average + `frame.kink` warning above 30 deg (2026-12-06, S5) |
 | Q13 | Are `un ut1 ut2` real layout components (local DOFs), or only constraint/load directions on global DOFs? | Decision: both (2026-12-06, S5): in the layout they are restrained directly, otherwise resolve emits a `Projection` |
 | Q14 | Name of the DOF vocabulary enum | Decision: `Dof` (2026-12-06); docs explain it means kinematic component |
+| Q15 | Trace declarations: are free labels per action (`traces: Mapping[str, str]`, default from the carriers that hold each core component) enough, or do some pairs need a compatibility table, e.g. "P1 is a subspace of P2, so allow it one way"? | free labels and equality first; add a subspace relation only when a consumer needs it |
+| Q16 | `tie` shape: `source`/`target` selectors, or just the interface selector, with the two sides taken from the domains? Does it carry a material (interface capacity)? | interface selector plus optional material; sides from topology |
