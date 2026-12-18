@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to fespec are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
+
+## [0.1.0] - Unreleased
+
+_First release._
+
+### Added
+
+- Core types: errors, validation issues and `ValidationReport`, name rules, selectors
+  (`Label`, `AnyOf`, `AllOf`, `Minus` and the plain string shorthand), `Dof`, `LoadComp`,
+  `Carrier` and `Slots`, and the `Registry` and `Formulation` registry.
+- Spec items and `ModelSpec`: materials, sections, domains, overlays, supports, loads, load
+  cases, combinations and couplings, with `validate(spec)` collecting every problem in one
+  report.
+- JSON codec with a format version, and golden files that keep older documents readable.
+- `resolve(spec, mesh)` returning a `ResolvedModel`: mesh tables, selectors, domains and
+  overlays.
+- DOF layout on mesh entities, frames (including `Normal` frames that point away from the
+  domain) and supports.
+- Loads on points, lines, line paths and areas, load cases and combinations, with
+  per-measure load components on a formulation.
+- Kinematic couplings with constraint rows.
+- `ResolvedModel.select` and `integrate.load_vector` for a subset of loads.
+
+[0.1.0]: https://github.com/MEMAndersen/fespec/releases/tag/v0.1.0
