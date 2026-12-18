@@ -1,0 +1,89 @@
+name: Release
+
+# Builds the sdist and wheel for a version tag and publishes them to PyPI with trusted
+# publishing (no API token). The PyPI project must list this repository, this workflow file
+# and the "pypi" environment as a trusted publisher.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.5"
+
+jobs:
+  build:
+    name: Build and check distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(grep -Po '^__version__ = "\K[^"]+' src/fespec/__init__.py)
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "Tag ${TAG} does not match __version__ ${version}" >&2
+            exit 1
+          fi
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check that docs and CLAUDE.md are not shipped
+        run: |
+          if tar -tzf dist/*.tar.gz | grep -E '/(docs/|CLAUDE\.md|uv\.lock|\.github/)'; then
+            echo "The sdist contains repository-only files" >&2
+            exit 1
+          fi
+
+      - name: Check metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Smoke test the wheel
+        run: |
+          uv venv /tmp/smoke
+          uv pip install --python /tmp/smoke dist/*.whl
+          /tmp/smoke/bin/python -c "import fespec; print(fespec.__version__)"
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fespec/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@v1.14.3
