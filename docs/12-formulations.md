@@ -15,6 +15,7 @@ class Formulation:
     element_types: frozenset[ElementType]   # shapemesh types accepted
     dofs: Mapping[Carrier, Slots]            # per carrier: vertex/edge/face/cell, see dofs
     load_components: tuple[str, ...]   # accepted conjugate loads (usually from dofs)
+    load_components_by_per: Mapping[Per, tuple[str, ...]] = {}   # narrower lists per measure
     section_kinds: frozenset[str]      # accepted section kinds, empty = none needed
     material_kinds: frozenset[str]     # accepted material kinds
     overlay_kinds: frozenset[str]      # accepted overlay kinds, e.g. smeared_reinforcement
@@ -37,6 +38,11 @@ formulations.names()                # sorted, for GUIs and messages
 - The constructor checks its own fields: `element_types` match `dim`, carriers are valid for `dim` (edge needs dim >= 2, face dim 3),
   no duplicate components. `dofs` is stored in `Carrier` order. Empty `load_components`
   means the conjugates of the core `Dof` members declared.
+- `load_components_by_per` narrows what a measure accepts. A plate takes `fz mx my` at
+  points and on lines but only pressure on its area: `{Per.AREA: ("fz",)}`. Each list must
+  be a subset of `load_components`; a measure not listed accepts all of them.
+  `accepted_loads(per)` gives the list for one measure, used by validation
+  (`component.unknown`) and the mesh-stage check (`load.component_missing`).
 - The spec can be built and serialized without the registry. Validation needs it.
 
 ## Referring to a formulation

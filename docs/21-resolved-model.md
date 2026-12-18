@@ -23,6 +23,7 @@ ResolvedModel
   frames: dict[name, ResolvedFrame]
   loading(name=None) -> ResolvedLoadCase
   elements() -> (domain, element_type, ElementTable) for every table
+  select(selector) -> dict[ElementType, ElementTable]   # any selector, its dim; for results, cuts
 
 ResolvedDomain
   name, formulation: Formulation, material, section, options

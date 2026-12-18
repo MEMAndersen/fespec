@@ -22,10 +22,12 @@ from fespec.resolve.domains import (
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
+from fespec.resolve.selection import entities
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
 from fespec.spec.couplings import KinematicCoupling
 from fespec.spec.model import ModelSpec
+from fespec.spec.selectors import Selector
 from fespec.validation.collector import Collector
 from fespec.validation.issues import ValidationReport
 from fespec.validation.spec_rules import check_spec
@@ -108,6 +110,36 @@ class ResolvedModel:
             return next(iter(self.load_cases))
         msg = "no default loading: name a load case or combination"
         raise KeyError(msg)
+
+    def select(self, selector: Selector) -> dict[ElementType, ElementTable]:
+        """Elements of the selector's dim, per element type, for any selector on the mesh.
+
+        For post-processing and solver-side groups (a result section, a cut, an edge to
+        report reactions on) without a spec item. Rows index the mesh-wide tables, as in
+        domains; an empty dict means nothing of that dim is selected.
+
+        Example::
+
+            for element_type, table in model.select(Label("top_edge", 1)).items():
+                xe = table.coordinates  # (m, k, 3)
+
+        Raises:
+            KeyError: If a label of the selector is not in the mesh in its dim.
+        """
+        missing = [
+            (label.name, label.dim)
+            for label in selector.labels()
+            if (label.name, label.dim) not in self.index.groups
+        ]
+        if missing:
+            msg = f"labels not in the mesh: {missing}"
+            raise KeyError(msg)
+        rows = self.index.element_rows(entities(selector, self.index))
+        return {
+            t: ElementTable(source=self.index.tables[t], rows=r)
+            for t, r in rows.items()
+            if self.index.tables[t].dim == selector.dim
+        }
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""

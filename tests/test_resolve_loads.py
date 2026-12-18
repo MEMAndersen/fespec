@@ -25,10 +25,12 @@ from fespec import (
     resolve,
     validate,
 )
-from fespec.integrate import nodal_loads
+from fespec.integrate import load_vector, nodal_loads
+from fespec.resolve.loads import accepted_nodes
+from fespec.resolve.mesh_index import MeshIndex
 from fespec.resolve.paths import PathError, resolve_path
 
-from .conftest import DISC, R1_HALF
+from .conftest import DISC, PLATE, R1_HALF
 
 RTOL = 1e-12
 ATOL = 1e-12
@@ -240,3 +242,23 @@ def test_combination_skips_unknown_and_loading_defaults(r3: ModelSpec, r3m: Mesh
     with pytest.raises(KeyError):
         model.loading("nope")
     assert model.loading("B").scaled[0].factor == 2.0
+
+
+def test_accepted_nodes_per_measure(r1: ModelSpec, r1m: Mesh, regs: Registries):
+    plate = replace(PLATE, load_components_by_per={Per.AREA: ("fz",)})
+    regs.formulations.register(plate, replace=True)
+    model = resolve(r1, r1m, registries=regs)
+    found = accepted_nodes(MeshIndex(r1m), model.domains)
+    n_nodes = int(r1m.nodes.tags.shape[0])
+    assert (Per.AREA, "mx") not in found
+    assert_array_equal(found[Per.AREA, "fz"], np.arange(n_nodes))
+    assert_array_equal(found[Per.LENGTH, "mx"], np.arange(n_nodes))
+
+
+def test_load_vector_of_a_subset(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    model = resolve(r3, r3m, registries=regs)
+    case = model.loading()
+    full = nodal_loads(model)
+    parts = [load_vector(model, [load]) for load in case.scaled]
+    assert_allclose(sum(parts), full.scaled, atol=ATOL)
+    assert_allclose(load_vector(model, []), 0.0)

@@ -7,7 +7,7 @@ is the single slot of its edge.
 """
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 import numpy as np
@@ -20,7 +20,7 @@ from fespec.resolve.loads import ResolvedLoad
 from fespec.resolve.mesh_index import FloatArray, IntArray, frozen
 from fespec.resolve.model import ResolvedModel
 
-__all__ = ["NodalLoads", "nodal_loads"]
+__all__ = ["NodalLoads", "load_vector", "nodal_loads"]
 
 type _Shape = Callable[[FloatArray], tuple[FloatArray, FloatArray]]
 """Natural point(s) -> (N (q, k), dN (q, k, d))."""
@@ -106,15 +106,30 @@ def nodal_loads(model: ResolvedModel, loading: str | None = None) -> NodalLoads:
         FespecError: For element types, components or frames this helper does not handle.
     """
     case = model.loading(loading)
-    size = model.dof_layout.size
     node_dofs = NodeDofs(model)
-    vectors: list[FloatArray] = []
-    for loads in (case.scaled, case.constant):
-        vector = np.zeros(size)
-        for load in loads:
-            _add(model, load, vector, node_dofs)
-        vectors.append(frozen(vector))
-    return NodalLoads(scaled=vectors[0], constant=vectors[1])
+    return NodalLoads(
+        scaled=load_vector(model, case.scaled, node_dofs=node_dofs),
+        constant=load_vector(model, case.constant, node_dofs=node_dofs),
+    )
+
+
+def load_vector(
+    model: ResolvedModel, loads: Iterable[ResolvedLoad], *, node_dofs: NodeDofs | None = None
+) -> FloatArray:
+    """Consistent nodal loads of the given loads only, factors applied.
+
+    For consumers that integrate some loads themselves (e.g. pressure through a particular
+    moment field) and leave the rest to this helper: filter ``case.scaled`` or
+    ``case.constant`` and pass what remains.
+
+    Raises:
+        FespecError: For element types, components or frames this helper does not handle.
+    """
+    node_dofs = node_dofs or NodeDofs(model)
+    vector = np.zeros(model.dof_layout.size)
+    for load in loads:
+        _add(model, load, vector, node_dofs)
+    return frozen(vector)
 
 
 def _element_forces(model: ResolvedModel, load: ResolvedLoad) -> FloatArray:

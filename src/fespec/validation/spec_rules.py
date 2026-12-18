@@ -8,7 +8,7 @@ from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.couplings import KinematicCoupling
-from fespec.spec.loads import Load
+from fespec.spec.loads import Load, Per
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
 from fespec.spec.selectors import Selector
@@ -255,8 +255,12 @@ def _components(spec: ModelSpec, used: list[Formulation], out: Collector) -> Non
         return
     ref_dofs = _point_components(spec)
     dofs = {c for f in used for c in f.components} | ref_dofs
-    loads = {c for f in used for c in f.load_components}
-    loads |= {CONJUGATE[Dof(c)] for c in ref_dofs if c in Dof}
+    point_loads: set[str] = {str(CONJUGATE[Dof(c)]) for c in ref_dofs if c in Dof}
+    loads: dict[Per, set[str]] = {}
+    for per in Per:
+        loads[per] = {c for f in used for c in f.accepted_loads(per)}
+        if per is Per.POINT:
+            loads[per] |= point_loads
     for name, support in spec.supports.items():
         local_ok = support.frame is not None
         for comp in (*support.restrained, *support.prescribed):
@@ -270,21 +274,24 @@ def _components(spec: ModelSpec, used: list[Formulation], out: Collector) -> Non
     for case_name, case in spec.load_cases.items():
         for role, items in (("scaled", case.scaled), ("constant", case.constant)):
             for load_name, load in items.items():
-                _load_components(load, loads, ("load_cases", case_name, role, load_name), out)
+                ref = ("load_cases", case_name, role, load_name)
+                _load_components(load, loads, ref, out)
 
 
 def _load_components(
-    load: Load, accepted: set[str], ref: tuple[str | int, ...], out: Collector
+    load: Load, accepted: Mapping[Per, set[str]], ref: tuple[str | int, ...], out: Collector
 ) -> None:
     local_ok = load.frame is not None
+    assert load.per is not None  # noqa: S101 - set by Load.__post_init__
+    here = accepted[load.per]
     for comp in load.components:
-        if comp in accepted or (local_ok and comp in LOCAL_COMPONENTS):
+        if comp in here or (local_ok and comp in LOCAL_COMPONENTS):
             continue
         out.error(
             "component.unknown",
             (*ref, "components"),
-            f"no formulation in the model accepts load component {comp!r}; "
-            f"accepted {sorted(accepted)}",
+            f"no formulation in the model accepts load component {comp!r} per "
+            f"{load.per.value}; accepted {sorted(here)}",
         )
 
 

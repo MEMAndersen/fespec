@@ -4,7 +4,17 @@ from dataclasses import dataclass
 import pytest
 from shapemesh import ElementType
 
-from fespec import Carrier, Dof, Formulation, LoadComp, Registry, RegistryError, Slots, SpecError
+from fespec import (
+    Carrier,
+    Dof,
+    Formulation,
+    LoadComp,
+    Per,
+    Registry,
+    RegistryError,
+    Slots,
+    SpecError,
+)
 from fespec import formulations as global_formulations
 from fespec.registry import element_dim
 
@@ -122,6 +132,18 @@ def test_formulation_explicit_load_components():
     assert f.load_components == ("fx", "q")
 
 
+def test_formulation_load_components_by_per():
+    plate = _disc(
+        dofs={Carrier.VERTEX: Slots(Dof.UZ, Dof.RX, Dof.RY)},
+        load_components_by_per={"area": (LoadComp.FZ,)},
+    )
+    assert plate.load_components == ("fz", "mx", "my")
+    assert dict(plate.load_components_by_per) == {Per.AREA: ("fz",)}
+    assert plate.accepted_loads(Per.AREA) == ("fz",)
+    assert plate.accepted_loads(Per.LENGTH) == ("fz", "mx", "my")
+    assert plate.accepted_loads(Per.POINT) == ("fz", "mx", "my")
+
+
 def test_formulation_params_type():
     @dataclass(frozen=True)
     class Opts:
@@ -144,6 +166,9 @@ def test_formulation_params_type():
         ({"load_components": ("fx", "fx")}, "duplicates"),
         ({"material_kinds": frozenset({" c"})}, "whitespace"),
         ({"plane": "xz"}, "plane must be"),
+        ({"load_components_by_per": {"surface": ("fx",)}}, "keys must be"),
+        ({"load_components_by_per": {Per.AREA: ("fz",)}}, r"\['fz'\], which are not in"),
+        ({"load_components_by_per": {Per.AREA: ("fx", "fx")}}, "duplicates"),
     ],
 )
 def test_formulation_rejects_bad_fields(overrides: dict[str, object], match: str):

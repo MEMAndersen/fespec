@@ -23,7 +23,7 @@ from fespec import (
     validate,
 )
 
-from .conftest import DISC, PLATE, r1_mesh
+from .conftest import DISC, PLATE, R1_HALF, r1_mesh
 
 
 def _codes(
@@ -260,3 +260,17 @@ def test_validate_without_mesh_skips_mesh_stage(r3: ModelSpec, regs: Registries)
         Domain(target="bean", formulation=DISC.name, material="C30", section="t200"),
     )
     assert validate(spec, registries=regs).ok
+
+
+def test_select_any_selector(r1: ModelSpec, r1m: Mesh, regs: Registries):
+    model = resolve(r1, r1m, registries=regs)
+    (tri,) = model.select(Label("domain", 2)).values()
+    assert_array_equal(tri.rows, model.domain("plate").blocks[ElementType.TRI3].rows)
+    edges = model.select(Label("edge12", 1) | Label("edge23", 1))
+    assert list(edges) == [ElementType.LINE2]
+    top = model.select(Label("edge12", 1))[ElementType.LINE2]
+    assert top.count < edges[ElementType.LINE2].count
+    np.testing.assert_allclose(top.coordinates[:, :, 1], R1_HALF)
+    assert model.select(Label("edge12", 1) - Label("edge12", 1)) == {}
+    with pytest.raises(KeyError, match="missing"):
+        model.select(Label("missing", 1))
