@@ -30,6 +30,7 @@ Homepage = "https://github.com/MEMAndersen/fespec"
 Repository = "https://github.com/MEMAndersen/fespec"
 Issues = "https://github.com/MEMAndersen/fespec/issues"
 Documentation = "https://github.com/MEMAndersen/fespec/tree/main/docs"
+Changelog = "https://github.com/MEMAndersen/fespec/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.27"]
