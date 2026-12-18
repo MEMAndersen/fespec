@@ -18,6 +18,8 @@ Load(
 - `per` is redundant with target dim but stated explicitly; mismatch is an error. Catches
   "line load on a surface label".
 - `frame="n"` naming a `Normal` frame lets pressure act normal to curved boundaries.
+- Planned: local moments `mn mt1 mt2` in a frame, e.g. a bending moment along a skew or curved
+  plate edge as `mt1` ([local rotations](impl/local-rotations.md)).
 
 ## Distributions
 

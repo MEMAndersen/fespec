@@ -33,6 +33,9 @@ class Dof(StrEnum):
 
 - `un ut1 ut2` are only valid together with a frame (see
   [boundary-conditions](17-boundary-conditions.md#frames)), e.g. a normal frame on a surface.
+- Planned: local rotations `rn rt1 rt2` about `un ut1 ut2` (conjugate `mn mt1 mt2`), with the
+  same frame rules. On a plate edge, the slope across the edge is `w_,n = -rt1`
+  ([local rotations](impl/local-rotations.md)).
 - Extra components (pore pressure, warping, ...) are registered by name with a conjugate load
   name. Fields typed `str` accept them; `Dof` members fit since `StrEnum` is a `str`.
 

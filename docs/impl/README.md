@@ -17,6 +17,7 @@ outline docs before the next stage if something felt forced.
 | [S7](s7-plato-port.md) | Port plato onto fespec (in plato repo) | M4 | plato tests pass |
 | [S8](s8-couplings.md) | Couplings: `kinematic` with constraint rows | M5 | R5 |
 | [S9](s9-embedded-bars.md) | Embedded bars: bond, anchorage, segments per host element | M5 | R4, R6 bars |
+| [rotations](local-rotations.md) | Local rotations `rn rt1 rt2` and moments `mn mt1 mt2` (unnumbered, small) | M5 | rotated plate symmetry in plato |
 | [later](s8-later.md) | Solids, ReCoDeAn port, edge/face carriers, shells | M5-M8 | R6-R8 |
 
 ## Pause protocol

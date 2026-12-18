@@ -18,6 +18,8 @@ Presets are classmethods that return plain `Support` data with `skip_missing=Tru
 preset fits plates, discs and solids: `Support.clamped(t)`, `Support.pinned(t)`,
 `Support.symmetry(t, "x")` (restrains `ux ry rz`). The preset is `clamped`, not `Fixed`, and the
 field is `restrained`, not `fixed`, because "fixed" reads as a clamped boundary (N22). `Support.normal(t, frame)` comes in S5.
+Planned with local rotations: `Support.symmetry_in(t, frame)`, which restrains `un rt1 rt2` and
+is the frame version of `symmetry` ([local rotations](impl/local-rotations.md)).
 
 ## Frames
 
@@ -62,7 +64,8 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
   `Projection` per carrier (`entities`, `slots`, `(m, 3)` global DOFs, `(m, 3)` directions,
   values) and the consumer adds one constraint row per entity slot. On edges and faces the
   frame is averaged over the entity's vertices. If the layout itself has `un` (Q13), it is
-  restrained directly.
+  restrained directly. Planned: `rn rt1 rt2` on global `rx ry rz` in the same way
+  ([local rotations](impl/local-rotations.md)).
 - Resolved form: `ResolvedSupports(restrained, prescribed, prescribed_values, projections)`.
 - Two supports on one node: union of restrained components; conflicting prescribed values error.
 - Restrained and prescribed on the same component: error.
