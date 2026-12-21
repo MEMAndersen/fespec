@@ -24,13 +24,17 @@ class Material(Protocol):   # registered types, frozen dataclasses
 |---|---|---|
 | `linear_elastic` | `E, nu, density?` | FESA all |
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
-| `mohr_coulomb` | `c, phi, ft?` | FELA soils/concrete |
+| `mohr_coulomb` | `c, phi, ft?` | FELA soils (isostat); `phi` in radians, `phi = 0` is Tresca |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
 | `concrete` | `fc, ft=0, nu_eff?, Ec?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`) |
 | `steel` | `fy, fyc?, Es?, eps_u?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 
-Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. The others wait for a
-reference case.
+Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
+for isostat's plane strain soil problems (format 0.4). The others wait for a reference case.
+
+Plane strain versus plane stress is a property of the formulation, not of the material: a
+consumer registers e.g. a plane strain disc formulation and uses `MohrCoulomb` with it. A
+`Thickness` section is optional there (unit thickness when omitted, if the formulation says so).
 
 Consumers add their own kinds. Core ships only what has a reference case.
 

@@ -15,7 +15,14 @@ from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Overlay, SmearedReinforcement
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import Constant, Distribution, LinearAlongPath
-from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
+from fespec.spec.materials import (
+    Concrete,
+    LinearElastic,
+    Material,
+    MohrCoulomb,
+    PlateYieldMoments,
+    Steel,
+)
 from fespec.spec.sections import Bar, Plate, Section, Thickness
 
 __all__ = [
@@ -92,7 +99,7 @@ class Registries:
     def with_builtins(cls) -> "Registries":
         """A fresh set holding only fespec's own item types."""
         regs = cls()
-        for material in (LinearElastic, PlateYieldMoments, Concrete, Steel):
+        for material in (LinearElastic, PlateYieldMoments, Concrete, Steel, MohrCoulomb):
             regs.materials.register(material)
         for section in (Thickness, Plate, Bar):
             regs.sections.register(section)

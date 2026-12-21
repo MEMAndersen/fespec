@@ -4,6 +4,7 @@ A material carries only its own parameters. Optional fields are ``None`` when no
 formulations and analyses decide which are required.
 """
 
+import math
 from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
@@ -11,7 +12,7 @@ from typing import ClassVar
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, check_positive
 
-__all__ = ["Concrete", "LinearElastic", "Material", "PlateYieldMoments", "Steel"]
+__all__ = ["Concrete", "LinearElastic", "Material", "MohrCoulomb", "PlateYieldMoments", "Steel"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -121,3 +122,35 @@ class Steel(Material):
             check_positive(self.fyc, what="Steel.fyc", allow_zero=True)
         _optional_positive(self.Es, what="Steel.Es")
         _optional_positive(self.eps_u, what="Steel.eps_u")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MohrCoulomb(Material):
+    """Mohr-Coulomb strength for soils and other frictional materials (FELA).
+
+    ``phi = 0`` gives Tresca, the undrained (total stress) soil with ``c`` as the undrained shear
+    strength. Whether the analysis is plane strain or plane stress is decided by the
+    formulation, not by the material.
+
+    Attributes:
+        c: Cohesion, >= 0.
+        phi: Friction angle in radians, in [0, pi/2).
+        ft: Tension cut-off on the major principal stress, >= 0; ``None`` means no cut-off.
+    """
+
+    kind: ClassVar[str] = "mohr_coulomb"
+    c: float
+    phi: float
+    ft: float | None = None
+
+    def __post_init__(self) -> None:
+        c = check_positive(self.c, what="MohrCoulomb.c", allow_zero=True)
+        phi = check_positive(self.phi, what="MohrCoulomb.phi", allow_zero=True)
+        if phi >= math.pi / 2:
+            msg = f"MohrCoulomb.phi must be in radians and < pi/2, got {self.phi!r}"
+            raise SpecError(msg)
+        if c == 0.0 and phi == 0.0:
+            msg = "MohrCoulomb needs c > 0 or phi > 0; with both zero it has no strength"
+            raise SpecError(msg)
+        if self.ft is not None:
+            check_positive(self.ft, what="MohrCoulomb.ft", allow_zero=True)

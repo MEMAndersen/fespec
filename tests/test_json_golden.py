@@ -31,6 +31,7 @@ from fespec import (
     LoadCase,
     Minus,
     ModelSpec,
+    MohrCoulomb,
     Normal,
     Per,
     Plate,
@@ -60,6 +61,7 @@ def golden_spec() -> ModelSpec:
             "yield": PlateYieldMoments(mpx=10.0, mpxn=12.0, mpy=8.0, mpyn=9.0),
             "C30": Concrete(fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3),
             "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05),
+            "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0),
         },
         sections={
             "t200": Thickness(t=200.0),

@@ -11,3 +11,4 @@ fields; bump the major for anything an older reader would misread.
 | 0.1 | First format (S3): collections `materials sections domains overlays frames supports load_cases combinations analyses`, `description`; kinded items carry `kind`; selectors as `label/dim`, `any_of`, `all_of`, `minus`; defaults omitted. |
 | 0.2 | Added frame kind `normal` (S5). 0.1 documents still read. |
 | 0.3 | Added the optional `couplings` collection (S8), kind `kinematic`; section kind `bar`. 0.1 and 0.2 documents still read. |
+| 0.4 | Added material kind `mohr_coulomb` (`c`, `phi` in radians, optional `ft`). 0.1 to 0.3 documents still read. |

@@ -159,7 +159,7 @@ def test_unknown_kind_message_says_how_to_fix(regs: Registries):
     doc = {
         "format": "fespec",
         "format_version": "0.1",
-        "materials": {"m": {"kind": "mohr_coulomb"}},
+        "materials": {"m": {"kind": "cam_clay"}},
     }
     with pytest.raises(ValidationError, match="Import the package that provides it"):
         spec_from_dict(doc, registries=regs)

@@ -4,6 +4,13 @@ All notable changes to fespec are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
 
+## [Unreleased]
+
+### Added
+
+- `MohrCoulomb` material (`c`, `phi` in radians, optional tension cut-off `ft`) for soil
+  limit analysis; `phi = 0` gives Tresca. JSON format version 0.4.
+
 ## [0.1.0] - 2026-12-18
 
 _First release._
