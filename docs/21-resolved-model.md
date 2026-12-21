@@ -76,3 +76,27 @@ ResolvedLoad
 - A consumer can build its own global DOF numbering from `dof_layout`; the default one is
   provided for convenience.
 - plato's `Model` becomes a special case: one domain, TRI3, components `uz rx ry`.
+
+## Repr
+
+A default dataclass repr prints every array in full, so a model of a few dozen elements fills
+the screen. The resolved objects print short instead (`fespec._repr`):
+
+- `ResolvedModel` prints a summary of counts and names; print a field to see more of it.
+
+  ```
+  ResolvedModel(nodes=198, elements={TRI6: 86}, domains={'beam': 86},
+    overlays=('h_bars', 'v_bars'), couplings=('joint',), dofs=397, restrained=12,
+    prescribed=0, frames=(), load_cases=('LC1', 'LC2'), combinations=('ULS',), warnings=0)
+  ```
+
+- Every other resolved dataclass (`TypeTable`, `Topology`, `ElementEntities`, `DofLayout`,
+  `CarrierLayout`, `ResolvedLoadCase`, `ResolvedLoad`, `ResolvedFrame`, `ResolvedSupports`,
+  `Projection`, `ResolvedKinematicCoupling`, `ResolvedOverlay`, `LinePath`, `ConstraintRows`,
+  `NodalLoads`) prints its fields with each array as dtype and shape, e.g. `int64[86, 3]`,
+  mappings as plain dicts, string enums as their value and other enums by name.
+- `ElementTable` prints as `ElementTable(TRI6, count=86)`, without its shared mesh table.
+- `ResolvedDomain` names its formulation and gives each element table as a count.
+- `MeshIndex` prints node count, element count per type and number of groups.
+
+`model.nodes` and `model.node_tags` are plain numpy arrays and print as numpy does.

@@ -7,10 +7,12 @@ order is also their canonical orientation (Q11).
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr
 from fespec.cells import reference_cell
 from fespec.kinematics import Carrier
 from fespec.resolve.domains import ResolvedDomain
@@ -19,7 +21,7 @@ from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex
 __all__ = ["ElementEntities", "Topology", "build_topology"]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ElementEntities:
     """Entity rows of every element of one type, indexed by mesh-wide row of that type.
 
@@ -41,8 +43,12 @@ class ElementEntities:
     face_flips: BoolArray
     cells: IntArray
 
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
-@dataclass(frozen=True, slots=True, eq=False)
+
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class Topology:
     """Edges, faces and cells of the domains.
 
@@ -57,6 +63,10 @@ class Topology:
     faces: IntArray
     n_cells: int
     elements: Mapping[ElementType, ElementEntities]
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     def count(self, carrier: Carrier, n_nodes: int) -> int:
         """Number of entities of ``carrier``; vertices are numbered like nodes."""

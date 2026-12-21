@@ -3,10 +3,12 @@
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType, Mesh
 
+from fespec._repr import value_repr
 from fespec.errors import ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
@@ -36,7 +38,7 @@ from fespec.validation.spec_rules import check_spec
 __all__ = ["ResolvedModel", "design_materials", "resolve", "run_resolve"]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedModel:
     """A spec bound to a mesh. Read only; all indices are zero-based rows.
 
@@ -60,6 +62,8 @@ class ResolvedModel:
         materials: Materials by name as the consumer should use them: the design values of
             the analysis's partial factor set, else the spec's materials unchanged. Domains
             and overlays hold these too.
+
+    The repr is a summary of counts and names; print a field to see more of it.
     """
 
     spec: ModelSpec
@@ -79,6 +83,29 @@ class ResolvedModel:
     report: ValidationReport
     analysis: str | None = None
     materials: Mapping[str, Material] = MappingProxyType({})
+
+    @override
+    def __repr__(self) -> str:
+        elements: dict[ElementType, int] = {}
+        for _, element_type, table in self.elements():
+            elements[element_type] = elements.get(element_type, 0) + table.count
+        parts = {
+            "nodes": str(len(self.nodes)),
+            "elements": value_repr(elements),
+            "domains": value_repr({d.name: d.count for d in self.domains}),
+            "overlays": value_repr(tuple(o.name for o in self.overlays)),
+            "couplings": value_repr(tuple(c.name for c in self.couplings)),
+            "dofs": str(self.dof_layout.size),
+            "restrained": str(len(self.supports.restrained)),
+            "prescribed": str(len(self.supports.prescribed)),
+            "frames": value_repr(tuple(self.frames)),
+            "load_cases": value_repr(tuple(self.load_cases)),
+            "combinations": value_repr(tuple(self.combinations)),
+            "warnings": str(len(self.report.warnings)),
+        }
+        if self.analysis is not None:
+            parts = {"analysis": repr(self.analysis), **parts}
+        return "ResolvedModel(" + ", ".join(f"{k}={v}" for k, v in parts.items()) + ")"
 
     def elements(self) -> Iterator[tuple[ResolvedDomain, ElementType, ElementTable]]:
         """Every element table, as ``(domain, element_type, table)``, domains in spec order.

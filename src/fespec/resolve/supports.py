@@ -2,10 +2,12 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr
 from fespec.kinematics import Carrier, Dof
 from fespec.resolve.dofs import DofLayout
 from fespec.resolve.domains import MAX_TAGS
@@ -25,7 +27,7 @@ _LOCAL_AXIS = {Dof.UN: 0, Dof.UT1: 1, Dof.UT2: 2}
 _GLOBAL = (Dof.UX, Dof.UY, Dof.UZ)
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class Projection:
     """A local-frame support on entities whose layout is global (Q13).
 
@@ -52,8 +54,12 @@ class Projection:
     directions: FloatArray
     values: FloatArray
 
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
-@dataclass(frozen=True, slots=True, eq=False)
+
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedSupports:
     """All supports, merged.
 
@@ -68,6 +74,10 @@ class ResolvedSupports:
     prescribed: IntArray
     prescribed_values: FloatArray
     projections: tuple[Projection, ...]
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
 
 @dataclass

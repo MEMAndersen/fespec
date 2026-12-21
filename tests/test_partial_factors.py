@@ -136,6 +136,7 @@ def test_resolve_for_analysis_gives_design_materials(r3: ModelSpec, r3m: Mesh, r
     assert_allclose(bars.fy, 500.0 / 1.15, rtol=RTOL)
     assert uls.materials["B500"] == bars
     assert uls.analysis == "uls"
+    assert repr(uls).startswith("ResolvedModel(analysis='uls', nodes=")
     assert uls.spec.materials["C30"] == Concrete(fc=30.0, nu_eff=0.6)
 
     als = resolve(spec, r3m, analysis="als", registries=regs)

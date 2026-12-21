@@ -2,10 +2,12 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr
 from fespec.cells import reference_cell
 from fespec.kinematics import Carrier
 from fespec.resolve.domains import MAX_TAGS, ResolvedDomain
@@ -23,7 +25,7 @@ KINK_ANGLE = 30.0
 _TINY = 1e-12
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedFrame:
     """Axes of a frame. Rows of each ``(3, 3)`` matrix are ``un``, ``ut1``, ``ut2`` directions.
 
@@ -36,6 +38,10 @@ class ResolvedFrame:
     name: str
     nodes: IntArray | None
     axes: FloatArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     def covers(self, rows: IntArray) -> BoolArray:
         """Which of ``rows`` the frame is defined at."""

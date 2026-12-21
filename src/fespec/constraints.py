@@ -12,9 +12,11 @@ carries it. Rows use `DofLayout` numbering with a Lagrange layout (see `fespec.n
 """
 
 from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 
+from fespec._repr import compact_repr
 from fespec.kinematics import Carrier, Dof
 from fespec.node_dofs import NodeDofs
 from fespec.resolve.couplings import ResolvedKinematicCoupling
@@ -31,7 +33,7 @@ _LEVER: dict[str, tuple[tuple[str, int, float], ...]] = {
 """Per translation, the rotation terms of ``theta x r``: (rotation, offset axis, sign)."""
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ConstraintRows:
     """Sparse homogeneous constraints ``C @ u = 0`` in COO form.
 
@@ -50,6 +52,10 @@ class ConstraintRows:
     n_rows: int
     n_cols: int
     coupling: IntArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     def dense(self) -> FloatArray:
         """``(n_rows, n_cols)`` dense matrix; for small models and tests."""
