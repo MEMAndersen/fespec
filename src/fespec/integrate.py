@@ -9,10 +9,12 @@ is the single slot of its edge.
 import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr
 from fespec.errors import FespecError
 from fespec.kinematics import DOF_OF, Dof, LoadComp
 from fespec.node_dofs import NodeDofs
@@ -86,7 +88,7 @@ _RULES: dict[ElementType, tuple[_Shape, FloatArray, FloatArray]] = {
 }
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class NodalLoads:
     """Global load vectors over `DofLayout` DOFs, combination factors applied.
 
@@ -97,6 +99,10 @@ class NodalLoads:
 
     scaled: FloatArray
     constant: FloatArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
 
 def nodal_loads(model: ResolvedModel, loading: str | None = None) -> NodalLoads:

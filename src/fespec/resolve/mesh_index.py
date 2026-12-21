@@ -3,11 +3,13 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import override
 
 import numpy as np
 import numpy.typing as npt
 from shapemesh import ElementType, Mesh
 
+from fespec._repr import compact_repr, value_repr
 from fespec.registry import element_dim
 
 __all__ = ["BoolArray", "Entity", "FloatArray", "IntArray", "MeshIndex", "TypeTable", "frozen"]
@@ -25,7 +27,7 @@ def frozen[A: np.ndarray](array: A) -> A:
     return array
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class TypeTable:
     """All elements of one type in the mesh.
 
@@ -42,6 +44,10 @@ class TypeTable:
     tags: IntArray
     entity_tags: IntArray
     nodes: FloatArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     @property
     def dim(self) -> int:
@@ -77,6 +83,11 @@ class MeshIndex:
         self.groups: Mapping[tuple[str, int], frozenset[Entity]] = MappingProxyType(
             {(g.name, g.dim): frozenset(g.entities) for g in mesh.groups}
         )
+
+    @override
+    def __repr__(self) -> str:
+        counts = value_repr({t: len(table.tags) for t, table in self.tables.items()})
+        return f"MeshIndex(nodes={len(self.nodes)}, tables={counts}, groups={len(self.groups)})"
 
     def dims_of(self, name: str) -> list[int]:
         """Dims in which a label exists, sorted."""

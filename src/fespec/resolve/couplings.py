@@ -1,7 +1,9 @@
 """Resolve couplings (docs/18-couplings.md)."""
 
 from dataclasses import dataclass
+from typing import override
 
+from fespec._repr import compact_repr
 from fespec.resolve.domains import MAX_TAGS
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, frozen
 from fespec.resolve.selection import select_rows
@@ -14,7 +16,7 @@ from fespec.validation.issues import Ref
 __all__ = ["ResolvedCoupling", "ResolvedKinematicCoupling", "resolve_couplings"]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedKinematicCoupling:
     """Target nodes tied rigidly to one point node.
 
@@ -34,6 +36,10 @@ class ResolvedKinematicCoupling:
     nodes: IntArray
     offsets: FloatArray
     components: tuple[str, ...]
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
 
 type ResolvedCoupling = ResolvedKinematicCoupling

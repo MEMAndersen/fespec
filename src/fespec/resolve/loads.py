@@ -7,10 +7,12 @@ integrate; `fespec.integrate` has an optional reference integrator for Lagrange 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
+from typing import override
 
 import numpy as np
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr
 from fespec.kinematics import CONJUGATE, Dof
 from fespec.resolve.domains import ElementTable, ResolvedDomain
 from fespec.resolve.frames import ResolvedFrame
@@ -27,7 +29,7 @@ from fespec.validation.spec_rules import LOCAL_COMPONENTS
 __all__ = ["ResolvedLoad", "ResolvedLoadCase", "resolve_load_cases"]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedLoad:
     """One load on the elements of one type.
 
@@ -53,6 +55,10 @@ class ResolvedLoad:
     per: Per
     frame: str | None
 
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
+
     @property
     def element_type(self) -> ElementType:
         """Target element type."""
@@ -69,7 +75,7 @@ class ResolvedLoad:
         return self.elements.connectivity
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedLoadCase:
     """Scaled and constant loads of a load case or a combination.
 
@@ -80,6 +86,10 @@ class ResolvedLoadCase:
     name: str
     scaled: tuple[ResolvedLoad, ...]
     constant: tuple[ResolvedLoad, ...]
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
 
 def resolve_load_cases(
