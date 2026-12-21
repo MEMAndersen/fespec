@@ -26,7 +26,14 @@ from fespec.spec.loads import (
     LoadCase,
     Per,
 )
-from fespec.spec.materials import Concrete, LinearElastic, Material, PlateYieldMoments, Steel
+from fespec.spec.materials import (
+    Concrete,
+    LinearElastic,
+    Material,
+    MohrCoulomb,
+    PlateYieldMoments,
+    Steel,
+)
 from fespec.spec.model import ModelSpec
 from fespec.spec.sections import Bar, Plate, Section, Thickness
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector
@@ -71,6 +78,7 @@ __all__ = [
     "Material",
     "Minus",
     "ModelSpec",
+    "MohrCoulomb",
     "Normal",
     "Overlay",
     "Per",
