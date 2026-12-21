@@ -3,9 +3,11 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import override
 
 import numpy as np
 
+from fespec._repr import compact_repr
 from fespec.kinematics import Carrier, Dof
 from fespec.resolve.domains import ResolvedDomain
 from fespec.resolve.mesh_index import IntArray, MeshIndex, frozen
@@ -15,7 +17,7 @@ from fespec.validation.collector import Collector
 __all__ = ["CarrierLayout", "DofLayout", "build_layout"]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class CarrierLayout:
     """DOFs of one carrier.
 
@@ -30,6 +32,10 @@ class CarrierLayout:
     components: tuple[str, ...]
     counts: IntArray
     table: IntArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     def column(self, component: str) -> int:
         """Position of ``component`` in ``components``; -1 if no entity has it."""
@@ -46,7 +52,7 @@ class CarrierLayout:
         return self.table[rows, :, col]
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class DofLayout:
     """Components per entity and one global numbering.
 
@@ -60,6 +66,10 @@ class DofLayout:
 
     carriers: Mapping[Carrier, CarrierLayout]
     size: int
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     @property
     def components(self) -> tuple[str, ...]:

@@ -3,12 +3,13 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import cast
+from typing import cast, override
 
 import numpy as np
 import numpy.typing as npt
 from shapemesh import ElementType
 
+from fespec._repr import compact_repr, value_repr
 from fespec.registries import Registries
 from fespec.registry import Formulation
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
@@ -37,7 +38,7 @@ PLANE_TOL = 1e-9
 """Relative tolerance (to the mesh size) for the XY-plane check."""
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ElementTable:
     """Elements of one type in one domain or overlay: rows into a shared mesh-wide table.
 
@@ -55,6 +56,10 @@ class ElementTable:
     _cache: dict[str, np.ndarray] = field(
         default_factory=dict[str, np.ndarray], init=False, repr=False
     )
+
+    @override
+    def __repr__(self) -> str:
+        return f"ElementTable({self.element_type.name}, count={self.count})"
 
     @property
     def element_type(self) -> ElementType:
@@ -102,9 +107,12 @@ class ElementTable:
         return cast("IntArray", cached)
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedDomain:
-    """A domain with its element tables and looked-up spec objects."""
+    """A domain with its element tables and looked-up spec objects.
+
+    Its repr names the formulation instead of printing it, and gives each table as a count.
+    """
 
     name: str
     formulation: Formulation
@@ -113,13 +121,22 @@ class ResolvedDomain:
     options: Mapping[str, JsonValue]
     blocks: Mapping[ElementType, ElementTable]
 
+    @override
+    def __repr__(self) -> str:
+        counts = value_repr({t: table.count for t, table in self.blocks.items()})
+        return (
+            f"ResolvedDomain(name={self.name!r}, formulation={self.formulation.name!r}, "
+            f"material={self.material!r}, section={self.section!r}, "
+            f"options={value_repr(self.options)}, blocks={counts})"
+        )
+
     @property
     def count(self) -> int:
         """Number of elements over all element types."""
         return sum(table.count for table in self.blocks.values())
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedOverlay:
     """An overlay with its element tables, split by host domain.
 
@@ -135,6 +152,10 @@ class ResolvedOverlay:
     overlay: Overlay
     material: Material | None
     blocks: Mapping[str, Mapping[ElementType, ElementTable]]
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
 
 def _table(index: MeshIndex, element_type: ElementType, rows: IntArray) -> ElementTable:

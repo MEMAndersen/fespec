@@ -1,9 +1,11 @@
 """Oriented line paths for `LinearAlongPath` loads (ported from plato's load_assembly)."""
 
 from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 
+from fespec._repr import compact_repr
 from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, frozen
 
 __all__ = ["PATH_START_ATOL", "PATH_START_RTOL", "LinePath", "PathError", "resolve_path"]
@@ -21,7 +23,7 @@ class PathError(Exception):
         self.code = code
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class LinePath:
     """An oriented chain of line elements.
 
@@ -34,6 +36,10 @@ class LinePath:
     order: IntArray
     reversed: BoolArray
     corner_s: FloatArray
+
+    @override
+    def __repr__(self) -> str:
+        return compact_repr(self)
 
     @property
     def length(self) -> float:
