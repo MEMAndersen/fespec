@@ -51,6 +51,12 @@ reports document errors as `Issue`s with refs into the document.
 | `overlay.not_accepted` | 2 | no domain formulation accepts the overlay kind |
 | `component.unknown` | 2 | support or load component no formulation in the model has |
 | `analysis.formulation` | 2 | analysis kind does not support a domain's formulation |
+| `factors.kind` | 2 | a per-material partial factor entry of another kind than the material |
+| `factors.not_covered` | 2 | warning: an analysis's factor set has no entry for a used material (factor 1.0) |
+
+A partial factor below 1 is a `SpecError` in the constructor, so reading JSON reports it as
+`doc.value`. `ref.dangling` also covers `Analysis.factors`, per-material factor names and an
+unknown `resolve(..., analysis=...)`.
 
 Mesh stage (S4): `label.missing`, `label.dim`, `selection.empty`, `element_type.not_accepted`,
 `domain.overlap`, `domain.gap`, `domain.plane`, `overlay.outside`. Overlap and gap issues list

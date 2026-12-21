@@ -16,6 +16,13 @@ from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
+from fespec.spec.factors import (
+    ConcretePartialFactors,
+    MohrCoulombPartialFactors,
+    PartialFactors,
+    PartialFactorSet,
+    SteelPartialFactors,
+)
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import (
     Combination,
@@ -56,6 +63,7 @@ __all__ = [
     "CarrierLayout",
     "Combination",
     "Concrete",
+    "ConcretePartialFactors",
     "Constant",
     "Coupling",
     "Distribution",
@@ -79,8 +87,11 @@ __all__ = [
     "Minus",
     "ModelSpec",
     "MohrCoulomb",
+    "MohrCoulombPartialFactors",
     "Normal",
     "Overlay",
+    "PartialFactorSet",
+    "PartialFactors",
     "Per",
     "Plate",
     "PlateYieldMoments",
@@ -104,6 +115,7 @@ __all__ = [
     "SmearedReinforcement",
     "SpecError",
     "Steel",
+    "SteelPartialFactors",
     "Support",
     "Thickness",
     "Topology",

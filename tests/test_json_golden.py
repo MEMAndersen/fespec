@@ -22,6 +22,7 @@ from fespec import (
     Basis,
     Combination,
     Concrete,
+    ConcretePartialFactors,
     Domain,
     KinematicCoupling,
     Label,
@@ -32,13 +33,16 @@ from fespec import (
     Minus,
     ModelSpec,
     MohrCoulomb,
+    MohrCoulombPartialFactors,
     Normal,
+    PartialFactorSet,
     Per,
     Plate,
     PlateYieldMoments,
     Registries,
     SmearedReinforcement,
     Steel,
+    SteelPartialFactors,
     Support,
     Thickness,
 )
@@ -137,8 +141,18 @@ def golden_spec() -> ModelSpec:
             ),
         },
         combinations={"ULS": Combination(factors={"LC1": 1.5, "LC2": 1.2})},
+        factors={
+            "persistent": PartialFactorSet(
+                kinds=(
+                    ConcretePartialFactors(fc=1.5, ft=1.5),
+                    SteelPartialFactors(fy=1.15, fyc=1.2),
+                    MohrCoulombPartialFactors(c=1.25, tan_phi=1.25, ft=1.4),
+                ),
+                materials={"C30": ConcretePartialFactors.uniform(1.3)},
+            ),
+        },
         analyses={
-            "collapse": Analysis(kind="consumer.fela", loading="ULS"),
+            "collapse": Analysis(kind="consumer.fela", loading="ULS", factors="persistent"),
             "service": Analysis(kind="consumer.fesa", loading="LC1", options={"load_factor": 0.8}),
         },
     )
@@ -217,6 +231,7 @@ def test_golden_spec_covers_everything():
         LoadCase,
         Combination,
         Analysis,
+        PartialFactorSet,
         Label,
         AnyOf,
         AllOf,
@@ -229,6 +244,7 @@ def test_golden_spec_covers_everything():
         regs.frames,
         regs.distributions,
         regs.couplings,
+        regs.partial_factors,
     ):
         required |= {registry.get(name) for name in registry}
     seen: dict[type, set[str]] = {}

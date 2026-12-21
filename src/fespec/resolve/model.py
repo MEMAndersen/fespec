@@ -26,13 +26,14 @@ from fespec.resolve.selection import entities
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
 from fespec.spec.couplings import KinematicCoupling
+from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
 from fespec.spec.selectors import Selector
 from fespec.validation.collector import Collector
 from fespec.validation.issues import ValidationReport
 from fespec.validation.spec_rules import check_spec
 
-__all__ = ["ResolvedModel", "resolve", "run_resolve"]
+__all__ = ["ResolvedModel", "design_materials", "resolve", "run_resolve"]
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -55,6 +56,10 @@ class ResolvedModel:
         load_cases: Resolved load cases by name.
         combinations: Resolved combinations by name (loads carry their factors).
         report: Warnings found while resolving (no errors, or resolve would have raised).
+        analysis: The analysis resolved for, or None.
+        materials: Materials by name as the consumer should use them: the design values of
+            the analysis's partial factor set, else the spec's materials unchanged. Domains
+            and overlays hold these too.
     """
 
     spec: ModelSpec
@@ -72,6 +77,8 @@ class ResolvedModel:
     load_cases: Mapping[str, ResolvedLoadCase]
     combinations: Mapping[str, ResolvedLoadCase]
     report: ValidationReport
+    analysis: str | None = None
+    materials: Mapping[str, Material] = MappingProxyType({})
 
     def elements(self) -> Iterator[tuple[ResolvedDomain, ElementType, ElementTable]]:
         """Every element table, as ``(domain, element_type, table)``, domains in spec order.
@@ -88,8 +95,8 @@ class ResolvedModel:
     def loading(self, name: str | None = None) -> ResolvedLoadCase:
         """A load case or combination by name.
 
-        With no name: the loading of the only analysis, else the only load case when there
-        are no combinations (docs/03-authoring.md defaults).
+        With no name: the loading of the analysis resolved for, else of the only analysis,
+        else the only load case when there are no combinations (docs/03-authoring.md defaults).
 
         Raises:
             KeyError: If the name is unknown or no default applies.
@@ -103,6 +110,8 @@ class ResolvedModel:
         raise KeyError(name)
 
     def _default_loading(self) -> str:
+        if self.analysis is not None:
+            return self.spec.analyses[self.analysis].loading
         analyses = list(self.spec.analyses.values())
         if len(analyses) == 1:
             return analyses[0].loading
@@ -150,15 +159,23 @@ class ResolvedModel:
 
 
 def run_resolve(
-    spec: ModelSpec, mesh: Mesh, regs: Registries, out: Collector
+    spec: ModelSpec,
+    mesh: Mesh,
+    regs: Registries,
+    out: Collector,
+    analysis: str | None = None,
 ) -> ResolvedModel | None:
     """Run every stage, collecting issues; return None if spec-level errors stop it."""
     check_spec(spec, regs, out)
+    if analysis is not None and analysis not in spec.analyses:
+        known = ", ".join(sorted(spec.analyses)) or "none defined"
+        out.error("ref.dangling", ("analyses",), f"unknown analysis {analysis!r} (known: {known})")
     if not out.report().ok:
         return None
+    materials = design_materials(spec, analysis)
     index = MeshIndex(mesh)
-    domains = resolve_domains(spec, index, regs, out)
-    overlays = resolve_overlays(spec, index, domains, regs, out)
+    domains = resolve_domains(spec, index, regs, out, materials=materials)
+    overlays = resolve_overlays(spec, index, domains, regs, out, materials=materials)
     topology = build_topology(index, domains)
     couplings = resolve_couplings(spec, index, out)
     points = [(np.array([c.point], dtype=np.intp), c.components) for c in couplings]
@@ -189,17 +206,47 @@ def run_resolve(
         load_cases=cases,
         combinations=combinations,
         report=out.report(),
+        analysis=analysis,
+        materials=MappingProxyType(materials),
     )
 
 
-def resolve(spec: ModelSpec, mesh: Mesh, *, registries: Registries | None = None) -> ResolvedModel:
+def design_materials(spec: ModelSpec, analysis: str | None) -> dict[str, Material]:
+    """Materials by name with the partial factors of ``analysis`` applied (f_d = f_k / gamma).
+
+    No analysis, or one without ``factors``, returns the spec's materials unchanged.
+    """
+    factor_set = None
+    if analysis is not None:
+        name = spec.analyses[analysis].factors
+        factor_set = spec.factors[name] if name is not None else None
+    if factor_set is None:
+        return dict(spec.materials)
+    return {name: factor_set.design(name, m) for name, m in spec.materials.items()}
+
+
+def resolve(
+    spec: ModelSpec,
+    mesh: Mesh,
+    *,
+    analysis: str | None = None,
+    registries: Registries | None = None,
+) -> ResolvedModel:
     """Validate ``spec`` against ``mesh`` and return the resolved model.
+
+    Args:
+        spec: The spec.
+        mesh: The mesh it refers to.
+        analysis: Resolve for this analysis: its partial factor set turns the materials into
+            design materials, and it gives the default loading. None keeps the
+            characteristic materials.
+        registries: Registries to look kinds up in; default `fespec.registries.default`.
 
     Raises:
         ValidationError: With every issue found, if there is any error.
     """
     out = Collector()
-    model = run_resolve(spec, mesh, registries or default_registries, out)
+    model = run_resolve(spec, mesh, registries or default_registries, out, analysis)
     report = out.report()
     if model is None or not report.ok:
         raise ValidationError(report)

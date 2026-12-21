@@ -9,6 +9,7 @@ from fespec.spec._checks import freeze_map
 from fespec.spec.analysis import Analysis
 from fespec.spec.couplings import Coupling
 from fespec.spec.domains import Domain, Overlay
+from fespec.spec.factors import PartialFactorSet
 from fespec.spec.frames import Frame
 from fespec.spec.loads import Combination, LoadCase
 from fespec.spec.materials import Material
@@ -27,6 +28,7 @@ type Collection = Literal[
     "supports",
     "load_cases",
     "combinations",
+    "factors",
     "analyses",
 ]
 
@@ -40,6 +42,7 @@ COLLECTIONS: tuple[Collection, ...] = (
     "supports",
     "load_cases",
     "combinations",
+    "factors",
     "analyses",
 )
 """Collection field names, in document order."""
@@ -54,6 +57,7 @@ _ITEM_TYPES: dict[str, type] = {
     "supports": Support,
     "load_cases": LoadCase,
     "combinations": Combination,
+    "factors": PartialFactorSet,
     "analyses": Analysis,
 }
 
@@ -76,6 +80,7 @@ class ModelSpec:
         supports: Support name to support.
         load_cases: Load case name to case.
         combinations: Combination name to combination.
+        factors: Partial factor set name to set; analyses refer to one by name.
         analyses: Analysis name to analysis.
         description: Free text.
     """
@@ -89,6 +94,7 @@ class ModelSpec:
     supports: Mapping[str, Support] = field(default_factory=dict[str, Support])
     load_cases: Mapping[str, LoadCase] = field(default_factory=dict[str, LoadCase])
     combinations: Mapping[str, Combination] = field(default_factory=dict[str, Combination])
+    factors: Mapping[str, PartialFactorSet] = field(default_factory=dict[str, PartialFactorSet])
     analyses: Mapping[str, Analysis] = field(default_factory=dict[str, Analysis])
     description: str = ""
 

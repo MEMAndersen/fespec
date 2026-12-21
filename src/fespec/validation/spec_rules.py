@@ -79,6 +79,10 @@ def _references(spec: ModelSpec, out: Collector) -> None:
     loadings = {**spec.load_cases, **spec.combinations}
     for name, analysis in spec.analyses.items():
         _ref(out, ("analyses", name, "loading"), analysis.loading, loadings)
+        _ref(out, ("analyses", name, "factors"), analysis.factors, spec.factors)
+    for name, factor_set in spec.factors.items():
+        for material in factor_set.materials:
+            _ref(out, ("factors", name, "materials", material), material, spec.materials)
 
 
 def _need_frame(
@@ -127,11 +131,53 @@ def _registry(spec: ModelSpec, regs: Registries, out: Collector) -> None:
         _registered(out, ("sections", name), section.kind, regs.sections)
     for name, frame in spec.frames.items():
         _registered(out, ("frames", name), frame.kind, regs.frames)
+    _factors(spec, regs, out)
     used = _domains(spec, regs, out)
     _overlays(spec, regs, out)
     _couplings(spec, regs, used, out)
     _components(spec, used, out)
     _analyses(spec, regs, used, out)
+
+
+def _factors(spec: ModelSpec, regs: Registries, out: Collector) -> None:
+    for name, factor_set in spec.factors.items():
+        ref = ("factors", name)
+        for i, entry in enumerate(factor_set.kinds):
+            _registered(out, (*ref, "kinds", i), entry.kind, regs.partial_factors)
+        for material_name, entry in factor_set.materials.items():
+            entry_ref = (*ref, "materials", material_name)
+            _registered(out, entry_ref, entry.kind, regs.partial_factors)
+            material = spec.materials.get(material_name)
+            if material is not None and material.kind != entry.kind:
+                out.error(
+                    "factors.kind",
+                    entry_ref,
+                    f"factors for kind {entry.kind!r} given to material {material_name!r} "
+                    f"of kind {material.kind!r}",
+                )
+    _factors_cover(spec, out)
+
+
+def _factors_cover(spec: ModelSpec, out: Collector) -> None:
+    """Warn when an analysis's factor set leaves a used material unfactored."""
+    used = [d.material for d in spec.domains.values()]
+    for overlay in spec.overlays.values():
+        material: object = getattr(overlay, "material", None)
+        if isinstance(material, str):
+            used.append(material)
+    for name, analysis in spec.analyses.items():
+        factor_set = spec.factors.get(analysis.factors) if analysis.factors else None
+        if factor_set is None:
+            continue
+        for material_name in dict.fromkeys(used):
+            material = spec.materials.get(material_name)
+            if material is not None and factor_set.for_material(material_name, material) is None:
+                out.warning(
+                    "factors.not_covered",
+                    ("analyses", name, "factors"),
+                    f"set {analysis.factors!r} has no factors for material {material_name!r} "
+                    f"(kind {material.kind!r}); it is used with factor 1.0",
+                )
 
 
 def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulation]:

@@ -13,6 +13,12 @@ from dataclasses import dataclass, field
 from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Overlay, SmearedReinforcement
+from fespec.spec.factors import (
+    ConcretePartialFactors,
+    MohrCoulombPartialFactors,
+    PartialFactors,
+    SteelPartialFactors,
+)
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import Constant, Distribution, LinearAlongPath
 from fespec.spec.materials import (
@@ -35,6 +41,7 @@ __all__ = [
     "frames",
     "materials",
     "overlays",
+    "partial_factors",
     "sections",
 ]
 
@@ -43,7 +50,9 @@ def _name(item: Formulation | AnalysisKind) -> str:
     return item.name
 
 
-def _kind(cls: type[Material | Section | Overlay | Coupling | Frame | Distribution]) -> str:
+def _kind(
+    cls: type[Material | Section | Overlay | Coupling | Frame | Distribution | PartialFactors],
+) -> str:
     return cls.kind
 
 
@@ -79,6 +88,10 @@ def _distributions() -> Registry[type[Distribution]]:
     return Registry("distribution kind", _kind)
 
 
+def _partial_factors() -> Registry[type[PartialFactors]]:
+    return Registry("partial factors kind", _kind)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Registries:
     """One set of registries. `validate` and the JSON codec take one; default is `default`.
@@ -94,6 +107,7 @@ class Registries:
     couplings: Registry[type[Coupling]] = field(default_factory=_couplings)
     frames: Registry[type[Frame]] = field(default_factory=_frames)
     distributions: Registry[type[Distribution]] = field(default_factory=_distributions)
+    partial_factors: Registry[type[PartialFactors]] = field(default_factory=_partial_factors)
 
     @classmethod
     def with_builtins(cls) -> "Registries":
@@ -109,6 +123,8 @@ class Registries:
         regs.frames.register(Normal)
         for distribution in (Constant, LinearAlongPath):
             regs.distributions.register(distribution)
+        for factors in (ConcretePartialFactors, SteelPartialFactors, MohrCoulombPartialFactors):
+            regs.partial_factors.register(factors)
         return regs
 
 
@@ -123,3 +139,4 @@ overlays = default.overlays
 couplings = default.couplings
 frames = default.frames
 distributions = default.distributions
+partial_factors = default.partial_factors

@@ -7,6 +7,7 @@ Analysis(
     kind="fela.lower_bound",        # registered by consumer
     loading="LC1",                   # load case or combination name
     options={"solver": "clarabel"}, # validated against the kind's options type
+    factors="persistent",           # PartialFactorSet in spec.factors; None = no factors
 )
 ```
 
@@ -14,7 +15,9 @@ Analysis(
   supports and its options dataclass.
 - Suggested kinds: `fela.lower_bound`, `fela.upper_bound`, `fesa.linear`,
   `fesa.complementary_energy` (ReCoDeAn), `fesa.incremental` (steps of load factor).
-- Several analyses per spec. Resolve takes an optional analysis name to validate against it.
+- Several analyses per spec. `resolve(spec, mesh, analysis=name)` resolves for one: its
+  partial factor set turns the materials into design materials and its loading becomes the
+  default `model.loading()`. See [partial factors](13-materials.md#partial-factors).
 - Solver options are opaque to the core beyond the dataclass check. Solver backends stay in
   consumers.
 

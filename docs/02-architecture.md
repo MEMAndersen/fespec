@@ -24,6 +24,7 @@ ModelSpec
   supports:       dict[name, Support]
   load_cases:     dict[name, LoadCase]
   combinations:   dict[name, Combination]
+  factors:        dict[name, PartialFactorSet]   # partial factors on strengths, per analysis
   analyses:       dict[name, Analysis]
   description:    str
 ```

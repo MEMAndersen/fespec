@@ -26,15 +26,20 @@ class Analysis:
         kind: Registered analysis kind, e.g. ``"fela.lower_bound"``.
         loading: Name of a load case or combination.
         options: Checked against the kind's options dataclass.
+        factors: Name of a `PartialFactorSet` in ``ModelSpec.factors``; None means no partial
+            factors (1.0). ``resolve(spec, mesh, analysis=...)`` applies it.
     """
 
     kind: str
     loading: str
     options: Mapping[str, JsonValue] = field(default_factory=dict[str, JsonValue], hash=False)
+    factors: str | None = None
 
     def __post_init__(self) -> None:
         check_name(self.kind, what="Analysis.kind")
         check_name(self.loading, what="Analysis.loading")
+        if self.factors is not None:
+            check_name(self.factors, what="Analysis.factors")
         object.__setattr__(self, "options", freeze_map(self.options, what="Analysis.options"))
 
     def with_options(self, **changes: JsonValue) -> "Analysis":

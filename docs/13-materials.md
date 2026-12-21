@@ -43,3 +43,44 @@ Consumers add their own kinds. Core ships only what has a reference case.
 Reinforced concrete is **not** one material. It is a domain with a concrete material plus
 reinforcement layers (see [domains](15-domains.md)). This removes ReCoDeAn's need to merge
 shape-overlap combinations into one parameter object at runtime.
+
+## Partial factors
+
+Design strengths are characteristic strengths divided by a partial factor, `f_d = f_k / gamma`
+(EN 1990 "partial factor for a material property", gamma_M). The spec keeps characteristic
+values on the materials; factors live in named sets that analyses point to, so a ULS and an
+ALS analysis share one spec.
+
+```python
+ModelSpec(
+    factors={
+        "persistent": PartialFactorSet(
+            kinds=(ConcretePartialFactors.uniform(1.5), SteelPartialFactors.uniform(1.15)),
+        ),
+        "accidental": PartialFactorSet(
+            kinds=(ConcretePartialFactors.uniform(1.2), SteelPartialFactors.uniform(1.0)),
+        ),
+    },
+    analyses={
+        "uls": Analysis(kind="fela.lower_bound", loading="ULS", factors="persistent"),
+        "als": Analysis(kind="fela.lower_bound", loading="ALS", factors="accidental"),
+    },
+)
+model = fespec.resolve(spec, mesh, analysis="uls")   # domains carry design materials
+```
+
+- One `PartialFactors` class per material kind, registered under that kind in
+  `registries.partial_factors`. Fields are named after the material field they divide and
+  default to 1.0: `ConcretePartialFactors(fc, ft)`, `SteelPartialFactors(fy, fyc)`,
+  `MohrCoulombPartialFactors(c, tan_phi, ft)` (EN 1997 factors `tan(phi)`, not `phi`).
+- Every factor must be >= 1. Unknown fields are rejected when reading JSON.
+- A `PartialFactorSet` holds at most one entry per kind in `kinds`, plus overrides by
+  material name in `materials`. A material with no entry keeps factor 1.0; an analysis using
+  such a set gets the warning `factors.not_covered`.
+- Only strengths are factored. Stiffnesses and inputs such as `Concrete.nu_eff` and
+  `Concrete.k` pass through (`nu_eff` comes from the characteristic `fck`).
+- `Steel.fyc = None` means "same as `fy`"; with different `fy` and `fyc` factors the design
+  `fyc` becomes `fy / gamma_fyc`.
+- Without `analysis=`, or for an analysis without `factors`, `resolve` keeps the materials
+  as given.
+- Bond strength factors come with embedded bars (S9).

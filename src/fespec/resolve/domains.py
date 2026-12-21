@@ -146,15 +146,24 @@ def _tags(table_tags: IntArray, rows: IntArray) -> tuple[int, ...]:
 
 
 def resolve_domains(
-    spec: ModelSpec, index: MeshIndex, regs: Registries, out: Collector
+    spec: ModelSpec,
+    index: MeshIndex,
+    regs: Registries,
+    out: Collector,
+    *,
+    materials: Mapping[str, Material] | None = None,
 ) -> tuple[ResolvedDomain, ...]:
-    """Resolve every domain; check accepted types, planarity, overlaps and gaps."""
+    """Resolve every domain; check accepted types, planarity, overlaps and gaps.
+
+    ``materials`` replaces ``spec.materials`` by name, e.g. with design materials.
+    """
+    materials = spec.materials if materials is None else materials
     resolved: list[ResolvedDomain] = []
     owners: dict[ElementType, IntArray] = {}
     for d, (name, domain) in enumerate(spec.domains.items()):
         ref = ("domains", name)
         selector = domain_selector(domain, regs)
-        material = spec.materials.get(domain.material)
+        material = materials.get(domain.material)
         if selector is None or material is None:
             continue  # reported by spec rules
         formulation = regs.formulations.get(domain.formulation)
@@ -266,8 +275,14 @@ def resolve_overlays(
     domains: tuple[ResolvedDomain, ...],
     regs: Registries,
     out: Collector,
+    *,
+    materials: Mapping[str, Material] | None = None,
 ) -> tuple[ResolvedOverlay, ...]:
-    """Resolve overlays, in spec order, and split them by accepting host domain."""
+    """Resolve overlays, in spec order, and split them by accepting host domain.
+
+    ``materials`` replaces ``spec.materials`` by name, e.g. with design materials.
+    """
+    materials = spec.materials if materials is None else materials
     resolved: list[ResolvedOverlay] = []
     for name, overlay in spec.overlays.items():
         ref = ("overlays", name)
@@ -302,7 +317,7 @@ def resolve_overlays(
                     tags=_tags(index.tables[element_type].tags, rows[element_type][~hit]),
                 )
         material_name: object = getattr(overlay, "material", None)
-        material = spec.materials.get(material_name) if isinstance(material_name, str) else None
+        material = materials.get(material_name) if isinstance(material_name, str) else None
         resolved.append(
             ResolvedOverlay(
                 name=name,
