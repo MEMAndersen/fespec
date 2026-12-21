@@ -10,6 +10,7 @@ All notable changes to fespec are recorded here. The format follows
 
 - `MohrCoulomb` material (`c`, `phi` in radians, optional tension cut-off `ft`) for soil
   limit analysis; `phi = 0` gives Tresca. JSON format version 0.4.
+- `Concrete.k`, the friction parameter of the modified Coulomb criterion, default 4.0.
 
 ## [0.1.0] - 2026-12-18
 

@@ -26,7 +26,7 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
 | `mohr_coulomb` | `c, phi, ft?` | FELA soils (isostat); `phi` in radians, `phi = 0` is Tresca |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
-| `concrete` | `fc, ft=0, nu_eff?, Ec?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`) |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
 | `steel` | `fy, fyc?, Es?, eps_u?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed

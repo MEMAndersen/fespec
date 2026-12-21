@@ -45,6 +45,7 @@ ATOL = 1e-12
         (lambda: PlateYieldMoments(mpx=-1.0, mpxn=1.0, mpy=1.0, mpyn=1.0), "mpx"),
         (lambda: Concrete(fc=math.nan), "fc"),
         (lambda: Concrete(fc=30.0, nu_eff=0.0), "nu_eff"),
+        (lambda: Concrete(fc=30.0, k=0.0), r"Concrete\.k"),
         (lambda: Steel(fy=True), "fy"),
         (lambda: MohrCoulomb(c=-1.0, phi=0.5), r"MohrCoulomb\.c"),
         (lambda: MohrCoulomb(c=1.0, phi=math.pi / 2), "radians"),

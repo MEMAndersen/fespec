@@ -84,6 +84,8 @@ class Concrete(Material):
         ft: Tensile strength.
         nu_eff: Effectiveness factor on ``fc`` (FELA).
         Ec: Young's modulus (FESA).
+        k: Friction parameter of the modified Coulomb criterion
+            ``k * s1 - s3 <= nu_eff * fc`` (FELA), > 0.
     """
 
     kind: ClassVar[str] = "concrete"
@@ -91,9 +93,11 @@ class Concrete(Material):
     ft: float = 0.0
     nu_eff: float | None = None
     Ec: float | None = None
+    k: float = 4.0
 
     def __post_init__(self) -> None:
         check_positive(self.fc, what="Concrete.fc")
+        check_positive(self.k, what="Concrete.k")
         check_positive(self.ft, what="Concrete.ft", allow_zero=True)
         _optional_positive(self.nu_eff, what="Concrete.nu_eff")
         _optional_positive(self.Ec, what="Concrete.Ec")
