@@ -11,7 +11,7 @@ Consumers register at import time::
 from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
-from fespec.spec.couplings import Coupling, EmbeddedBar, KinematicCoupling
+from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.domains import Overlay, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
@@ -121,7 +121,7 @@ class Registries:
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.couplings.register(KinematicCoupling)
-        regs.couplings.register(EmbeddedBar)
+        regs.couplings.register(EmbeddedBars)
         regs.frames.register(Basis)
         regs.frames.register(Normal)
         for distribution in (Constant, LinearAlongPath):

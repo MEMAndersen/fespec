@@ -7,6 +7,7 @@ below is kept as reviewed. What changed when building it:
 
 - Bond is a material kind, `Bond(fb)`, not a registry of its own. It reuses names, JSON and
   partial factors. It is given per host: `hosts={"beam": "C30_bond"}`.
+- The coupling is `EmbeddedBars`, a group of bars with one polyline each in `lines`.
 - Bar ends are `start` and `end`, each `"free"` (default) or `"anchored"`; no anchorage registry.
 - Parts outside every host are always an error. The option to accept them waits for a case that
   needs it.

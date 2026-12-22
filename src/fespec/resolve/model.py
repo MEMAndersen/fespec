@@ -25,7 +25,7 @@ from fespec.resolve.domains import (
     resolve_domains,
     resolve_overlays,
 )
-from fespec.resolve.embedded import ResolvedEmbeddedBar
+from fespec.resolve.embedded import ResolvedEmbeddedBars
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
@@ -209,7 +209,7 @@ class ResolvedModel:
             for o in self.overlays
         )
         couplings = tuple(
-            c.with_materials(materials) if isinstance(c, ResolvedEmbeddedBar) else c
+            c.with_materials(materials) if isinstance(c, ResolvedEmbeddedBars) else c
             for c in self.couplings
         )
         return replace(
@@ -227,9 +227,9 @@ class ResolvedModel:
         return tuple(c for c in self.couplings if isinstance(c, ResolvedKinematicCoupling))
 
     @property
-    def embedded_bars(self) -> tuple[ResolvedEmbeddedBar, ...]:
-        """The embedded bars among ``couplings``, in spec order."""
-        return tuple(c for c in self.couplings if isinstance(c, ResolvedEmbeddedBar))
+    def embedded_bars(self) -> tuple[ResolvedEmbeddedBars, ...]:
+        """The groups of embedded bars among ``couplings``, in spec order."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedEmbeddedBars))
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""

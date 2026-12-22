@@ -189,7 +189,7 @@ class Steel(Material):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Bond(Material):
-    """Bond that a host, such as concrete, offers the bars embedded in it (`EmbeddedBar`).
+    """Bond that a host, such as concrete, offers the bars embedded in it (`EmbeddedBars`).
 
     The bond stress acts on the bar surface, so the bar force changes by at most
     ``fb * perimeter`` per unit length (`Bar.total_perimeter`).

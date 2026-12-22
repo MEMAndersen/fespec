@@ -19,7 +19,7 @@ ModelSpec
   sections:       dict[name, Section]
   domains:        dict[name, Domain]          # label -> formulation + material + section
   overlays:       dict[name, Overlay]          # additive data, e.g. smeared reinforcement
-  couplings:      dict[name, Coupling]    # kinematic, embedded_bar
+  couplings:      dict[name, Coupling]    # kinematic, embedded_bars
   frames:         dict[name, Frame]       # local bases for supports and loads
   supports:       dict[name, Support]
   load_cases:     dict[name, LoadCase]

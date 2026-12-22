@@ -7,7 +7,7 @@ from fespec.kinematics import CONJUGATE, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
-from fespec.spec.couplings import EmbeddedBar, KinematicCoupling
+from fespec.spec.couplings import EmbeddedBars, KinematicCoupling
 from fespec.spec.loads import Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
@@ -90,7 +90,7 @@ def _references(spec: ModelSpec, out: Collector) -> None:
 
 def _coupling_references(spec: ModelSpec, out: Collector) -> None:
     for name, coupling in spec.couplings.items():
-        if isinstance(coupling, EmbeddedBar):
+        if isinstance(coupling, EmbeddedBars):
             ref = ("couplings", name)
             for host, bond in coupling.hosts.items():
                 _ref(out, (*ref, "hosts"), host, spec.domains)
@@ -180,7 +180,7 @@ def _factors_cover(spec: ModelSpec, out: Collector) -> None:
         if isinstance(material, str):
             used.append(material)
     for coupling in spec.couplings.values():
-        if isinstance(coupling, EmbeddedBar):
+        if isinstance(coupling, EmbeddedBars):
             used += [m for m in (coupling.material, *coupling.hosts.values()) if m is not None]
     for name, analysis in spec.analyses.items():
         factor_set = spec.factors.get(analysis.factors) if analysis.factors else None
@@ -306,27 +306,33 @@ def _couplings(spec: ModelSpec, regs: Registries, used: list[Formulation], out: 
                         f"coupling components must be global; {comp!r} is not one of "
                         f"{sorted(known)}",
                     )
-        elif isinstance(coupling, EmbeddedBar):
-            _embedded_bar(coupling, spec, regs, ref, out)
+        elif isinstance(coupling, EmbeddedBars):
+            _embedded_bars(coupling, spec, regs, ref, out)
 
 
-def _embedded_bar(
-    bar: EmbeddedBar, spec: ModelSpec, regs: Registries, ref: tuple[str | int, ...], out: Collector
+def _embedded_bars(
+    group: EmbeddedBars,
+    spec: ModelSpec,
+    regs: Registries,
+    ref: tuple[str | int, ...],
+    out: Collector,
 ) -> None:
-    material = spec.materials.get(bar.material)
+    material = spec.materials.get(group.material)
     if isinstance(material, Bond):
-        out.error("material.kind", (*ref, "material"), "the bar needs its own material, got a bond")
-    section = spec.sections.get(bar.section)
+        out.error(
+            "material.kind", (*ref, "material"), "the bars need their own material, got a bond"
+        )
+    section = spec.sections.get(group.section)
     if section is not None and not isinstance(section, Bar):
         out.error("section.kind", (*ref, "section"), f"expected a bar, got {section.kind!r}")
-    limited = any(bond is not None for bond in bar.hosts.values())
+    limited = any(bond is not None for bond in group.hosts.values())
     if limited and isinstance(section, Bar) and section.total_perimeter is None:
         out.error(
             "section.perimeter",
             (*ref, "section"),
-            f"bar section {bar.section!r} needs a diameter or a perimeter for its bond strength",
+            f"bar section {group.section!r} needs a diameter or a perimeter for its bond strength",
         )
-    for host, bond_name in bar.hosts.items():
+    for host, bond_name in group.hosts.items():
         bond = spec.materials.get(bond_name) if bond_name is not None else None
         if bond is not None and not isinstance(bond, Bond):
             out.error(
@@ -342,7 +348,7 @@ def _embedded_bar(
             out.error(
                 "coupling.host_dim",
                 (*ref, "hosts"),
-                f"a bar can be embedded in domains of dim 2 or 3; {host!r} has dim {dim}",
+                f"bars can be embedded in domains of dim 2 or 3; {host!r} has dim {dim}",
             )
 
 

@@ -27,7 +27,7 @@ from fespec import (
     Concrete,
     ConcretePartialFactors,
     Domain,
-    EmbeddedBar,
+    EmbeddedBars,
     KinematicCoupling,
     Label,
     LinearAlongPath,
@@ -147,8 +147,8 @@ def golden_spec() -> ModelSpec:
                 point=Label("ref", 0),
                 components=("ux", "uy", "rz"),
             ),
-            "tie": EmbeddedBar(
-                points=((0.0, 50.0), (900.0, 50.0), (950.0, 100.0)),
+            "tie": EmbeddedBars(
+                lines=[((0.0, 50.0), (900.0, 50.0), (950.0, 100.0)), ((0.0, 90.0), (900.0, 90.0))],
                 hosts={"beam": "C30_bond", "slab": None},
                 material="B500",
                 section="bar",
@@ -242,7 +242,7 @@ def test_golden_spec_covers_everything():
     required: set[type] = {
         ModelSpec,
         Domain,
-        EmbeddedBar,
+        EmbeddedBars,
         KinematicCoupling,
         Support,
         Load,

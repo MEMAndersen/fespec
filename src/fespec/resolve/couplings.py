@@ -6,10 +6,10 @@ from typing import override
 
 from fespec._repr import compact_repr
 from fespec.resolve.domains import MAX_TAGS, ResolvedDomain
-from fespec.resolve.embedded import ResolvedEmbeddedBar, resolve_embedded_bar
+from fespec.resolve.embedded import ResolvedEmbeddedBars, resolve_embedded_bars
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, frozen
 from fespec.resolve.selection import select_rows
-from fespec.spec.couplings import Coupling, EmbeddedBar, KinematicCoupling
+from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
 from fespec.targets import point_selector
@@ -49,7 +49,7 @@ class ResolvedKinematicCoupling:
         return compact_repr(self)
 
 
-type ResolvedCoupling = ResolvedKinematicCoupling | ResolvedEmbeddedBar
+type ResolvedCoupling = ResolvedKinematicCoupling | ResolvedEmbeddedBars
 
 
 def resolve_couplings(
@@ -72,12 +72,12 @@ def resolve_couplings(
             item = _kinematic(name, coupling, index, out, ref)
             if item is not None:
                 resolved.append(item)
-        elif isinstance(coupling, EmbeddedBar):
-            bar = resolve_embedded_bar(
+        elif isinstance(coupling, EmbeddedBars):
+            group = resolve_embedded_bars(
                 name, coupling, spec, index, out, domains=domains, materials=materials
             )
-            if bar is not None:
-                resolved.append(bar)
+            if group is not None:
+                resolved.append(group)
         else:
             _unresolved(coupling, out, ref)
     return tuple(resolved)

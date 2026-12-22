@@ -19,12 +19,12 @@ from fespec import (
     ConcretePartialFactors,
     Dof,
     Domain,
-    EmbeddedBar,
+    EmbeddedBars,
     Formulation,
     ModelSpec,
     PartialFactorSet,
     Registries,
-    ResolvedEmbeddedBar,
+    ResolvedEmbeddedBars,
     Slots,
     SpecError,
     Steel,
@@ -56,23 +56,23 @@ TRUSS = Formulation(
 )
 
 
-def _bar(*points: tuple[float, ...], hosts: tuple[str, ...] = ("beam",)) -> EmbeddedBar:
+def _bar(*points: tuple[float, ...], hosts: tuple[str, ...] = ("beam",)) -> EmbeddedBars:
     bonds = dict.fromkeys(hosts, "C30_bond")
-    return EmbeddedBar(points=points, hosts=bonds, material="B500", section="2d20")
+    return EmbeddedBars(lines=[points], hosts=bonds, material="B500", section="2d20")
 
 
-def _with_bar(bar: EmbeddedBar) -> ModelSpec:
+def _with_bar(bar: EmbeddedBars) -> ModelSpec:
     return r4_spec().with_(couplings={"tie": bar})
 
 
-def _halves(bar: EmbeddedBar) -> ModelSpec:
+def _halves(bar: EmbeddedBars) -> ModelSpec:
     beam = Domain(target="left_half", formulation=DISC.name, material="C30", section="t200")
     return _with_bar(bar).with_(
         domains={"left": beam, "right": replace(beam, target="right_half")}, overlays={}
     )
 
 
-def _resolved(spec: ModelSpec, mesh: Mesh, regs: Registries) -> ResolvedEmbeddedBar:
+def _resolved(spec: ModelSpec, mesh: Mesh, regs: Registries) -> ResolvedEmbeddedBars:
     (bar,) = resolve(spec, mesh, registries=regs).embedded_bars
     return bar
 
@@ -81,12 +81,20 @@ def _codes(spec: ModelSpec, mesh: Mesh | None, regs: Registries) -> set[str]:
     return {issue.code for issue in validate(spec, mesh, registries=regs).errors}
 
 
-def _check_segments(bar: ResolvedEmbeddedBar) -> None:
+def _check_segments(bar: ResolvedEmbeddedBars) -> None:
     """Segments join up, and every host maps its parametric ends back to the segment ends."""
-    assert_allclose(bar.points[1:, 0], bar.points[:-1, 1], atol=ATOL)
     assert_allclose(bar.lengths, np.linalg.norm(np.diff(bar.points, axis=1)[:, 0], axis=1))
-    assert_allclose(np.diff(bar.stations), bar.lengths, atol=ATOL)
-    primary = np.zeros(bar.count, dtype=int)
+    assert_allclose(np.diff(bar.stations, axis=1)[:, 0], bar.lengths, atol=ATOL)
+    assert (bar.offsets[0], bar.offsets[-1]) == (0, bar.n_segments)
+    for b, line in enumerate(bar.coupling.lines):
+        own = slice(bar.offsets[b], bar.offsets[b + 1])
+        assert_array_equal(bar.bars[own], b)
+        points, stations = bar.points[own], bar.stations[own]
+        assert_allclose((points[0, 0], points[-1, 1]), (line[0], line[-1]), atol=ATOL)
+        assert_allclose(points[1:, 0], points[:-1, 1], atol=ATOL)
+        assert_allclose(stations[0, 0], 0.0, atol=ATOL)
+        assert_allclose(stations[1:, 0], stations[:-1, 1], atol=ATOL)
+    primary = np.zeros(bar.n_segments, dtype=int)
     for tables in bar.blocks.values():
         for hosts in tables.values():
             np.add.at(primary, hosts.segments[hosts.primary], 1)
@@ -105,15 +113,17 @@ def _check_segments(bar: ResolvedEmbeddedBar) -> None:
 def test_bar_ends_are_free_by_default():
     bar = _bar((0, 0), (1, 0))
     assert (bar.start, bar.end) == (BarEnd.FREE, BarEnd.FREE)
-    assert bar.points == ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    assert bar.lines == (((0.0, 0.0, 0.0), (1.0, 0.0, 0.0)),)
 
 
 def test_embedded_bar_checks_its_fields():
     good = _bar((0, 0), (1, 0))
     with pytest.raises(SpecError, match="two or more"):
-        replace(good, points=((0.0, 0.0),))
+        replace(good, lines=[((0.0, 0.0),)])
     with pytest.raises(SpecError, match="same point"):
-        replace(good, points=((0.0, 0.0), (0.0, 0.0), (1.0, 0.0)))
+        replace(good, lines=[((0.0, 0.0), (0.0, 0.0), (1.0, 0.0))])
+    with pytest.raises(SpecError, match="one or more polylines"):
+        replace(good, lines=[])
     with pytest.raises(SpecError, match="hosts must not be empty"):
         replace(good, hosts={})
     with pytest.raises(SpecError, match="must be a mapping"):
@@ -220,11 +230,9 @@ def test_r4_bar_segments(r3m: Mesh, regs: Registries):
     model = resolve(r4_spec(), r3m, registries=regs)
     (bar,) = model.embedded_bars
     assert model.couplings == (bar,)
-    assert bar.count > 4
+    assert bar.n_segments > 4
     _check_segments(bar)
-    assert_allclose(bar.stations[-1], 3.95, rtol=RTOL)
-    assert_allclose(bar.points[0, 0], (0.05, 0.13, 0.0), atol=ATOL)
-    assert_allclose(bar.points[-1, 1], (4.0, 0.13, 0.0), atol=ATOL)
+    assert_allclose(bar.stations[-1, 1], 3.95, rtol=RTOL)
     assert isinstance(bar.material, Steel)
     assert bar.bonds == {"beam": Bond(fb=3.0)}
     assert_array_equal(bar.bond_strengths, 3.0)
@@ -235,6 +243,20 @@ def test_r4_bar_segments(r3m: Mesh, regs: Registries):
     # Bars add no components to the DOF layout.
     plain = resolve(r4_spec().with_(couplings={}), r3m, registries=regs)
     assert model.dof_layout.size == plain.dof_layout.size
+
+
+def test_group_of_bars(r3m: Mesh, regs: Registries):
+    bent = ((0.3, 0.2), (3.0, 0.2), (3.7, 1.8))
+    lines = [*(((x, 0.1), (x, 1.9)) for x in np.arange(0.2, 3.9, 0.15)), bent]
+    group = _resolved(_with_bar(replace(_bar((0, 0), (1, 0)), lines=lines)), r3m, regs)
+    assert group.n_bars == len(lines) == 26
+    _check_segments(group)
+    total = np.bincount(group.bars, weights=group.lengths)
+    assert_allclose(total, [1.8] * 25 + [2.7 + math.hypot(0.7, 1.6)], rtol=RTOL)
+    # Each bar gets the segments it would get on its own.
+    alone = _resolved(_with_bar(_bar(*lines[7])), r3m, regs)
+    assert_allclose(group.points[group.bars == 7], alone.points, atol=ATOL)
+    assert len(repr(group)) < 1000
 
 
 def test_bent_bar_keeps_its_pieces(r3m: Mesh, regs: Registries):
@@ -264,8 +286,8 @@ def test_bar_on_element_edges_keeps_both_hosts(r3m_halves: Mesh, regs: Registrie
     _check_segments(bar)
     left = bar.blocks["left"][ElementType.TRI6]
     right = bar.blocks["right"][ElementType.TRI6]
-    assert_array_equal(left.segments, np.arange(bar.count))
-    assert_array_equal(right.segments, np.arange(bar.count))
+    assert_array_equal(left.segments, np.arange(bar.n_segments))
+    assert_array_equal(right.segments, np.arange(bar.n_segments))
     assert_array_equal(left.primary, ~right.primary)
     one = left.subset(left.primary)
     assert_array_equal(one.segments, left.segments[left.primary])
@@ -283,9 +305,9 @@ def test_bar_outside_its_hosts(r3m: Mesh, r3m_halves: Mesh, regs: Registries):
     with pytest.raises(ValidationError) as err:
         resolve(spec, r3m, registries=regs)
     (issue,) = err.value.report.errors
-    assert (issue.code, issue.ref) == ("coupling.outside", ("couplings", "tie", "points"))
-    assert "0.5 of the bar" in issue.message
-    assert "(4.0, 1.0, 0.0) to (4.5, 1.0, 0.0)" in issue.message
+    assert (issue.code, issue.ref) == ("coupling.outside", ("couplings", "tie", "lines"))
+    assert "a length of 0.5 lies outside" in issue.message
+    assert "line 0 from (4.0, 1.0, 0.0) to (4.5, 1.0, 0.0)" in issue.message
     # In the mesh, but not in the listed host.
     spec = _halves(_bar((1.0, 1.0), (3.0, 1.0), hosts=("left",)))
     assert _codes(spec, r3m_halves, regs) == {"coupling.outside"}

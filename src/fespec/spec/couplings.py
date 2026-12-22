@@ -1,7 +1,7 @@
 """Couplings: links between model parts beyond shared-node continuity (docs/18-couplings.md)."""
 
 from abc import ABC
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from itertools import pairwise
@@ -12,7 +12,7 @@ from fespec.spec._checks import check_names, check_vector, freeze_map, is_a
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector, Target, check_target
 
-__all__ = ["BarEnd", "Coupling", "EmbeddedBar", "KinematicCoupling"]
+__all__ = ["BarEnd", "Coupling", "EmbeddedBars", "KinematicCoupling"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -73,25 +73,35 @@ class BarEnd(StrEnum):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class EmbeddedBar(Coupling):
-    """A reinforcement bar that crosses its host elements freely.
+class EmbeddedBars(Coupling):
+    """A group of equal reinforcement bars that cross their host elements freely.
 
-    The bar is not part of the mesh. ``resolve`` splits it into segments that each lie in one
-    host element (`ResolvedEmbeddedBar`). Give a curved bar as a polyline that is fine enough.
+    The bars differ only in position, e.g. all stirrups of a beam. They are not part of the mesh:
+    ``resolve`` splits them into segments that each lie in one host element
+    (`ResolvedEmbeddedBars`). Give a curved bar as a polyline that is fine enough.
+
+    Example::
+
+        EmbeddedBars(
+            lines=[((x, 0.05), (x, 0.95)) for x in (0.2, 0.4, 0.6)],
+            hosts={"beam": "C30_bond"},
+            material="B500",
+            section="2d10",
+        )
 
     Attributes:
-        points: Two or more points along the bar (2D input gets z = 0).
-        hosts: Name of each domain the bar lies in, to the name of the `Bond` material it
-            offers the bar, or None for a bond without limit. The bar may cross from one host
-            to another.
-        material: Name of the bar's material in the spec, e.g. a `Steel`.
-        section: Name of a `Bar` section in the spec.
-        start: What holds the bar at the first point.
-        end: What holds the bar at the last point.
+        lines: One polyline per bar, each of two or more points (2D input gets z = 0). Stored as
+            tuples.
+        hosts: Name of each domain the bars lie in, to the name of the `Bond` material it offers
+            them, or None for a bond without limit. A bar may cross from one host to another.
+        material: Name of the material of the bars in the spec, e.g. a `Steel`.
+        section: Name of a `Bar` section in the spec, for each line.
+        start: What holds each bar at its first point.
+        end: What holds each bar at its last point.
     """
 
-    kind: ClassVar[str] = "embedded_bar"
-    points: tuple[tuple[float, ...], ...]
+    kind: ClassVar[str] = "embedded_bars"
+    lines: Sequence[Sequence[Sequence[float]]]
     hosts: Mapping[str, str | None] = field(hash=False)
     material: str
     section: str
@@ -99,30 +109,38 @@ class EmbeddedBar(Coupling):
     end: BarEnd = BarEnd.FREE
 
     def __post_init__(self) -> None:
-        if not is_a(self.points, (tuple, list)) or len(self.points) < 2:
-            msg = f"EmbeddedBar.points must be two or more points, got {self.points!r}"
+        if not is_a(self.lines, (tuple, list)) or not self.lines:
+            msg = f"EmbeddedBars.lines must be one or more polylines, got {self.lines!r}"
             raise SpecError(msg)
-        points = tuple(
-            check_vector(p, what=f"EmbeddedBar.points[{i}]") for i, p in enumerate(self.points)
+        lines = tuple(
+            _polyline(line, what=f"EmbeddedBars.lines[{i}]") for i, line in enumerate(self.lines)
         )
-        for i, (a, b) in enumerate(pairwise(points)):
-            if a == b:
-                msg = f"EmbeddedBar.points[{i}] and [{i + 1}] are the same point {a}"
-                raise SpecError(msg)
-        object.__setattr__(self, "points", points)
-        hosts = freeze_map(self.hosts, what="EmbeddedBar.hosts (domain name to bond name)")
+        object.__setattr__(self, "lines", lines)
+        hosts = freeze_map(self.hosts, what="EmbeddedBars.hosts (domain name to bond name)")
         if not hosts:
-            msg = "EmbeddedBar.hosts must not be empty"
+            msg = "EmbeddedBars.hosts must not be empty"
             raise SpecError(msg)
         for host, bond in hosts.items():
-            check_name(host, what="EmbeddedBar.hosts")
+            check_name(host, what="EmbeddedBars.hosts")
             if bond is not None:
-                check_name(bond, what=f"EmbeddedBar.hosts[{host!r}]")
+                check_name(bond, what=f"EmbeddedBars.hosts[{host!r}]")
         object.__setattr__(self, "hosts", hosts)
-        check_name(self.material, what="EmbeddedBar.material")
-        check_name(self.section, what="EmbeddedBar.section")
-        object.__setattr__(self, "start", _bar_end(self.start, what="EmbeddedBar.start"))
-        object.__setattr__(self, "end", _bar_end(self.end, what="EmbeddedBar.end"))
+        check_name(self.material, what="EmbeddedBars.material")
+        check_name(self.section, what="EmbeddedBars.section")
+        object.__setattr__(self, "start", _bar_end(self.start, what="EmbeddedBars.start"))
+        object.__setattr__(self, "end", _bar_end(self.end, what="EmbeddedBars.end"))
+
+
+def _polyline(points: Sequence[Sequence[float]], *, what: str) -> tuple[tuple[float, ...], ...]:
+    if not is_a(points, (tuple, list)) or len(points) < 2:
+        msg = f"{what} must be two or more points, got {points!r}"
+        raise SpecError(msg)
+    checked = tuple(check_vector(p, what=f"{what}[{i}]") for i, p in enumerate(points))
+    for i, (a, b) in enumerate(pairwise(checked)):
+        if a == b:
+            msg = f"{what}: points {i} and {i + 1} are the same point {a}"
+            raise SpecError(msg)
+    return checked
 
 
 def _bar_end(value: str, *, what: str) -> BarEnd:

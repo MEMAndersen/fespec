@@ -8,7 +8,7 @@ share mesh nodes are already connected and need no coupling.
 | kind | Data | Example |
 |---|---|---|
 | `kinematic` | `target` selector (curve or surface), `point` label, `components` | ReCoDeAn curve-to-point connection, column head, load introduction |
-| `embedded_bar` | bar `points`, `hosts` with their bond, `material`, `section`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
+| `embedded_bars` | `lines` (one per bar), `hosts` with their bond, `material`, `section`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
 | `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |
@@ -40,27 +40,37 @@ so `(ux, uy, rz)` gives two rows per node with the lever arm in the `ux`/`uy` ro
 
 ## Embedded bars
 
-`EmbeddedBar(points, hosts, material, section, start="free", end="free")` is a reinforcement bar
-that is not part of the mesh and crosses its host elements freely.
+`EmbeddedBars(lines, hosts, material, section, start="free", end="free")` is a group of equal
+reinforcement bars that are not part of the mesh and cross their host elements freely.
 
 ```python
 materials={"C30": Concrete(...), "B500": Steel(fy=500.0), "C30_bond": Bond(fb=3.0)},
-sections={"t200": Thickness(t=0.2), "3d20": Bar(diameter=0.020, count=3)},
+sections={"t200": Thickness(t=0.2), "3d20": Bar(diameter=0.020, count=3),
+          "2d10": Bar(diameter=0.010, count=2)},
 couplings={
-    "tie": EmbeddedBar(
-        points=((0.05, 0.05), (4.0, 0.05)),
+    "tie": EmbeddedBars(
+        lines=[((0.05, 0.05), (4.0, 0.05))],
         hosts={"beam": "C30_bond"},
         material="B500",
         section="3d20",
         end=BarEnd.ANCHORED,
-    )
+    ),
+    "stirrups": EmbeddedBars(
+        lines=[((x, 0.05), (x, 0.95)) for x in np.arange(0.1, 4.0, 0.15)],
+        hosts={"beam": "C30_bond"},
+        material="B500",
+        section="2d10",
+        start=BarEnd.ANCHORED,
+        end=BarEnd.ANCHORED,
+    ),
 },
 ```
 
-- `points` is a polyline. Give a curved bar as enough short pieces.
-- `hosts` maps each domain the bar lies in (dim 2 or 3) to the bond it offers the bar: the name
-  of a [`Bond`](13-materials.md#bond) material, or None for a bond without limit. A part of the
-  bar outside all of them is an error (`coupling.outside`).
+- `lines` holds one polyline per bar; everything else is shared by the group. A model with
+  hundreds of bars then has one entry per kind of bar. Give a curved bar as enough short pieces.
+- `hosts` maps each domain the bars lie in (dim 2 or 3) to the bond it offers them: the name of a
+  [`Bond`](13-materials.md#bond) material, or None for a bond without limit. A part of a bar
+  outside all of them is an error (`coupling.outside`).
 - The bond stress acts on the bar surface, so along a segment of length `L` with a linear stress
 
   ```
@@ -69,18 +79,22 @@ couplings={
 
   with the area and perimeter of the [section](14-sections.md). A section without a perimeter
   cannot have a bond strength (`section.perimeter`).
-- `start` and `end` say what holds the bar at its first and last point. A `free` end has zero
+- `start` and `end` say what holds each bar at its first and last point. A `free` end has zero
   stress and builds it up through bond; an `anchored` end (hook, plate, or a lap outside the
   model) can carry stress at the end itself.
 
 fespec stores and validates these and finds the segments. The solver writes the constraints and
 owns any bar unknowns.
 
-Resolved: `ResolvedEmbeddedBar` (`model.embedded_bars`) with the bar split into segments that
-each lie in one host element, in order along the bar and without gaps:
+Resolved: `ResolvedEmbeddedBars` (`model.embedded_bars`) has one item per group, with
+its bars split into segments that each lie in one host element. The segments of a bar follow each
+other, in order along it and without gaps:
 
 ```
-points (s, 2, 3), lengths (s,), stations (s + 1,), pieces (s,)
+offsets (n_bars + 1,)    # bar b has the segments offsets[b]:offsets[b + 1]
+bars (s,)                # bar of each segment, a position in lines
+points (s, 2, 3), lengths (s,), pieces (s,)
+stations (s, 2)          # distance along the bar at the segment start and end
 bonds[host domain]: Bond or None
 bond_strengths (s,)      # fb of the host per segment, infinite without a limit
 blocks[host domain][element type]: BarHosts

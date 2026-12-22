@@ -17,7 +17,7 @@ from fespec import (
     Concrete,
     Dof,
     Domain,
-    EmbeddedBar,
+    EmbeddedBars,
     Formulation,
     KinematicCoupling,
     Label,
@@ -132,8 +132,8 @@ def r4_spec() -> ModelSpec:
         materials={**r3.materials, "C30_bond": Bond(fb=3.0)},
         sections={**r3.sections, "2d20": Bar(diameter=0.02, count=2)},
         couplings={
-            "tie": EmbeddedBar(
-                points=((0.05, 0.13), (4.0, 0.13)),
+            "tie": EmbeddedBars(
+                lines=[((0.05, 0.13), (4.0, 0.13))],
                 hosts={"beam": "C30_bond"},
                 material="B500",
                 section="2d20",
