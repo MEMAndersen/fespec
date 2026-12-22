@@ -4,7 +4,9 @@ All notable changes to fespec are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
+
+The JSON format moves from 0.3 to 0.5; documents written by 0.1.0 still read.
 
 ### Added
 
@@ -22,6 +24,11 @@ All notable changes to fespec are recorded here. The format follows
   `fespec.design_materials(spec, name)` gives them without a resolved model. Consumers
   register factors for their own material kinds in `registries.partial_factors`.
 - `ResolvedDomain.material_name` and `ResolvedOverlay.material_name`.
+
+### Changed
+
+- Short reprs for `ResolvedModel` and the classes that hold arrays: counts and names instead
+  of whole arrays.
 
 ## [0.1.0] - 2026-12-18
 
@@ -45,4 +52,5 @@ _First release._
 - Kinematic couplings with constraint rows.
 - `ResolvedModel.select` and `integrate.load_vector` for a subset of loads.
 
+[0.2.0]: https://github.com/MEMAndersen/fespec/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MEMAndersen/fespec/releases/tag/v0.1.0
