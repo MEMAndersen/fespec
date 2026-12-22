@@ -2,7 +2,7 @@
 
 The document is plain JSON::
 
-    {"format": "fespec", "format_version": "0.5", "materials": {...}, ...}
+    {"format": "fespec", "format_version": "0.6", "materials": {...}, ...}
 
 Kinded items (materials, sections, overlays, couplings, frames, distributions, partial factors)
 carry ``"kind"`` and are looked up in the registries. Fields equal to their default are left
@@ -39,7 +39,7 @@ from fespec.validation.issues import Ref
 __all__ = ["FORMAT_VERSION", "load_spec", "save_spec", "spec_from_dict", "spec_to_dict"]
 
 FORMAT = "fespec"
-FORMAT_VERSION = "0.5"
+FORMAT_VERSION = "0.6"
 """Current document version, ``MAJOR.MINOR``. See docs/format-history.md."""
 
 type Json = dict[str, Any]

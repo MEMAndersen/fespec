@@ -4,6 +4,13 @@ All notable changes to fespec are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
 
+## [Unreleased]
+
+### Added
+
+- `Concrete.Hct`, an optional hardening modulus of concrete in tension (FESA). JSON format
+  version 0.6.
+
 ## [0.2.0] - 2026-12-22
 
 The JSON format moves from 0.3 to 0.5; documents written by 0.1.0 still read.

@@ -35,6 +35,11 @@ def test_concrete_defaults_follow_recodean():
     assert plain.with_defaults() is plain
 
 
+def test_tension_hardening_is_off_unless_given():
+    assert Concrete(fc=30.0, Ec=30e3, Hc=3e3).with_defaults().Hct is None
+    assert Concrete(fc=30.0, Ec=30e3, Hct=3.0).with_defaults().Hct == 3.0
+
+
 def test_steel_hardening():
     steel = Steel(fy=500.0, Es=200e3, Hs=2e3)
     assert steel.Hs == 2e3
@@ -52,6 +57,10 @@ def test_steel_hardening():
         (lambda: Concrete(fc=30.0, Ec=30e3, Hgc=15e3), r"Concrete\.Hgc must be < Gc"),
         (lambda: Concrete(fc=30.0, Ec=30e3, Hc=3e3, Gc=1e3), r"Concrete\.Hgc must be < Gc"),
         (lambda: Concrete(fc=30.0, Ec=30e3, Hgc=-1.0), r"Concrete\.Hgc must be > 0"),
+        (lambda: Concrete(fc=30.0, Hct=1.0), r"Concrete\.Hct needs Ec"),
+        (lambda: Concrete(fc=30.0, Ec=30e3, Hct=30e3), r"Concrete\.Hct must be < Ec"),
+        (lambda: Concrete(fc=30.0, Ec=30e3, Hct=0.0), r"Concrete\.Hct must be > 0"),
+        (lambda: Concrete(fc=30.0, Ec=30e3, Gc=1e3, Hct=2e3), r"Hct / 2 must be < Gc"),
         (lambda: Steel(fy=500.0, Hs=1e3), r"Steel\.Hs needs Es"),
         (lambda: Steel(fy=500.0, Es=200e3, Hs=250e3), r"Steel\.Hs must be < Es"),
     ],

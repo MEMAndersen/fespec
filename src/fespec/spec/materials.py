@@ -109,6 +109,9 @@ class Concrete(Material):
         Gc: Shear elastic modulus (FESA), > 0; ``None`` means ``0.5 * Ec``.
         Hgc: Shear hardening modulus (FESA); ``None`` means ``0.5 * Hc``. The effective
             value must satisfy ``0 < Hgc < Gc`` (effective ``Gc``).
+        Hct: Hardening modulus in tension (FESA); ``None`` means the concrete does not harden
+            in tension. Needs ``Ec`` and ``0 < Hct < Ec``; the shear follows as ``Hct / 2``,
+            which must be below the effective ``Gc``.
 
     ``with_defaults()`` returns the copy with ``Gc`` and ``Hgc`` filled in where they can be
     derived; ``resolve`` uses it.
@@ -123,6 +126,7 @@ class Concrete(Material):
     Hc: float | None = None
     Gc: float | None = None
     Hgc: float | None = None
+    Hct: float | None = None
 
     def __post_init__(self) -> None:
         check_positive(self.fc, what="Concrete.fc")
@@ -139,6 +143,10 @@ class Concrete(Material):
                 msg = "Concrete.Hgc needs Gc or Ec to compare against"
                 raise SpecError(msg)
             _hardening(filled.Hgc, filled.Gc, what="Concrete.Hgc", elastic="Gc")
+        if self.Hct is not None:
+            _hardening(self.Hct, self.Ec, what="Concrete.Hct", elastic="Ec")
+            if filled.Gc is not None:
+                _hardening(0.5 * self.Hct, filled.Gc, what="Concrete.Hct / 2", elastic="Gc")
 
     @override
     def with_defaults(self) -> Self:

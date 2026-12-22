@@ -26,7 +26,7 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
 | `mohr_coulomb` | `c, phi, ft?` | FELA soils (isostat); `phi` in radians, `phi = 0` is Tresca |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
-| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?, Hct?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
 | `steel` | `fy, fyc?, Es?, eps_u?, Hs?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
@@ -49,6 +49,7 @@ elastic ones (format 0.5):
 | `Concrete.Hc` | hardening modulus | needs `Ec`, `0 < Hc < Ec` | none |
 | `Concrete.Gc` | shear elastic modulus | `0 < Gc` | `0.5 * Ec` |
 | `Concrete.Hgc` | shear hardening modulus | `0 < Hgc < Gc` (effective `Gc`) | `0.5 * Hc` |
+| `Concrete.Hct` | hardening modulus in tension (format 0.6) | needs `Ec`, `0 < Hct < Ec`, `Hct / 2 < Gc` | none: no tensile hardening |
 | `Steel.Hs` | hardening modulus | needs `Es`, `0 < Hs < Es` | none |
 
 - The spec stores fields as written: an omitted `Gc` stays `None`, also in JSON.
@@ -56,6 +57,9 @@ elastic ones (format 0.5):
   `resolve` hands these out on `ResolvedDomain.material`, `ResolvedOverlay.material` and
   `ResolvedModel.materials`. The checks run on the effective values.
 - A broken rule is a `SpecError` from the constructor (`doc.value` when reading JSON).
+- `Hct` is optional and mainly numerical. Where concrete has no smeared reinforcement, a small
+  `Hct` lets it strain in tension, so that discrete bars take most of the force. ReCoDeAn has
+  no such term. The shear hardens with `Hct / 2`, so the law does not depend on the axes.
 - Moduli are stiffnesses, so partial factors leave them alone.
 
 ## Composite / reinforced materials
