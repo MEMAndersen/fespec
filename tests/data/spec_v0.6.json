@@ -35,7 +35,7 @@
       "eps_u": 0.05,
       "Hs": 2000.0
     },
-    "ribbed": {
+    "C30_bond": {
       "kind": "bond",
       "fb": 3.0
     },
@@ -60,6 +60,11 @@
       "kind": "bar",
       "area": 314.0,
       "perimeter": 63.0
+    },
+    "3d20": {
+      "kind": "bar",
+      "diameter": 20.0,
+      "count": 3
     }
   },
   "domains": {
@@ -156,13 +161,12 @@
           0.0
         ]
       ],
-      "hosts": [
-        "beam",
-        "slab"
-      ],
+      "hosts": {
+        "beam": "C30_bond",
+        "slab": null
+      },
       "material": "B500",
       "section": "bar",
-      "bond": "ribbed",
       "start": "anchored",
       "end": "anchored"
     }

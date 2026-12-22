@@ -10,13 +10,12 @@ member. Solids need none.
 | `thickness` | `t` | discs |
 | `plate` | `t`, optional `offset` | plates (often with yield moments material, `t` optional) |
 | `shell` | `t`, `offset`, optional `layers` | shells |
-| `bar` | `area`, optional `perimeter` | trusses, embedded bars |
+| `bar` | `diameter`, or `area` and optional `perimeter`; `count=1` | trusses, embedded bars |
 | `beam` | `area, Iy, Iz, J, orientation` | beams (later) |
 
-- `Bar.perimeter` is the surface that bond acts on, per unit length. When omitted, the section
-  counts as one round bar (`2 sqrt(pi area)`), which is on the safe side for several bars.
-  `Bar.round(diameter, count)` gives the area and perimeter of `count` round bars, e.g. the bars
-  side by side through the thickness of a disc.
+- `Bar(diameter=0.020, count=3)` is three round bars, e.g. side by side through the thickness of
+  a disc. Another shape gives `area` and `perimeter` per bar instead of `diameter`. `total_area`
+  and `total_perimeter` are for all bars. The perimeter is only needed for bond.
 - Registered types with `kind` discriminator, like materials.
 - `orientation` (local axis reference vector) lives on the section or domain, never on the
   mesh.

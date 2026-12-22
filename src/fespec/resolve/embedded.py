@@ -66,7 +66,7 @@ class ResolvedEmbeddedBar:
     """A bar split into straight segments that each lie in one host element.
 
     Segments run from the first point of the bar to the last without gaps: segment ``i`` ends
-    where ``i + 1`` starts. ``material`` and ``bond`` hold design values in a view from
+    where ``i + 1`` starts. ``material`` and ``bonds`` hold design values in a view from
     `ResolvedModel.for_analysis`.
 
     Attributes:
@@ -74,7 +74,7 @@ class ResolvedEmbeddedBar:
         coupling: The spec item, with ``start`` and ``end``.
         material: The bar material.
         section: The bar section.
-        bond: The bond, or None for a bond without limit.
+        bonds: Host domain name to its bond, or None for a bond without limit.
         points: ``(s, 2, 3)`` start and end of each segment.
         lengths: ``(s,)`` segment lengths.
         stations: ``(s + 1,)`` distance along the bar at the segment ends, from zero.
@@ -86,7 +86,7 @@ class ResolvedEmbeddedBar:
     coupling: EmbeddedBar
     material: Material
     section: Bar
-    bond: Bond | None
+    bonds: Mapping[str, Bond | None]
     points: FloatArray
     lengths: FloatArray
     stations: FloatArray
@@ -102,12 +102,26 @@ class ResolvedEmbeddedBar:
         """Number of segments."""
         return len(self.lengths)
 
+    @property
+    def bond_strengths(self) -> FloatArray:
+        """``(s,)`` bond strength of each segment, infinite without a limit.
+
+        A segment between two hosts takes the lower strength.
+        """
+        strengths = np.full(self.count, np.inf)
+        for host, tables in self.blocks.items():
+            bond = self.bonds[host]
+            if bond is not None:
+                for pairs in tables.values():
+                    np.minimum.at(strengths, pairs.segments, bond.fb)
+        return frozen(strengths)
+
     def with_materials(self, materials: Mapping[str, Material]) -> "ResolvedEmbeddedBar":
-        """This bar with its material and bond looked up in ``materials`` by name."""
+        """This bar with its material and bonds looked up in ``materials`` by name."""
         return replace(
             self,
             material=materials[self.coupling.material],
-            bond=_bond(self.coupling, materials),
+            bonds=_bonds(self.coupling, materials),
         )
 
 
@@ -134,7 +148,7 @@ def resolve_embedded_bar(
         coupling=bar,
         material=materials[bar.material],
         section=cast("Bar", spec.sections[bar.section]),  # checked by the spec rules
-        bond=_bond(bar, materials),
+        bonds=_bonds(bar, materials),
         points=segments.points,
         lengths=frozen(lengths),
         stations=frozen(np.concatenate(([0.0], np.cumsum(lengths)))),
@@ -143,8 +157,10 @@ def resolve_embedded_bar(
     )
 
 
-def _bond(bar: EmbeddedBar, materials: Mapping[str, Material]) -> Bond | None:
-    return None if bar.bond is None else cast("Bond", materials[bar.bond])
+def _bonds(bar: EmbeddedBar, materials: Mapping[str, Material]) -> Mapping[str, Bond | None]:
+    return MappingProxyType(
+        {h: None if b is None else cast("Bond", materials[b]) for h, b in bar.hosts.items()}
+    )
 
 
 def _segments(

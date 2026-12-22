@@ -129,15 +129,14 @@ def r4_spec() -> ModelSpec:
     """R4: R3 plus a discrete bar along the bottom, with a bond strength."""
     r3 = r3_spec()
     return r3.with_(
-        materials={**r3.materials, "ribbed": Bond(fb=3.0)},
-        sections={**r3.sections, "2d20": Bar.round(0.02, count=2)},
+        materials={**r3.materials, "C30_bond": Bond(fb=3.0)},
+        sections={**r3.sections, "2d20": Bar(diameter=0.02, count=2)},
         couplings={
             "tie": EmbeddedBar(
                 points=((0.05, 0.13), (4.0, 0.13)),
-                hosts=("beam",),
+                hosts={"beam": "C30_bond"},
                 material="B500",
                 section="2d20",
-                bond="ribbed",
                 end=BarEnd.ANCHORED,
             )
         },

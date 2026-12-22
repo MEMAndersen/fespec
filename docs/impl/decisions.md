@@ -79,5 +79,6 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-11 | `ResolvedModel.select(selector)` gives element tables for any selector, so consumers need no group tables of their own for results or reporting | S7 follow-up |
 | 2026-12-13 | An interface where two formulations carry the same action with different traces is an error (`interface.trace_mismatch`) unless a `tie` covers it; not every formulation pair has to be compatible. Formulations declare `traces` per action, defaulting from their slots. Planned with mixed models | Stress-based library plan |
 | 2026-12-22 | S9 built simpler than planned. Bond is a material kind (`Bond`, with `BondPartialFactors`) instead of its own registry; bar ends are `free` (default) or `anchored` instead of registered anchorage kinds; bar parts outside every host are always an error | S9 |
-| 2026-12-22 | `Bar.perimeter` for bond, defaulting to one round bar of the same area; `Bar.round(diameter, count)` | S9 |
+| 2026-12-22 | `Bar(diameter, count)` gives area and perimeter; `area` and `perimeter` per bar instead of `diameter` for other shapes. `total_area` and `total_perimeter` cover all bars | S9 review |
+| 2026-12-22 | Bond strength belongs to the host, not the bar steel: `EmbeddedBar.hosts` maps each host domain to its `Bond` material, or None for no limit | S9 review |
 | 2026-12-22 | A segment on an element boundary keeps every host, and one of them is `primary`, so a consumer that wants one host per segment needs no rule of its own | S9 |

@@ -92,10 +92,10 @@ def _coupling_references(spec: ModelSpec, out: Collector) -> None:
     for name, coupling in spec.couplings.items():
         if isinstance(coupling, EmbeddedBar):
             ref = ("couplings", name)
-            for host in coupling.hosts:
+            for host, bond in coupling.hosts.items():
                 _ref(out, (*ref, "hosts"), host, spec.domains)
+                _ref(out, (*ref, "hosts", host, "bond"), bond, spec.materials)
             _ref(out, (*ref, "material"), coupling.material, spec.materials)
-            _ref(out, (*ref, "bond"), coupling.bond, spec.materials)
             _ref(out, (*ref, "section"), coupling.section, spec.sections)
 
 
@@ -181,7 +181,7 @@ def _factors_cover(spec: ModelSpec, out: Collector) -> None:
             used.append(material)
     for coupling in spec.couplings.values():
         if isinstance(coupling, EmbeddedBar):
-            used += [m for m in (coupling.material, coupling.bond) if m is not None]
+            used += [m for m in (coupling.material, *coupling.hosts.values()) if m is not None]
     for name, analysis in spec.analyses.items():
         factor_set = spec.factors.get(analysis.factors) if analysis.factors else None
         if factor_set is None:
@@ -316,13 +316,24 @@ def _embedded_bar(
     material = spec.materials.get(bar.material)
     if isinstance(material, Bond):
         out.error("material.kind", (*ref, "material"), "the bar needs its own material, got a bond")
-    bond = spec.materials.get(bar.bond) if bar.bond is not None else None
-    if bond is not None and not isinstance(bond, Bond):
-        out.error("material.kind", (*ref, "bond"), f"expected a bond material, got {bond.kind!r}")
     section = spec.sections.get(bar.section)
     if section is not None and not isinstance(section, Bar):
         out.error("section.kind", (*ref, "section"), f"expected a bar, got {section.kind!r}")
-    for host in bar.hosts:
+    limited = any(bond is not None for bond in bar.hosts.values())
+    if limited and isinstance(section, Bar) and section.total_perimeter is None:
+        out.error(
+            "section.perimeter",
+            (*ref, "section"),
+            f"bar section {bar.section!r} needs a diameter or a perimeter for its bond strength",
+        )
+    for host, bond_name in bar.hosts.items():
+        bond = spec.materials.get(bond_name) if bond_name is not None else None
+        if bond is not None and not isinstance(bond, Bond):
+            out.error(
+                "material.kind",
+                (*ref, "hosts", host, "bond"),
+                f"expected a bond material, got {bond.kind!r}",
+            )
         domain = spec.domains.get(host)
         if domain is None or domain.formulation not in regs.formulations:
             continue

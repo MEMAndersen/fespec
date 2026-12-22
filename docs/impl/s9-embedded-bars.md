@@ -6,11 +6,11 @@ Built (format 0.6). [Couplings](../18-couplings.md#embedded-bars) describes the 
 below is kept as reviewed. What changed when building it:
 
 - Bond is a material kind, `Bond(fb)`, not a registry of its own. It reuses names, JSON and
-  partial factors.
+  partial factors. It is given per host: `hosts={"beam": "C30_bond"}`.
 - Bar ends are `start` and `end`, each `"free"` (default) or `"anchored"`; no anchorage registry.
 - Parts outside every host are always an error. The option to accept them waits for a case that
   needs it.
-- Added `Bar.perimeter`, which the bond limit needs.
+- `Bar` takes a diameter and count, or an area and perimeter; the bond limit needs both.
 - Segments are compared with ReCoDeAn's in isostat, together with the results.
 
 Reinforcement bars that cross host elements and

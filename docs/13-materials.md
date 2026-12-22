@@ -62,11 +62,12 @@ elastic ones (format 0.5):
 
 ## Bond
 
-`Bond(fb)` is the bond strength between a bar and the concrete around it, a stress on the bar
-surface. It is a material of its own because it depends on the bar, the concrete and the casting
-position together, and because it then gets a name, a partial factor and JSON like every other
-strength. An [embedded bar](18-couplings.md#embedded-bars) names it in `bond`. A consumer that
-needs a richer bond law can subclass `Bond` under its own kind.
+`Bond(fb)` is the bond strength a host such as concrete offers the bars in it, a stress on the bar
+surface. It belongs to the host, not to the bar steel, so an
+[embedded bar](18-couplings.md#embedded-bars) names one per host domain. It is a material of its
+own rather than a field on `Concrete` because bars in the same concrete can differ (ribbed or
+plain, good or poor casting position) and because it then has its own partial factor. A consumer
+that needs a richer bond law can subclass `Bond` under its own kind.
 
 ## Composite / reinforced materials
 

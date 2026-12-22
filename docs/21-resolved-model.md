@@ -60,7 +60,8 @@ ResolvedOverlay
   blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
 ResolvedEmbeddedBar    # see 18-couplings.md
-  name, coupling, material, section, bond      # material and bond as in model.materials
+  name, coupling, material, section            # material and bonds as in model.materials
+  bonds: dict[host domain name, Bond | None], bond_strengths (s,)
   points (s, 2, 3), lengths (s,), stations (s + 1,), pieces (s,)
   blocks: dict[host domain name, dict[ElementType, BarHosts(segments, elements, xi, primary)]]
 

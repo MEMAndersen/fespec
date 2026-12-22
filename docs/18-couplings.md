@@ -8,7 +8,7 @@ share mesh nodes are already connected and need no coupling.
 | kind | Data | Example |
 |---|---|---|
 | `kinematic` | `target` selector (curve or surface), `point` label, `components` | ReCoDeAn curve-to-point connection, column head, load introduction |
-| `embedded_bar` | bar `points`, `hosts`, `material`, `section`, `bond`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
+| `embedded_bar` | bar `points`, `hosts` with their bond, `material`, `section`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
 | `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |
@@ -40,35 +40,35 @@ so `(ux, uy, rz)` gives two rows per node with the lever arm in the `ux`/`uy` ro
 
 ## Embedded bars
 
-`EmbeddedBar(points, hosts, material, section, bond=None, start="free", end="free")` is a
-reinforcement bar that is not part of the mesh and crosses its host elements freely.
+`EmbeddedBar(points, hosts, material, section, start="free", end="free")` is a reinforcement bar
+that is not part of the mesh and crosses its host elements freely.
 
 ```python
-materials={"C30": Concrete(...), "B500": Steel(fy=500.0), "ribbed": Bond(fb=3.0)},
-sections={"t200": Thickness(t=0.2), "3d20": Bar.round(0.020, count=3)},
+materials={"C30": Concrete(...), "B500": Steel(fy=500.0), "C30_bond": Bond(fb=3.0)},
+sections={"t200": Thickness(t=0.2), "3d20": Bar(diameter=0.020, count=3)},
 couplings={
     "tie": EmbeddedBar(
         points=((0.05, 0.05), (4.0, 0.05)),
-        hosts=("beam",),
+        hosts={"beam": "C30_bond"},
         material="B500",
         section="3d20",
-        bond="ribbed",
         end=BarEnd.ANCHORED,
     )
 },
 ```
 
 - `points` is a polyline. Give a curved bar as enough short pieces.
-- `hosts` names the domains the bar lies in, of dim 2 or 3. A part of the bar outside all of
-  them is an error (`coupling.outside`).
-- `bond` names a [`Bond`](13-materials.md#bond) material, or None for a bond without limit. The
-  bond stress acts on the bar surface, so along a segment of length `L` with a linear stress
+- `hosts` maps each domain the bar lies in (dim 2 or 3) to the bond it offers the bar: the name
+  of a [`Bond`](13-materials.md#bond) material, or None for a bond without limit. A part of the
+  bar outside all of them is an error (`coupling.outside`).
+- The bond stress acts on the bar surface, so along a segment of length `L` with a linear stress
 
   ```
-  |sigma(end) - sigma(start)| * area <= fb * perimeter * L
+  |sigma(end) - sigma(start)| * total_area <= fb * total_perimeter * L
   ```
 
-  with the perimeter from the [section](14-sections.md) (`Bar.bond_perimeter`).
+  with the area and perimeter of the [section](14-sections.md). A section without a perimeter
+  cannot have a bond strength (`section.perimeter`).
 - `start` and `end` say what holds the bar at its first and last point. A `free` end has zero
   stress and builds it up through bond; an `anchored` end (hook, plate, or a lap outside the
   model) can carry stress at the end itself.
@@ -81,6 +81,8 @@ each lie in one host element, in order along the bar and without gaps:
 
 ```
 points (s, 2, 3), lengths (s,), stations (s + 1,), pieces (s,)
+bonds[host domain]: Bond or None
+bond_strengths (s,)      # fb of the host per segment, infinite without a limit
 blocks[host domain][element type]: BarHosts
     segments (n,)        # segment of each (segment, host) pair
     elements             # ElementTable of the host elements, same order
@@ -90,7 +92,8 @@ blocks[host domain][element type]: BarHosts
 
 A segment along an element edge or face touches several host elements and has one row for each.
 `hosts.subset(hosts.primary)` puts every segment in exactly one. Which one does not matter when
-the hosts share their DOFs on that edge. Hosts count as straight-sided, as in
+the hosts share their DOFs on that edge; between two domains `bond_strengths` takes the lower
+strength. Hosts count as straight-sided, as in
 `shapemesh.segment_polylines`, which finds the segments. They are not saved: `resolve` computes
 them from the mesh and the spec.
 

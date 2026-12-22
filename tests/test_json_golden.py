@@ -71,13 +71,14 @@ def golden_spec() -> ModelSpec:
                 fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3, k=3.5, Hc=3.3e3, Gc=14e3, Hgc=1.2e3
             ),
             "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05, Hs=2e3),
-            "ribbed": Bond(fb=3.0),
+            "C30_bond": Bond(fb=3.0),
             "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0),
         },
         sections={
             "t200": Thickness(t=200.0),
             "slab": Plate(t=250.0, offset=10.0),
             "bar": Bar(area=314.0, perimeter=63.0),
+            "3d20": Bar(diameter=20.0, count=3),
         },
         domains={
             "beam": Domain(
@@ -148,10 +149,9 @@ def golden_spec() -> ModelSpec:
             ),
             "tie": EmbeddedBar(
                 points=((0.0, 50.0), (900.0, 50.0), (950.0, 100.0)),
-                hosts=("beam", "slab"),
+                hosts={"beam": "C30_bond", "slab": None},
                 material="B500",
                 section="bar",
-                bond="ribbed",
                 start=BarEnd.ANCHORED,
                 end=BarEnd.ANCHORED,
             ),

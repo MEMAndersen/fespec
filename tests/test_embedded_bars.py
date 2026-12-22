@@ -57,7 +57,8 @@ TRUSS = Formulation(
 
 
 def _bar(*points: tuple[float, ...], hosts: tuple[str, ...] = ("beam",)) -> EmbeddedBar:
-    return EmbeddedBar(points=points, hosts=hosts, material="B500", section="2d20", bond="ribbed")
+    bonds = dict.fromkeys(hosts, "C30_bond")
+    return EmbeddedBar(points=points, hosts=bonds, material="B500", section="2d20")
 
 
 def _with_bar(bar: EmbeddedBar) -> ModelSpec:
@@ -114,22 +115,29 @@ def test_embedded_bar_checks_its_fields():
     with pytest.raises(SpecError, match="same point"):
         replace(good, points=((0.0, 0.0), (0.0, 0.0), (1.0, 0.0)))
     with pytest.raises(SpecError, match="hosts must not be empty"):
-        replace(good, hosts=())
-    with pytest.raises(SpecError, match="hosts must be a tuple"):
-        replace(good, hosts="beam")
+        replace(good, hosts={})
+    with pytest.raises(SpecError, match="must be a mapping"):
+        replace(good, hosts=("beam",))
     with pytest.raises(SpecError, match="'free', 'anchored'"):
         replace(good, end="hooked")
 
 
-def test_bar_section_perimeter():
-    assert_allclose(Bar.round(0.02).area, math.pi * 0.01**2, rtol=RTOL)
-    # Without a perimeter the section counts as one round bar.
-    assert_allclose(Bar(area=math.pi * 0.01**2).bond_perimeter, math.pi * 0.02, rtol=RTOL)
-    three = Bar.round(0.02, count=3)
-    assert_allclose(three.area, 3 * math.pi * 0.01**2, rtol=RTOL)
-    assert_allclose(three.bond_perimeter, 3 * math.pi * 0.02, rtol=RTOL)
-    with pytest.raises(SpecError, match="count"):
-        Bar.round(0.02, count=0)
+def test_bar_section_from_diameter_or_area():
+    three = Bar(diameter=0.02, count=3)
+    assert_allclose(three.total_area, 3 * math.pi * 0.01**2, rtol=RTOL)
+    assert_allclose(three.total_perimeter or 0.0, 3 * math.pi * 0.02, rtol=RTOL)
+    # Area and perimeter are per bar too.
+    square = Bar(area=4e-4, perimeter=0.08, count=2)
+    assert_allclose((square.total_area, square.total_perimeter or 0.0), (8e-4, 0.16), rtol=RTOL)
+    assert Bar(area=4e-4).total_perimeter is None
+    with pytest.raises(SpecError, match="either diameter or area"):
+        Bar()
+    with pytest.raises(SpecError, match="either diameter or area"):
+        Bar(diameter=0.02, area=1.0)
+    with pytest.raises(SpecError, match="goes with area"):
+        Bar(diameter=0.02, perimeter=1.0)
+    with pytest.raises(SpecError, match=r"Bar\.count"):
+        Bar(diameter=0.02, count=0)
     with pytest.raises(SpecError, match=r"Bar\.perimeter"):
         Bar(area=1.0, perimeter=0.0)
 
@@ -151,24 +159,37 @@ def test_embedded_bar_round_trip(regs: Registries):
 
 
 def test_references_of_a_bar(regs: Registries):
-    bad = replace(_bar((0, 0), (1, 0), hosts=("web",)), material="x", section="y", bond="z")
+    bad = replace(_bar((0, 0), (1, 0)), hosts={"web": "z"}, material="x", section="y")
     report = validate(_with_bar(bad), registries=regs)
     refs = {i.ref for i in report.errors if i.code == "ref.dangling"}
-    assert refs == {("couplings", "tie", f) for f in ("hosts", "material", "section", "bond")}
+    tie = ("couplings", "tie")
+    assert refs == {
+        (*tie, "hosts"),
+        (*tie, "hosts", "web", "bond"),
+        (*tie, "material"),
+        (*tie, "section"),
+    }
 
 
-@pytest.mark.parametrize(
-    ("field", "name", "code"),
-    [
-        ("material", "ribbed", "material.kind"),
-        ("bond", "B500", "material.kind"),
-        ("section", "t200", "section.kind"),
-    ],
-)
-def test_wrong_kinds_on_a_bar(field: str, name: str, code: str, regs: Registries):
-    bad = replace(_bar((0, 0), (1, 0)), **{field: name})
-    (issue,) = validate(_with_bar(bad), registries=regs).errors
-    assert (issue.code, issue.ref) == (code, ("couplings", "tie", field))
+def test_wrong_kinds_on_a_bar(regs: Registries):
+    good = _bar((0, 0), (1, 0))
+    for bad, code, ref in (
+        (replace(good, material="C30_bond"), "material.kind", ("material",)),
+        (replace(good, hosts={"beam": "B500"}), "material.kind", ("hosts", "beam", "bond")),
+        (replace(good, section="t200"), "section.kind", ("section",)),
+    ):
+        (issue,) = validate(_with_bar(bad), registries=regs).errors
+        assert (issue.code, issue.ref) == (code, ("couplings", "tie", *ref))
+
+
+def test_bond_strength_needs_a_perimeter(regs: Registries):
+    bar = _bar((0, 0), (1, 0))
+    spec = _with_bar(bar).with_item("sections", "2d20", Bar(area=4e-4))
+    assert _codes(spec, None, regs) == {"section.perimeter"}
+    assert (
+        _codes(spec.with_item("couplings", "tie", replace(bar, hosts={"beam": None})), None, regs)
+        == set()
+    )
 
 
 def test_line_domains_cannot_host_a_bar(regs: Registries):
@@ -189,7 +210,7 @@ def test_factor_set_must_cover_bond_and_steel(regs: Registries):
     messages = [i.message for i in validate(spec, registries=regs).warnings]
     assert len(messages) == 2
     assert "'B500'" in messages[0]
-    assert "'ribbed'" in messages[1]
+    assert "'C30_bond'" in messages[1]
 
 
 # -- segments -----------------------------------------------------------------
@@ -205,7 +226,8 @@ def test_r4_bar_segments(r3m: Mesh, regs: Registries):
     assert_allclose(bar.points[0, 0], (0.05, 0.13, 0.0), atol=ATOL)
     assert_allclose(bar.points[-1, 1], (4.0, 0.13, 0.0), atol=ATOL)
     assert isinstance(bar.material, Steel)
-    assert bar.bond == Bond(fb=3.0)
+    assert bar.bonds == {"beam": Bond(fb=3.0)}
+    assert_array_equal(bar.bond_strengths, 3.0)
     hosts = bar.blocks["beam"][ElementType.TRI6]
     assert np.isin(hosts.elements.rows, model.domain("beam").blocks[ElementType.TRI6].rows).all()
     assert not hosts.xi.flags.writeable
@@ -284,8 +306,8 @@ def test_bar_in_a_solid(regs: Registries):
         settings=MeshSettings(0.5, order=2),
     )
     spec = ModelSpec(
-        materials={"C30": Concrete(fc=30.0), "B500": Steel(fy=500.0), "ribbed": Bond(fb=3.0)},
-        sections={"2d20": Bar.round(0.02, count=2)},
+        materials={"C30": Concrete(fc=30.0), "B500": Steel(fy=500.0), "C30_bond": Bond(fb=3.0)},
+        sections={"2d20": Bar(diameter=0.02, count=2)},
         domains={"cap": Domain(target="cap", formulation=SOLID.name, material="C30")},
         couplings={
             "tie": _bar((0.1, 0.2, 0.15), (1.9, 0.2, 0.15), (1.9, 0.8, 0.9), hosts=("cap",))
@@ -314,17 +336,23 @@ def test_design_values_reach_the_bar(r3m: Mesh, regs: Registries):
     model = resolve(spec, r3m, registries=regs)
     (bar,) = model.for_analysis("lb").embedded_bars
     assert isinstance(bar.material, Steel)
-    assert bar.bond is not None
-    assert_allclose((bar.material.fy, bar.bond.fb), (500.0 / 1.15, 2.0), rtol=RTOL)
+    assert_allclose(bar.material.fy, 500.0 / 1.15, rtol=RTOL)
+    assert_allclose(bar.bond_strengths, 2.0, rtol=RTOL)
     assert bar.points is model.embedded_bars[0].points
-    assert model.embedded_bars[0].bond == Bond(fb=3.0)
+    assert model.embedded_bars[0].bonds == {"beam": Bond(fb=3.0)}
 
 
-def test_unlimited_bond(r3m: Mesh, regs: Registries):
-    spec = _with_bar(replace(_bar((1, 1), (3, 1)), bond=None))
-    model = resolve(spec, r3m, registries=regs)
-    assert model.embedded_bars[0].bond is None
-    assert model.for_analysis("lb").embedded_bars[0].bond is None
+def test_bond_follows_the_host(r3m_halves: Mesh, regs: Registries):
+    hosts = {"left": "C30_bond", "right": None}
+    spec = _halves(replace(_bar((1.0, 1.0), (3.0, 1.0)), hosts=hosts))
+    bar = _resolved(spec, r3m_halves, regs)
+    in_left = bar.points[:, :, 0].mean(axis=1) < 2.0
+    assert_array_equal(bar.bond_strengths, np.where(in_left, 3.0, np.inf))
+    # On the line between the hosts the lower strength counts, whichever host comes first.
+    for given in ({"left": "C30_bond", "right": "weak"}, {"right": "weak", "left": "C30_bond"}):
+        edge = _halves(replace(_bar((2.0, 0.0), (2.0, 2.0)), hosts=given))
+        edge = edge.with_item("materials", "weak", Bond(fb=1.0))
+        assert_array_equal(_resolved(edge, r3m_halves, regs).bond_strengths, 1.0)
 
 
 def test_bar_next_to_a_kinematic_coupling(regs: Registries):

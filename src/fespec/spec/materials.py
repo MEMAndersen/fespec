@@ -189,10 +189,10 @@ class Steel(Material):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Bond(Material):
-    """Bond between a reinforcement bar and the concrete around it (`EmbeddedBar`).
+    """Bond that a host, such as concrete, offers the bars embedded in it (`EmbeddedBar`).
 
     The bond stress acts on the bar surface, so the bar force changes by at most
-    ``fb * perimeter`` per unit length (`Bar.bond_perimeter`).
+    ``fb * perimeter`` per unit length (`Bar.total_perimeter`).
 
     Attributes:
         fb: Bond strength, positive.
