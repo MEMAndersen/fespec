@@ -55,8 +55,8 @@ reports document errors as `Issue`s with refs into the document.
 | `factors.not_covered` | 2 | warning: an analysis's factor set has no entry for a used material (factor 1.0) |
 
 A partial factor below 1 is a `SpecError` in the constructor, so reading JSON reports it as
-`doc.value`. `ref.dangling` also covers `Analysis.factors`, per-material factor names and an
-unknown `resolve(..., analysis=...)`.
+`doc.value`. `ref.dangling` also covers `Analysis.factors` and per-material factor names.
+`for_analysis` and `design_materials` raise `KeyError` for an unknown analysis name.
 
 Mesh stage (S4): `label.missing`, `label.dim`, `selection.empty`, `element_type.not_accepted`,
 `domain.overlap`, `domain.gap`, `domain.plane`, `overlay.outside`. Overlap and gap issues list

@@ -15,9 +15,10 @@ Analysis(
   supports and its options dataclass.
 - Suggested kinds: `fela.lower_bound`, `fela.upper_bound`, `fesa.linear`,
   `fesa.complementary_energy` (ReCoDeAn), `fesa.incremental` (steps of load factor).
-- Several analyses per spec. `resolve(spec, mesh, analysis=name)` resolves for one: its
-  partial factor set turns the materials into design materials and its loading becomes the
-  default `model.loading()`. See [partial factors](13-materials.md#partial-factors).
+- Several analyses per spec, one resolve. `model.for_analysis(name)` is a cheap view of the
+  resolved model for one analysis: it shares every table and array, its partial factor set
+  turns the materials into design materials, and its loading becomes the default
+  `model.loading()`. See [partial factors](13-materials.md#partial-factors).
 - Solver options are opaque to the core beyond the dataclass check. Solver backends stay in
   consumers.
 

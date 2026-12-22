@@ -78,7 +78,7 @@ def test_resolve_hands_out_filled_moduli(r3: ModelSpec, r3m: Mesh, regs: Registr
         factors={"uls": PartialFactorSet(kinds=(ConcretePartialFactors.uniform(1.5),))},
         analyses={"lb": Analysis(kind="test.fela", loading="ULS", factors="uls")},
     )
-    design = resolve(factored, r3m, analysis="lb", registries=regs).domain("beam").material
+    design = resolve(factored, r3m, registries=regs).for_analysis("lb").domain("beam").material
     assert isinstance(design, Concrete)
     assert_allclose(design.fc, 20.0, rtol=RTOL)
     assert (design.Ec, design.Hc, design.Gc, design.Hgc) == (30e3, 3e3, 15e3, 1.5e3)

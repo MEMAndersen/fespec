@@ -2,7 +2,7 @@
 
 [Index](../README.md) | Prev: [validation](20-validation.md) | Next: [serialization](22-serialization.md)
 
-Output of `resolve(spec, mesh, *, analysis=None, registries=None)`. Read only. All indices are zero-based
+Output of `resolve(spec, mesh, *, registries=None)`. Read only. All indices are zero-based
 rows. Spec-level errors stop before the mesh stage; then every mesh issue is collected and one
 `ValidationError` is raised. Warnings stay on `model.report`.
 
@@ -21,14 +21,15 @@ ResolvedModel
   load_cases: dict[name, ResolvedLoadCase]
   combinations: dict[name, ResolvedLoadCase]   # loads carry term factors
   frames: dict[name, ResolvedFrame]
-  analysis: str | None            # the analysis resolved for
-  materials: dict[name, Material] # design materials (f_k / gamma) if the analysis has factors
+  analysis: str | None            # None, or the analysis of a for_analysis view
+  materials: dict[name, Material] # characteristic; design (f_k / gamma) in a view
+  for_analysis(name) -> ResolvedModel   # view sharing every array, design materials
   loading(name=None) -> ResolvedLoadCase
   elements() -> (domain, element_type, ElementTable) for every table
   select(selector) -> dict[ElementType, ElementTable]   # any selector, its dim; for results, cuts
 
 ResolvedDomain
-  name, formulation: Formulation, material, section, options   # material as in model.materials
+  name, formulation: Formulation, material, material_name, section, options   # material as in model.materials
   blocks: dict[ElementType, ElementTable]
   count                # elements over all types
 
@@ -54,7 +55,7 @@ DofLayout
   size; dof(carrier, row, comp, slot=0); dofs(carrier, rows, comp) -> (m, max_count)
 
 ResolvedOverlay
-  name, overlay, material
+  name, overlay, material, material_name   # material as in model.materials
   blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
 ResolvedLoadCase

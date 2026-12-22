@@ -27,7 +27,7 @@ class Analysis:
         loading: Name of a load case or combination.
         options: Checked against the kind's options dataclass.
         factors: Name of a `PartialFactorSet` in ``ModelSpec.factors``; None means no partial
-            factors (1.0). ``resolve(spec, mesh, analysis=...)`` applies it.
+            factors (1.0). ``ResolvedModel.for_analysis`` applies it.
     """
 
     kind: str

@@ -7,8 +7,8 @@ and other inputs such as ``Concrete.nu_eff`` pass through unchanged.
 
 One `PartialFactors` class per material kind holds the factors for that kind. A
 `PartialFactorSet` collects one entry per kind plus optional overrides per material name; an
-`Analysis` names the set it uses, and ``resolve(spec, mesh, analysis=...)`` hands the
-consumer design materials.
+`Analysis` names the set it uses, and ``ResolvedModel.for_analysis(name)`` hands the consumer
+design materials.
 """
 
 import math

@@ -21,6 +21,7 @@ from fespec import (
     Steel,
     SteelPartialFactors,
     ValidationError,
+    design_materials,
     resolve,
     validate,
 )
@@ -124,9 +125,15 @@ def test_set_prefers_material_override():
     assert factor_set.design("bars", Steel(fy=500.0)) == Steel(fy=500.0)
 
 
-def test_resolve_for_analysis_gives_design_materials(r3: ModelSpec, r3m: Mesh, regs: Registries):
+def test_for_analysis_gives_design_materials(r3: ModelSpec, r3m: Mesh, regs: Registries):
     spec = _with_factors(r3)
-    uls = resolve(spec, r3m, analysis="uls", registries=regs)
+    model = resolve(spec, r3m, registries=regs)
+    assert model.analysis is None
+    assert model.domain("beam").material == spec.materials["C30"]
+    assert model.domain("beam").material_name == "C30"
+    assert model.overlays[0].material_name == "B500"
+
+    uls = model.for_analysis("uls")
     beam = uls.domain("beam").material
     assert isinstance(beam, Concrete)
     assert_allclose(beam.fc, 20.0, rtol=RTOL)
@@ -138,29 +145,53 @@ def test_resolve_for_analysis_gives_design_materials(r3: ModelSpec, r3m: Mesh, r
     assert uls.analysis == "uls"
     assert repr(uls).startswith("ResolvedModel(analysis='uls', nodes=")
     assert uls.spec.materials["C30"] == Concrete(fc=30.0, nu_eff=0.6)
+    assert model.domain("beam").material == spec.materials["C30"]
 
-    als = resolve(spec, r3m, analysis="als", registries=regs)
-    als_beam = als.domain("beam").material
+    als_beam = model.for_analysis("als").domain("beam").material
     assert isinstance(als_beam, Concrete)
     assert_allclose(als_beam.fc, 25.0, rtol=RTOL)
-
-    for analysis in ("char", None):
-        model = resolve(spec, r3m, analysis=analysis, registries=regs)
-        assert model.domain("beam").material == spec.materials["C30"]
+    assert uls.for_analysis("als").domain("beam").material == als_beam
+    assert model.for_analysis("char").domain("beam").material == spec.materials["C30"]
 
 
-def test_resolve_default_loading_follows_analysis(r3: ModelSpec, r3m: Mesh, regs: Registries):
+def test_view_shares_the_resolved_tables(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    model = resolve(_with_factors(r3), r3m, registries=regs)
+    uls = model.for_analysis("uls")
+    assert uls.index is model.index
+    assert uls.dof_layout is model.dof_layout
+    assert uls.topology is model.topology
+    assert uls.load_cases is model.load_cases
+    assert uls.domain("beam").blocks is model.domain("beam").blocks
+    assert uls.overlays[0].blocks is model.overlays[0].blocks
+
+
+def test_design_materials_without_a_model(r3: ModelSpec):
+    spec = _with_factors(r3)
+    materials = design_materials(spec, "als")
+    concrete = materials["C30"]
+    assert isinstance(concrete, Concrete)
+    assert_allclose(concrete.fc, 25.0, rtol=RTOL)
+    assert design_materials(spec, "char") == dict(spec.materials)
+
+
+def test_view_default_loading_follows_analysis(r3: ModelSpec, r3m: Mesh, regs: Registries):
     spec = _with_factors(r3).with_(
-        analyses={"uls": Analysis(kind="test.fela", loading="LC1", factors="persistent")}
-        | {"als": Analysis(kind="test.fela", loading="ULS", factors="accidental")}
+        analyses={
+            "uls": Analysis(kind="test.fela", loading="LC1", factors="persistent"),
+            "als": Analysis(kind="test.fela", loading="ULS", factors="accidental"),
+        }
     )
-    model = resolve(spec, r3m, analysis="als", registries=regs)
-    assert model.loading() is model.combinations["ULS"]
+    model = resolve(spec, r3m, registries=regs)
+    assert model.for_analysis("als").loading() is model.combinations["ULS"]
+    assert model.for_analysis("uls").loading() is model.load_cases["LC1"]
 
 
-def test_resolve_unknown_analysis(r3: ModelSpec, r3m: Mesh, regs: Registries):
-    with pytest.raises(ValidationError, match="unknown analysis 'nope'"):
-        resolve(r3, r3m, analysis="nope", registries=regs)
+def test_unknown_analysis(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    model = resolve(r3, r3m, registries=regs)
+    with pytest.raises(KeyError, match="unknown analysis 'nope'"):
+        model.for_analysis("nope")
+    with pytest.raises(KeyError, match="unknown analysis 'nope'"):
+        design_materials(r3, "nope")
 
 
 def test_validation_of_factor_references(r3: ModelSpec, regs: Registries):

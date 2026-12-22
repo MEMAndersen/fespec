@@ -10,7 +10,7 @@ from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.loads import ResolvedLoad, ResolvedLoadCase
-from fespec.resolve.model import ResolvedModel, resolve
+from fespec.resolve.model import ResolvedModel, design_materials, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
@@ -122,6 +122,7 @@ __all__ = [
     "ValidationError",
     "ValidationReport",
     "__version__",
+    "design_materials",
     "formulations",
     "registries",
     "resolve",
