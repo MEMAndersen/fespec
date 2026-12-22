@@ -12,3 +12,4 @@ fields; bump the major for anything an older reader would misread.
 | 0.2 | Added frame kind `normal` (S5). 0.1 documents still read. |
 | 0.3 | Added the optional `couplings` collection (S8), kind `kinematic`; section kind `bar`. 0.1 and 0.2 documents still read. |
 | 0.4 | Added material kind `mohr_coulomb` (`c`, `phi` in radians, optional `ft`) and `concrete.k` (default 4.0); collection `factors` (partial factor sets: `kinds` list and `materials` map of kinded partial factors, kinds `concrete`, `steel`, `mohr_coulomb`) and `Analysis.factors`. 0.1 to 0.3 documents still read. |
+| 0.5 | Added FESA moduli: `concrete.Hc`, `concrete.Gc`, `concrete.Hgc` and `steel.Hs`, all optional. 0.1 to 0.4 documents still read. |

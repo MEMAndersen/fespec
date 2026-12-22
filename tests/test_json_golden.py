@@ -63,8 +63,10 @@ def golden_spec() -> ModelSpec:
         materials={
             "elastic": LinearElastic(E=210e3, nu=0.3, density=7.85e-9),
             "yield": PlateYieldMoments(mpx=10.0, mpxn=12.0, mpy=8.0, mpyn=9.0),
-            "C30": Concrete(fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3, k=3.5),
-            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05),
+            "C30": Concrete(
+                fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3, k=3.5, Hc=3.3e3, Gc=14e3, Hgc=1.2e3
+            ),
+            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05, Hs=2e3),
             "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0),
         },
         sections={

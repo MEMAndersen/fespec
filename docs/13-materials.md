@@ -26,8 +26,8 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
 | `mohr_coulomb` | `c, phi, ft?` | FELA soils (isostat); `phi` in radians, `phi = 0` is Tresca |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
-| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
-| `steel` | `fy, fyc?, Es?, eps_u?` | bars, reinforcement layers (`fyc=None` means `fy`) |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
+| `steel` | `fy, fyc?, Es?, eps_u?, Hs?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
 for isostat's plane strain soil problems (format 0.4). The others wait for a reference case.
@@ -37,6 +37,26 @@ consumer registers e.g. a plane strain disc formulation and uses `MohrCoulomb` w
 `Thickness` section is optional there (unit thickness when omitted, if the formulation says so).
 
 Consumers add their own kinds. Core ships only what has a reference case.
+
+## FESA moduli
+
+Serviceability analysis by complementary energy (ReCoDeAn, isostat) splits each stress into an
+elastic and a hardening part, so concrete and steel carry hardening moduli next to their
+elastic ones (format 0.5):
+
+| Field | Meaning | Rule | Default |
+|---|---|---|---|
+| `Concrete.Hc` | hardening modulus | needs `Ec`, `0 < Hc < Ec` | none |
+| `Concrete.Gc` | shear elastic modulus | `0 < Gc` | `0.5 * Ec` |
+| `Concrete.Hgc` | shear hardening modulus | `0 < Hgc < Gc` (effective `Gc`) | `0.5 * Hc` |
+| `Steel.Hs` | hardening modulus | needs `Es`, `0 < Hs < Es` | none |
+
+- The spec stores fields as written: an omitted `Gc` stays `None`, also in JSON.
+- `material.with_defaults()` returns the copy with derived defaults filled in, and
+  `resolve` hands these out on `ResolvedDomain.material`, `ResolvedOverlay.material` and
+  `ResolvedModel.materials`. The checks run on the effective values.
+- A broken rule is a `SpecError` from the constructor (`doc.value` when reading JSON).
+- Moduli are stiffnesses, so partial factors leave them alone.
 
 ## Composite / reinforced materials
 

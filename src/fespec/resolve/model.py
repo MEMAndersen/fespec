@@ -60,8 +60,8 @@ class ResolvedModel:
         report: Warnings found while resolving (no errors, or resolve would have raised).
         analysis: The analysis resolved for, or None.
         materials: Materials by name as the consumer should use them: the design values of
-            the analysis's partial factor set, else the spec's materials unchanged. Domains
-            and overlays hold these too.
+            the analysis's partial factor set, else the spec's materials; derived defaults
+            (`Material.with_defaults`) are filled in. Domains and overlays hold these too.
 
     The repr is a summary of counts and names; print a field to see more of it.
     """
@@ -241,15 +241,17 @@ def run_resolve(
 def design_materials(spec: ModelSpec, analysis: str | None) -> dict[str, Material]:
     """Materials by name with the partial factors of ``analysis`` applied (f_d = f_k / gamma).
 
-    No analysis, or one without ``factors``, returns the spec's materials unchanged.
+    Derived defaults are filled in first (`Material.with_defaults`, e.g. ``Concrete.Gc``). No
+    analysis, or one without ``factors``, returns these without factors.
     """
     factor_set = None
     if analysis is not None:
         name = spec.analyses[analysis].factors
         factor_set = spec.factors[name] if name is not None else None
+    materials = {name: m.with_defaults() for name, m in spec.materials.items()}
     if factor_set is None:
-        return dict(spec.materials)
-    return {name: factor_set.design(name, m) for name, m in spec.materials.items()}
+        return materials
+    return {name: factor_set.design(name, m) for name, m in materials.items()}
 
 
 def resolve(
