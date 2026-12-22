@@ -4,6 +4,26 @@ All notable changes to fespec are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
 
+## [Unreleased]
+
+The JSON format moves from 0.5 to 0.6; older documents still read.
+
+### Added
+
+- `EmbeddedBar` coupling: a reinforcement bar as a polyline that crosses its host elements
+  freely, with a material, a `Bar` section, an optional bond strength, and `free` (default) or
+  `anchored` ends. `resolve` splits it into segments with their host elements and parametric
+  coordinates (`ResolvedModel.embedded_bars`).
+- `Bond` material (`fb`) and `BondPartialFactors`.
+- `Bar.perimeter`, `Bar.bond_perimeter` and `Bar.round(diameter, count)`.
+- `ResolvedModel.kinematic_couplings`.
+
+### Changed
+
+- `ResolvedModel.couplings` can also hold a `ResolvedEmbeddedBar`; use `kinematic_couplings` or
+  `embedded_bars` for one kind.
+- Needs shapemesh 0.4 or later.
+
 ## [0.2.0] - 2026-12-22
 
 The JSON format moves from 0.3 to 0.5; documents written by 0.1.0 still read.

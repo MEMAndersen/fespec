@@ -12,7 +12,11 @@ from fespec._repr import value_repr
 from fespec.errors import ValidationError
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
-from fespec.resolve.couplings import ResolvedCoupling, resolve_couplings
+from fespec.resolve.couplings import (
+    ResolvedCoupling,
+    ResolvedKinematicCoupling,
+    resolve_couplings,
+)
 from fespec.resolve.dofs import DofLayout, build_layout
 from fespec.resolve.domains import (
     ElementTable,
@@ -21,6 +25,7 @@ from fespec.resolve.domains import (
     resolve_domains,
     resolve_overlays,
 )
+from fespec.resolve.embedded import ResolvedEmbeddedBar
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
@@ -62,7 +67,7 @@ class ResolvedModel:
         materials: Materials by name as the consumer should use them: characteristic in the
             general model, the design values of the analysis's partial factor set in a view
             from `for_analysis`; derived defaults (`Material.with_defaults`) are filled in
-            either way. Domains and overlays hold these too.
+            either way. Domains, overlays and embedded bars hold these too.
 
     The repr is a summary of counts and names; print a field to see more of it.
     """
@@ -182,7 +187,7 @@ class ResolvedModel:
         """A view of this model for analysis ``name``, with design materials.
 
         The view shares every table and array with this model (mesh index, topology, DOF
-        layout, supports, loads); only the materials on domains, overlays and
+        layout, supports, loads); only the materials on domains, overlays, embedded bars and
         ``materials`` change to ``f_d = f_k / gamma`` from the analysis's partial factor set,
         and ``loading()`` defaults to the analysis's loading. An analysis without
         ``factors`` gives the characteristic materials. Calling it on a view starts again from
@@ -203,13 +208,28 @@ class ResolvedModel:
             o if o.material_name is None else replace(o, material=materials[o.material_name])
             for o in self.overlays
         )
+        couplings = tuple(
+            c.with_materials(materials) if isinstance(c, ResolvedEmbeddedBar) else c
+            for c in self.couplings
+        )
         return replace(
             self,
             domains=domains,
             overlays=overlays,
+            couplings=couplings,
             analysis=name,
             materials=MappingProxyType(materials),
         )
+
+    @property
+    def kinematic_couplings(self) -> tuple[ResolvedKinematicCoupling, ...]:
+        """The kinematic couplings among ``couplings``, in spec order."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedKinematicCoupling))
+
+    @property
+    def embedded_bars(self) -> tuple[ResolvedEmbeddedBar, ...]:
+        """The embedded bars among ``couplings``, in spec order."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedEmbeddedBar))
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""
@@ -234,8 +254,12 @@ def run_resolve(
     domains = resolve_domains(spec, index, regs, out, materials=materials)
     overlays = resolve_overlays(spec, index, domains, regs, out, materials=materials)
     topology = build_topology(index, domains)
-    couplings = resolve_couplings(spec, index, out)
-    points = [(np.array([c.point], dtype=np.intp), c.components) for c in couplings]
+    couplings = resolve_couplings(spec, index, domains, out, materials=materials)
+    points = [
+        (np.array([c.point], dtype=np.intp), c.components)
+        for c in couplings
+        if isinstance(c, ResolvedKinematicCoupling)
+    ]
     layout = build_layout(index, topology, domains, out, points)
     frames = resolve_frames(spec, index, topology, domains, out)
     complete = len(domains) == len(spec.domains) and len(points) == sum(

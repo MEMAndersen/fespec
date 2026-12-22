@@ -85,7 +85,7 @@ def test_unregistered_coupling_kind(regs: Registries):
 
 def test_r5_point_node_gets_its_components(r5m: Mesh, regs: Registries):
     model = resolve(r5_spec(), r5m, registries=regs)
-    (joint,) = model.couplings
+    (joint,) = model.kinematic_couplings
     point = joint.point
     assert_allclose(model.nodes[point], (5.0, 1.0, 0.0), atol=ATOL)
     assert_array_equal(joint.nodes, np.unique(r5m.node_indices_in_group("symm_support", 1)))
@@ -105,7 +105,7 @@ def test_r5_point_node_gets_its_components(r5m: Mesh, regs: Registries):
 def test_r5_load_on_coupling_point(r5m: Mesh, regs: Registries):
     model = resolve(r5_spec(), r5m, registries=regs)
     (load,) = model.load_cases["LC2"].constant
-    (joint,) = model.couplings
+    (joint,) = model.kinematic_couplings
     assert load.components == (LoadComp.FX, LoadComp.MZ)
     assert_array_equal(load.connectivity.ravel(), [joint.point])
     assert_allclose(load.values.reshape(-1), [1.0, 2.0], atol=ATOL)
@@ -135,7 +135,7 @@ def test_consumer_coupling_kinds_pass_through(r5m: Mesh, regs: Registries):
 def _rigid_motion(spec: ModelSpec, mesh: Mesh, regs: Registries, *, a: float, b: float, w: float):
     """Model, constraints and a DOF vector moving the point by (a, b, w) and nodes rigidly."""
     model = resolve(spec, mesh, registries=regs)
-    (joint,) = model.couplings
+    (joint,) = model.kinematic_couplings
     dofs = NodeDofs(model)
     u = np.zeros(model.dof_layout.size)
     point = np.array([joint.point])
@@ -151,7 +151,7 @@ def _rigid_motion(spec: ModelSpec, mesh: Mesh, regs: Registries, *, a: float, b:
 
 def test_rigid_motion_satisfies_the_constraints(r5m: Mesh, regs: Registries):
     model, c, u = _rigid_motion(r5_spec(), r5m, regs, a=0.3, b=-0.2, w=0.01)
-    (joint,) = model.couplings
+    (joint,) = model.kinematic_couplings
     # Two rows (ux, uy) per target node; the disc nodes carry no rz.
     assert c.n_rows == 2 * len(joint.nodes)
     assert c.n_cols == model.dof_layout.size
@@ -172,7 +172,7 @@ def test_translation_only_coupling_has_no_lever_terms(r5m: Mesh, regs: Registrie
         supports={"shear": spec.supports["shear"]}, load_cases={"LC1": spec.load_cases["LC1"]}
     )
     model, c, u = _rigid_motion(spec, r5m, regs, a=0.3, b=-0.2, w=0.0)
-    (joint,) = model.couplings
+    (joint,) = model.kinematic_couplings
     assert c.n_rows == 2 * len(joint.nodes)
     assert len(c.values) == 2 * c.n_rows  # +1 on the node, -1 on the point
     assert_allclose(c.dense() @ u, 0.0, atol=ATOL)

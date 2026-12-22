@@ -1,10 +1,12 @@
 """Section types (see docs/14-sections.md)."""
 
+import math
 from abc import ABC
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Self
 
-from fespec.spec._checks import check_finite, check_positive
+from fespec.errors import SpecError
+from fespec.spec._checks import check_finite, check_positive, is_a
 
 __all__ = ["Bar", "Plate", "Section", "Thickness"]
 
@@ -56,10 +58,36 @@ class Bar(Section):
 
     Attributes:
         area: Cross-section area, positive.
+        perimeter: Perimeter in contact with the concrete, positive, for bond; None means one
+            round bar of this area. `Bar.round` sets both for one or more round bars.
     """
 
     kind: ClassVar[str] = "bar"
     area: float
+    perimeter: float | None = None
 
     def __post_init__(self) -> None:
         check_positive(self.area, what="Bar.area")
+        if self.perimeter is not None:
+            check_positive(self.perimeter, what="Bar.perimeter")
+
+    @classmethod
+    def round(cls, diameter: float, count: int = 1) -> Self:
+        """The total section of ``count`` round bars, e.g. the bars side by side in a disc.
+
+        Args:
+            diameter: Diameter of one bar, positive.
+            count: Number of bars, at least 1.
+        """
+        d = check_positive(diameter, what="Bar.round diameter")
+        if isinstance(count, bool) or not is_a(count, int) or count < 1:
+            msg = f"Bar.round count must be an integer >= 1, got {count!r}"
+            raise SpecError(msg)
+        return cls(area=count * math.pi * d**2 / 4.0, perimeter=count * math.pi * d)
+
+    @property
+    def bond_perimeter(self) -> float:
+        """``perimeter``, or that of one round bar of the same area when it is None."""
+        if self.perimeter is not None:
+            return self.perimeter
+        return 2.0 * math.sqrt(math.pi * self.area)

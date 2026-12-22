@@ -2,13 +2,16 @@
 
 from abc import ABC
 from dataclasses import dataclass
+from enum import StrEnum
+from itertools import pairwise
 from typing import ClassVar
 
 from fespec.errors import SpecError
-from fespec.spec._checks import check_names, is_a
+from fespec.spec._checks import check_names, check_vector, is_a
+from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector, Target, check_target
 
-__all__ = ["Coupling", "KinematicCoupling"]
+__all__ = ["BarEnd", "Coupling", "EmbeddedBar", "KinematicCoupling"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -54,3 +57,74 @@ class KinematicCoupling(Coupling):
             msg = "KinematicCoupling.components must not be empty"
             raise SpecError(msg)
         object.__setattr__(self, "components", comps)
+
+
+class BarEnd(StrEnum):
+    """What holds a bar end.
+
+    ``FREE``: nothing, so the bar stress is zero there and builds up through bond.
+    ``ANCHORED``: a hook, loop, plate or a lap outside the model, so the bar can carry stress at
+    the end itself.
+    """
+
+    FREE = "free"
+    ANCHORED = "anchored"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EmbeddedBar(Coupling):
+    """A reinforcement bar that crosses its host elements freely.
+
+    The bar is not part of the mesh. ``resolve`` splits it into segments that each lie in one
+    host element (`ResolvedEmbeddedBar`). Give a curved bar as a polyline that is fine enough.
+
+    Attributes:
+        points: Two or more points along the bar (2D input gets z = 0).
+        hosts: Names of the domains the bar lies in; it may cross from one to another.
+        material: Name of the bar's material in the spec, e.g. a `Steel`.
+        section: Name of a `Bar` section in the spec.
+        bond: Name of a `Bond` material in the spec, or None for a bond without limit.
+        start: What holds the bar at the first point.
+        end: What holds the bar at the last point.
+    """
+
+    kind: ClassVar[str] = "embedded_bar"
+    points: tuple[tuple[float, ...], ...]
+    hosts: tuple[str, ...]
+    material: str
+    section: str
+    bond: str | None = None
+    start: BarEnd = BarEnd.FREE
+    end: BarEnd = BarEnd.FREE
+
+    def __post_init__(self) -> None:
+        if not is_a(self.points, (tuple, list)) or len(self.points) < 2:
+            msg = f"EmbeddedBar.points must be two or more points, got {self.points!r}"
+            raise SpecError(msg)
+        points = tuple(
+            check_vector(p, what=f"EmbeddedBar.points[{i}]") for i, p in enumerate(self.points)
+        )
+        for i, (a, b) in enumerate(pairwise(points)):
+            if a == b:
+                msg = f"EmbeddedBar.points[{i}] and [{i + 1}] are the same point {a}"
+                raise SpecError(msg)
+        object.__setattr__(self, "points", points)
+        hosts = check_names(self.hosts, what="EmbeddedBar.hosts")
+        if not hosts:
+            msg = "EmbeddedBar.hosts must not be empty"
+            raise SpecError(msg)
+        object.__setattr__(self, "hosts", hosts)
+        check_name(self.material, what="EmbeddedBar.material")
+        check_name(self.section, what="EmbeddedBar.section")
+        if self.bond is not None:
+            check_name(self.bond, what="EmbeddedBar.bond")
+        object.__setattr__(self, "start", _bar_end(self.start, what="EmbeddedBar.start"))
+        object.__setattr__(self, "end", _bar_end(self.end, what="EmbeddedBar.end"))
+
+
+def _bar_end(value: str, *, what: str) -> BarEnd:
+    try:
+        return BarEnd(value)
+    except ValueError:
+        msg = f"{what} must be one of {[e.value for e in BarEnd]}, got {value!r}"
+        raise SpecError(msg) from None

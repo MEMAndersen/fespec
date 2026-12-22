@@ -2,7 +2,18 @@
 
 [Plan](README.md) | Prev: [S8](s8-couplings.md) | Next: [later](s8-later.md)
 
-Plan only; to be reviewed before building. Reinforcement bars that cross host elements and
+Built (format 0.6). [Couplings](../18-couplings.md#embedded-bars) describes the result; the plan
+below is kept as reviewed. What changed when building it:
+
+- Bond is a material kind, `Bond(fb)`, not a registry of its own. It reuses names, JSON and
+  partial factors.
+- Bar ends are `start` and `end`, each `"free"` (default) or `"anchored"`; no anchorage registry.
+- Parts outside every host are always an error. The option to accept them waits for a case that
+  needs it.
+- Added `Bar.perimeter`, which the bond limit needs.
+- Segments are compared with ReCoDeAn's in isostat, together with the results.
+
+Reinforcement bars that cross host elements and
 domains freely, as ReCoDeAn `TriEmbeddedBar` does.
 
 ## Spec

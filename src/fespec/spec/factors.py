@@ -23,6 +23,7 @@ from fespec.spec.materials import Material, MohrCoulomb, Steel
 from fespec.spec.names import check_name
 
 __all__ = [
+    "BondPartialFactors",
     "ConcretePartialFactors",
     "MohrCoulombPartialFactors",
     "PartialFactorSet",
@@ -117,6 +118,18 @@ class SteelPartialFactors(PartialFactors):
         elif self.fyc != self.fy:
             fyc = material.fy / self.fyc
         return replace(material, fy=material.fy / self.fy, fyc=fyc)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BondPartialFactors(PartialFactors):
+    """Partial factors for `Bond`.
+
+    Attributes:
+        fb: Divides the bond strength ``fb``.
+    """
+
+    kind: ClassVar[str] = "bond"
+    fb: float = 1.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

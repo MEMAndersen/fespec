@@ -48,7 +48,7 @@ class ElementTable:
 
     Attributes:
         source: The mesh-wide table of this element type (`MeshIndex.tables`), shared.
-        rows: ``(m,)`` rows into ``source``, ascending.
+        rows: ``(m,)`` rows into ``source``; ascending in domains and overlays.
     """
 
     source: TypeTable

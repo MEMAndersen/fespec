@@ -6,8 +6,8 @@ A general, plain-data **model specification** for finite element models, built o
 through shapemesh labels. A resolver turns spec + mesh into validated numpy tables that an
 FE code (FELA, FESA, ...) consumes.
 
-Status: alpha. The spec, JSON codec, domains, DOF layout, supports, loads and kinematic
-couplings are implemented. Versions below 1.0 may change the API between minor releases; see
+Status: alpha. The spec, JSON codec, domains, DOF layout, supports, loads, kinematic
+couplings and embedded bars are implemented. Versions below 1.0 may change the API between minor releases; see
 the [changelog](https://github.com/MEMAndersen/fespec/blob/main/CHANGELOG.md).
 
 ## Install

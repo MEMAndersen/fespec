@@ -1,19 +1,26 @@
 """Resolve couplings (docs/18-couplings.md)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
 from fespec._repr import compact_repr
-from fespec.resolve.domains import MAX_TAGS
+from fespec.resolve.domains import MAX_TAGS, ResolvedDomain
+from fespec.resolve.embedded import ResolvedEmbeddedBar, resolve_embedded_bar
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, frozen
 from fespec.resolve.selection import select_rows
-from fespec.spec.couplings import Coupling, KinematicCoupling
+from fespec.spec.couplings import Coupling, EmbeddedBar, KinematicCoupling
+from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
 from fespec.targets import point_selector
 from fespec.validation.collector import Collector
 from fespec.validation.issues import Ref
 
-__all__ = ["ResolvedCoupling", "ResolvedKinematicCoupling", "resolve_couplings"]
+__all__ = [
+    "ResolvedCoupling",
+    "ResolvedKinematicCoupling",
+    "resolve_couplings",
+]
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -42,13 +49,22 @@ class ResolvedKinematicCoupling:
         return compact_repr(self)
 
 
-type ResolvedCoupling = ResolvedKinematicCoupling
+type ResolvedCoupling = ResolvedKinematicCoupling | ResolvedEmbeddedBar
 
 
 def resolve_couplings(
-    spec: ModelSpec, index: MeshIndex, out: Collector
+    spec: ModelSpec,
+    index: MeshIndex,
+    domains: tuple[ResolvedDomain, ...],
+    out: Collector,
+    *,
+    materials: Mapping[str, Material] | None = None,
 ) -> tuple[ResolvedCoupling, ...]:
-    """Resolve fespec's coupling kinds. Other registered kinds are left to the consumer."""
+    """Resolve fespec's coupling kinds. Other registered kinds are left to the consumer.
+
+    ``materials`` replaces ``spec.materials`` by name, e.g. with filled-in defaults.
+    """
+    materials = spec.materials if materials is None else materials
     resolved: list[ResolvedCoupling] = []
     for name, coupling in spec.couplings.items():
         ref = ("couplings", name)
@@ -56,6 +72,12 @@ def resolve_couplings(
             item = _kinematic(name, coupling, index, out, ref)
             if item is not None:
                 resolved.append(item)
+        elif isinstance(coupling, EmbeddedBar):
+            bar = resolve_embedded_bar(
+                name, coupling, spec, index, out, domains=domains, materials=materials
+            )
+            if bar is not None:
+                resolved.append(bar)
         else:
             _unresolved(coupling, out, ref)
     return tuple(resolved)

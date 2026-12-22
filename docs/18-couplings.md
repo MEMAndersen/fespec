@@ -8,7 +8,7 @@ share mesh nodes are already connected and need no coupling.
 | kind | Data | Example |
 |---|---|---|
 | `kinematic` | `target` selector (curve or surface), `point` label, `components` | ReCoDeAn curve-to-point connection, column head, load introduction |
-| `embedded_bar` | bar path or domain, `hosts`, bond, anchorage (S9, planned) | ReCoDeAn discrete bars crossing a disc |
+| `embedded_bar` | bar `points`, `hosts`, `material`, `section`, `bond`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
 | `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |
@@ -38,17 +38,61 @@ Rotation terms enter only for rotations in `components`. A disc target node carr
 so `(ux, uy, rz)` gives two rows per node with the lever arm in the `ux`/`uy` rows. Like
 `fespec.integrate` it assumes a Lagrange layout (midside node DOFs on their edge).
 
-## Embedded bars (S9, planned)
+## Embedded bars
 
-Non-conforming: the bar is not part of the host mesh and may cross elements and domains. See
-[S9](impl/s9-embedded-bars.md). Two levels:
+`EmbeddedBar(points, hosts, material, section, bond=None, start="free", end="free")` is a
+reinforcement bar that is not part of the mesh and crosses its host elements freely.
 
-- Spec `EmbeddedBar`: the bar (a polyline), the host domains it may lie in, a bond
-  model and an anchorage per bar end. fespec stores and validates these; it does not
-  interpret bond laws.
-- Resolved: the bar split into segments, each inside one host element, with the host
-  element type and row and the parametric coordinates of the segment ends in that host. A
-  segment on a host element boundary keeps every host it touches, flagged as shared.
+```python
+materials={"C30": Concrete(...), "B500": Steel(fy=500.0), "ribbed": Bond(fb=3.0)},
+sections={"t200": Thickness(t=0.2), "3d20": Bar.round(0.020, count=3)},
+couplings={
+    "tie": EmbeddedBar(
+        points=((0.05, 0.05), (4.0, 0.05)),
+        hosts=("beam",),
+        material="B500",
+        section="3d20",
+        bond="ribbed",
+        end=BarEnd.ANCHORED,
+    )
+},
+```
+
+- `points` is a polyline. Give a curved bar as enough short pieces.
+- `hosts` names the domains the bar lies in, of dim 2 or 3. A part of the bar outside all of
+  them is an error (`coupling.outside`).
+- `bond` names a [`Bond`](13-materials.md#bond) material, or None for a bond without limit. The
+  bond stress acts on the bar surface, so along a segment of length `L` with a linear stress
+
+  ```
+  |sigma(end) - sigma(start)| * area <= fb * perimeter * L
+  ```
+
+  with the perimeter from the [section](14-sections.md) (`Bar.bond_perimeter`).
+- `start` and `end` say what holds the bar at its first and last point. A `free` end has zero
+  stress and builds it up through bond; an `anchored` end (hook, plate, or a lap outside the
+  model) can carry stress at the end itself.
+
+fespec stores and validates these and finds the segments. The solver writes the constraints and
+owns any bar unknowns.
+
+Resolved: `ResolvedEmbeddedBar` (`model.embedded_bars`) with the bar split into segments that
+each lie in one host element, in order along the bar and without gaps:
+
+```
+points (s, 2, 3), lengths (s,), stations (s + 1,), pieces (s,)
+blocks[host domain][element type]: BarHosts
+    segments (n,)        # segment of each (segment, host) pair
+    elements             # ElementTable of the host elements, same order
+    xi (n, 2, dim)       # parametric coordinates of the segment ends in the host
+    primary (n,)         # True on one host per segment
+```
+
+A segment along an element edge or face touches several host elements and has one row for each.
+`hosts.subset(hosts.primary)` puts every segment in exactly one. Which one does not matter when
+the hosts share their DOFs on that edge. Hosts count as straight-sided, as in
+`shapemesh.segment_polylines`, which finds the segments. They are not saved: `resolve` computes
+them from the mesh and the spec.
 
 A bar meshed into its host (shapemesh fragments a labelled line into the surface) is
 conforming and needs no coupling: it is a 1D domain sharing vertex and edge slots with the host

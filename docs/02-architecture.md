@@ -19,7 +19,7 @@ ModelSpec
   sections:       dict[name, Section]
   domains:        dict[name, Domain]          # label -> formulation + material + section
   overlays:       dict[name, Overlay]          # additive data, e.g. smeared reinforcement
-  couplings:      dict[name, Coupling]    # kinematic (S8), embedded_bar (S9)
+  couplings:      dict[name, Coupling]    # kinematic, embedded_bar
   frames:         dict[name, Frame]       # local bases for supports and loads
   supports:       dict[name, Support]
   load_cases:     dict[name, LoadCase]
@@ -63,7 +63,8 @@ fespec/
 1. Read node table and element blocks from the mesh.
 2. Resolve all selectors to row sets ([mesh-link](10-mesh-link.md)).
 3. Resolve domains to element tables and per-element material/section indices.
-4. Resolve couplings; kinematic coupling points add their components.
+4. Resolve couplings; kinematic coupling points add their components, embedded bars are split
+   by host element.
 5. Build DOF layout per node from the formulations active at that node and the reference
    nodes.
 6. Resolve supports and loads against that layout.

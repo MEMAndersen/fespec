@@ -7,10 +7,12 @@ from fespec.kinematics import CONJUGATE, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
-from fespec.spec.couplings import KinematicCoupling
+from fespec.spec.couplings import EmbeddedBar, KinematicCoupling
 from fespec.spec.loads import Load, Per
+from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
+from fespec.spec.sections import Bar
 from fespec.spec.selectors import Selector
 from fespec.targets import overlay_dims
 from fespec.validation.collector import Collector
@@ -65,6 +67,7 @@ def _references(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             _ref(out, ("overlays", name, "material"), material, spec.materials)
+    _coupling_references(spec, out)
     for name, frame in spec.frames.items():
         outward: object = getattr(frame, "outward_from", None)
         if isinstance(outward, str):
@@ -83,6 +86,17 @@ def _references(spec: ModelSpec, out: Collector) -> None:
     for name, factor_set in spec.factors.items():
         for material in factor_set.materials:
             _ref(out, ("factors", name, "materials", material), material, spec.materials)
+
+
+def _coupling_references(spec: ModelSpec, out: Collector) -> None:
+    for name, coupling in spec.couplings.items():
+        if isinstance(coupling, EmbeddedBar):
+            ref = ("couplings", name)
+            for host in coupling.hosts:
+                _ref(out, (*ref, "hosts"), host, spec.domains)
+            _ref(out, (*ref, "material"), coupling.material, spec.materials)
+            _ref(out, (*ref, "bond"), coupling.bond, spec.materials)
+            _ref(out, (*ref, "section"), coupling.section, spec.sections)
 
 
 def _need_frame(
@@ -165,6 +179,9 @@ def _factors_cover(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             used.append(material)
+    for coupling in spec.couplings.values():
+        if isinstance(coupling, EmbeddedBar):
+            used += [m for m in (coupling.material, coupling.bond) if m is not None]
     for name, analysis in spec.analyses.items():
         factor_set = spec.factors.get(analysis.factors) if analysis.factors else None
         if factor_set is None:
@@ -289,6 +306,33 @@ def _couplings(spec: ModelSpec, regs: Registries, used: list[Formulation], out: 
                         f"coupling components must be global; {comp!r} is not one of "
                         f"{sorted(known)}",
                     )
+        elif isinstance(coupling, EmbeddedBar):
+            _embedded_bar(coupling, spec, regs, ref, out)
+
+
+def _embedded_bar(
+    bar: EmbeddedBar, spec: ModelSpec, regs: Registries, ref: tuple[str | int, ...], out: Collector
+) -> None:
+    material = spec.materials.get(bar.material)
+    if isinstance(material, Bond):
+        out.error("material.kind", (*ref, "material"), "the bar needs its own material, got a bond")
+    bond = spec.materials.get(bar.bond) if bar.bond is not None else None
+    if bond is not None and not isinstance(bond, Bond):
+        out.error("material.kind", (*ref, "bond"), f"expected a bond material, got {bond.kind!r}")
+    section = spec.sections.get(bar.section)
+    if section is not None and not isinstance(section, Bar):
+        out.error("section.kind", (*ref, "section"), f"expected a bar, got {section.kind!r}")
+    for host in bar.hosts:
+        domain = spec.domains.get(host)
+        if domain is None or domain.formulation not in regs.formulations:
+            continue
+        dim = regs.formulations.get(domain.formulation).dim
+        if dim < 2:
+            out.error(
+                "coupling.host_dim",
+                (*ref, "hosts"),
+                f"a bar can be embedded in domains of dim 2 or 3; {host!r} has dim {dim}",
+            )
 
 
 def _point_components(spec: ModelSpec) -> set[str]:

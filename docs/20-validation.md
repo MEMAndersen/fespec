@@ -66,6 +66,12 @@ S8: stage 2 `component.unknown` for non-global coupling components; mesh stage
 `coupling.point` (the point selects not exactly one node), warning `coupling.unresolved` (a
 consumer coupling kind fespec passes through).
 
+S9 (embedded bars): `ref.dangling` covers hosts, material, section and bond; stage 2
+`material.kind` and `section.kind` when they are of the wrong kind, `coupling.host_dim` (a host
+that is not of dim 2 or 3); mesh stage `coupling.outside` (part of the bar lies in no host, with
+the coordinates) and `coupling.host_type` (element types that bars cannot be split by, e.g.
+prisms). `factors.not_covered` also looks at the bar's material and bond.
+
 S5: `dof.count_conflict` (formulations sharing an entity declare different slot counts),
 `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,
 `frame.not_covering`, `frame.plane`, `frame.degenerate`, `frame.ambiguous`,

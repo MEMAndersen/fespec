@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -126,7 +126,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
-    { name = "shapemesh", specifier = ">=0.3" },
+    { name = "shapemesh", specifier = ">=0.4" },
 ]
 
 [package.metadata.requires-dev]
@@ -325,15 +325,15 @@ wheels = [
 
 [[package]]
 name = "shapemesh"
-version = "0.3.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gmsh" },
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/66/e3/471d9079e967c562f3446390bca61ab77873e08a329e063c485a348f2082/shapemesh-0.3.0.tar.gz", hash = "sha256:086b7c71b9aa758a38aa07311adf69c5248beffc5f9d8e2bf0d835708e28b932", size = 116795, upload-time = "2026-11-10T17:49:13.905Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/6f/23d601907d22436952481065062dab6a7693b18844b74e06834e3f8b74a1/shapemesh-0.4.0.tar.gz", hash = "sha256:dea711ba010aa8af0e599cca98529a88f6a0e30b5a6707664ca838b76cbe0d44", size = 140377, upload-time = "2026-12-18T20:23:36.206Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/81/38cc334963e7694057762a4c53a8a5ba548ba15e05d52e8d19fb7fb3b184/shapemesh-0.3.0-py3-none-any.whl", hash = "sha256:84a256eaf5d51340250c2bb4575210d677c76a1079b99c25f63d1cf34a2b3382", size = 51529, upload-time = "2026-11-10T17:49:12.471Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/e7/922b416c465cabaebe9d467a7fd1a05f0f3177d599bfdfd7aab4aac3ea19/shapemesh-0.4.0-py3-none-any.whl", hash = "sha256:7e61782936f5b8140fa1c8dfcf2ada5063fcfc1f114cad098f6eb76865f87248", size = 65335, upload-time = "2026-12-18T20:23:35.069Z" },
 ]
 
 [[package]]
