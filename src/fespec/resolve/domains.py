@@ -111,12 +111,15 @@ class ElementTable:
 class ResolvedDomain:
     """A domain with its element tables and looked-up spec objects.
 
-    Its repr names the formulation instead of printing it, and gives each table as a count.
+    ``material`` is the characteristic material, or the design material in a view from
+    `ResolvedModel.for_analysis`; ``material_name`` is its key in ``spec.materials`` either
+    way. Its repr names the formulation instead of printing it, and gives each table as a count.
     """
 
     name: str
     formulation: Formulation
     material: Material
+    material_name: str
     section: Section | None
     options: Mapping[str, JsonValue]
     blocks: Mapping[ElementType, ElementTable]
@@ -143,7 +146,8 @@ class ResolvedOverlay:
     Attributes:
         name: Overlay name in the spec.
         overlay: The spec item.
-        material: Its material, if it names one.
+        material: Its material, if it names one (design values in an analysis view).
+        material_name: Its key in ``spec.materials``, if it names one.
         blocks: Host domain name to element tables. Rows in each table are a subset of that
             domain's rows of the same type.
     """
@@ -151,6 +155,7 @@ class ResolvedOverlay:
     name: str
     overlay: Overlay
     material: Material | None
+    material_name: str | None
     blocks: Mapping[str, Mapping[ElementType, ElementTable]]
 
     @override
@@ -167,15 +172,24 @@ def _tags(table_tags: IntArray, rows: IntArray) -> tuple[int, ...]:
 
 
 def resolve_domains(
-    spec: ModelSpec, index: MeshIndex, regs: Registries, out: Collector
+    spec: ModelSpec,
+    index: MeshIndex,
+    regs: Registries,
+    out: Collector,
+    *,
+    materials: Mapping[str, Material] | None = None,
 ) -> tuple[ResolvedDomain, ...]:
-    """Resolve every domain; check accepted types, planarity, overlaps and gaps."""
+    """Resolve every domain; check accepted types, planarity, overlaps and gaps.
+
+    ``materials`` replaces ``spec.materials`` by name, e.g. with filled-in defaults.
+    """
+    materials = spec.materials if materials is None else materials
     resolved: list[ResolvedDomain] = []
     owners: dict[ElementType, IntArray] = {}
     for d, (name, domain) in enumerate(spec.domains.items()):
         ref = ("domains", name)
         selector = domain_selector(domain, regs)
-        material = spec.materials.get(domain.material)
+        material = materials.get(domain.material)
         if selector is None or material is None:
             continue  # reported by spec rules
         formulation = regs.formulations.get(domain.formulation)
@@ -205,6 +219,7 @@ def resolve_domains(
                 name=name,
                 formulation=formulation,
                 material=material,
+                material_name=domain.material,
                 section=section,
                 options=domain.options,
                 blocks=MappingProxyType(blocks),
@@ -287,8 +302,14 @@ def resolve_overlays(
     domains: tuple[ResolvedDomain, ...],
     regs: Registries,
     out: Collector,
+    *,
+    materials: Mapping[str, Material] | None = None,
 ) -> tuple[ResolvedOverlay, ...]:
-    """Resolve overlays, in spec order, and split them by accepting host domain."""
+    """Resolve overlays, in spec order, and split them by accepting host domain.
+
+    ``materials`` replaces ``spec.materials`` by name, e.g. with filled-in defaults.
+    """
+    materials = spec.materials if materials is None else materials
     resolved: list[ResolvedOverlay] = []
     for name, overlay in spec.overlays.items():
         ref = ("overlays", name)
@@ -323,12 +344,13 @@ def resolve_overlays(
                     tags=_tags(index.tables[element_type].tags, rows[element_type][~hit]),
                 )
         material_name: object = getattr(overlay, "material", None)
-        material = spec.materials.get(material_name) if isinstance(material_name, str) else None
+        material = materials.get(material_name) if isinstance(material_name, str) else None
         resolved.append(
             ResolvedOverlay(
                 name=name,
                 overlay=overlay,
                 material=material,
+                material_name=material_name if isinstance(material_name, str) else None,
                 blocks=MappingProxyType({k: MappingProxyType(v) for k, v in blocks.items()}),
             )
         )

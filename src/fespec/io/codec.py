@@ -4,8 +4,9 @@ The document is plain JSON::
 
     {"format": "fespec", "format_version": "0.4", "materials": {...}, ...}
 
-Kinded items (materials, sections, overlays, couplings, frames, distributions) carry
-``"kind"`` and are looked up in the registries. Fields equal to their default are left out.
+Kinded items (materials, sections, overlays, couplings, frames, distributions, partial factors)
+carry ``"kind"`` and are looked up in the registries. Fields equal to their default are left
+out.
 A plain-string target stays a string; selectors are ``{"label": name, "dim": d}``,
 ``{"any_of": [...]}``, ``{"all_of": [...]}`` and ``{"minus": [base, cut]}``.
 
@@ -27,6 +28,7 @@ from fespec.registry import Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.analysis import Analysis
 from fespec.spec.domains import Domain
+from fespec.spec.factors import PartialFactors, PartialFactorSet
 from fespec.spec.loads import Combination, Load, LoadCase
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector, Target
@@ -237,6 +239,8 @@ def _decode_item(collection: str, value: object, ref: Ref, regs: Registries) -> 
         return _kinded(data, kinded[collection], ref)
     if collection == "load_cases":
         return _load_case(data, ref, regs)
+    if collection == "factors":
+        return _factor_set(data, ref, regs)
     plain: dict[str, type[object]] = {
         "domains": Domain,
         "supports": Support,
@@ -335,6 +339,25 @@ def _load_case(data: Json, ref: Ref, regs: Registries) -> LoadCase:
         loads = _obj(data.get(role, {}), (*ref, role))
         roles[role] = {name: _load(v, (*ref, role, name), regs) for name, v in loads.items()}
     return LoadCase(scaled=roles["scaled"], constant=roles["constant"])
+
+
+def _factor_set(data: Json, ref: Ref, regs: Registries) -> PartialFactorSet:
+    unknown = sorted(set(data) - {"kinds", "materials"})
+    if unknown:
+        _fail("doc.unknown_key", (*ref, unknown[0]), f"unknown field(s) {unknown}")
+    raw_kinds = data.get("kinds", [])
+    if not isinstance(raw_kinds, list):
+        _fail("doc.type", (*ref, "kinds"), "must be a list of kinded partial factors")
+    kinds = tuple(
+        _kinded(_obj(v, (*ref, "kinds", i)), regs.partial_factors, (*ref, "kinds", i))
+        for i, v in enumerate(cast("list[object]", raw_kinds))
+    )
+    raw_materials = _obj(data.get("materials", {}), (*ref, "materials"))
+    materials: dict[str, PartialFactors] = {}
+    for name, v in raw_materials.items():
+        entry_ref = (*ref, "materials", name)
+        materials[name] = _kinded(_obj(v, entry_ref), regs.partial_factors, entry_ref)
+    return PartialFactorSet(kinds=kinds, materials=materials)
 
 
 def _load(value: object, ref: Ref, regs: Registries) -> Load:

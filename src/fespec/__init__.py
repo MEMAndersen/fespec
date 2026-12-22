@@ -10,12 +10,19 @@ from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.loads import ResolvedLoad, ResolvedLoadCase
-from fespec.resolve.model import ResolvedModel, resolve
+from fespec.resolve.model import ResolvedModel, design_materials, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.couplings import Coupling, KinematicCoupling
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
+from fespec.spec.factors import (
+    ConcretePartialFactors,
+    MohrCoulombPartialFactors,
+    PartialFactors,
+    PartialFactorSet,
+    SteelPartialFactors,
+)
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import (
     Combination,
@@ -56,6 +63,7 @@ __all__ = [
     "CarrierLayout",
     "Combination",
     "Concrete",
+    "ConcretePartialFactors",
     "Constant",
     "Coupling",
     "Distribution",
@@ -79,8 +87,11 @@ __all__ = [
     "Minus",
     "ModelSpec",
     "MohrCoulomb",
+    "MohrCoulombPartialFactors",
     "Normal",
     "Overlay",
+    "PartialFactorSet",
+    "PartialFactors",
     "Per",
     "Plate",
     "PlateYieldMoments",
@@ -104,12 +115,14 @@ __all__ = [
     "SmearedReinforcement",
     "SpecError",
     "Steel",
+    "SteelPartialFactors",
     "Support",
     "Thickness",
     "Topology",
     "ValidationError",
     "ValidationReport",
     "__version__",
+    "design_materials",
     "formulations",
     "registries",
     "resolve",

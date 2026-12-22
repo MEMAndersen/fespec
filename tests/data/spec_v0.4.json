@@ -286,10 +286,40 @@
       }
     }
   },
+  "factors": {
+    "persistent": {
+      "kinds": [
+        {
+          "kind": "concrete",
+          "fc": 1.5,
+          "ft": 1.5
+        },
+        {
+          "kind": "steel",
+          "fy": 1.15,
+          "fyc": 1.2
+        },
+        {
+          "kind": "mohr_coulomb",
+          "c": 1.25,
+          "tan_phi": 1.25,
+          "ft": 1.4
+        }
+      ],
+      "materials": {
+        "C30": {
+          "kind": "concrete",
+          "fc": 1.3,
+          "ft": 1.3
+        }
+      }
+    }
+  },
   "analyses": {
     "collapse": {
       "kind": "consumer.fela",
-      "loading": "ULS"
+      "loading": "ULS",
+      "factors": "persistent"
     },
     "service": {
       "kind": "consumer.fesa",

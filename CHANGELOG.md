@@ -11,6 +11,14 @@ All notable changes to fespec are recorded here. The format follows
 - `MohrCoulomb` material (`c`, `phi` in radians, optional tension cut-off `ft`) for soil
   limit analysis; `phi = 0` gives Tresca. JSON format version 0.4.
 - `Concrete.k`, the friction parameter of the modified Coulomb criterion, default 4.0.
+- Partial factors on material strengths: `ConcretePartialFactors`, `SteelPartialFactors`,
+  `MohrCoulombPartialFactors` (each with `.uniform(gamma)`), collected in a `PartialFactorSet`
+  under `ModelSpec.factors`. An `Analysis` names its set with `factors=`.
+  `ResolvedModel.for_analysis(name)` returns a view that shares every array and holds design
+  materials (`f_d = f_k / gamma`) on the domains, overlays and `materials`;
+  `fespec.design_materials(spec, name)` gives them without a resolved model. Consumers
+  register factors for their own material kinds in `registries.partial_factors`.
+- `ResolvedDomain.material_name` and `ResolvedOverlay.material_name`.
 
 ## [0.1.0] - 2026-12-18
 
