@@ -66,7 +66,10 @@ ModelSpec(
         "als": Analysis(kind="fela.lower_bound", loading="ALS", factors="accidental"),
     },
 )
-model = fespec.resolve(spec, mesh, analysis="uls")   # domains carry design materials
+model = fespec.resolve(spec, mesh)       # one resolve, characteristic materials
+uls = model.for_analysis("uls")          # view: shares all arrays, design materials
+fc_d = uls.domain("beam").material.fc    # 30 / 1.5, e.g. for a utilization ratio
+als = model.for_analysis("als")          # the same stresses against accidental strengths
 ```
 
 - One `PartialFactors` class per material kind, registered under that kind in
@@ -81,6 +84,11 @@ model = fespec.resolve(spec, mesh, analysis="uls")   # domains carry design mate
   `Concrete.k` pass through (`nu_eff` comes from the characteristic `fck`).
 - `Steel.fyc = None` means "same as `fy`"; with different `fy` and `fyc` factors the design
   `fyc` becomes `fy / gamma_fyc`.
-- Without `analysis=`, or for an analysis without `factors`, `resolve` keeps the materials
-  as given.
+- The general model from `resolve` and a view for an analysis without `factors` keep the
+  materials as given. A view starts again from the spec, so factors never stack.
+- Without a resolved model (e.g. reading a result file), `fespec.design_materials(spec, name)`
+  gives the same design materials by name. A result should store the analysis name, since
+  the factors belong to the analysis, not to the loading.
+- `ResolvedDomain.material_name` and `ResolvedOverlay.material_name` give the material's key
+  in the spec in both the general model and a view.
 - Bond strength factors come with embedded bars (S9).
