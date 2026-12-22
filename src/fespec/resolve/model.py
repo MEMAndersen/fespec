@@ -61,7 +61,8 @@ class ResolvedModel:
         analysis: The analysis of this view (`for_analysis`), or None for the general model.
         materials: Materials by name as the consumer should use them: characteristic in the
             general model, the design values of the analysis's partial factor set in a view
-            from `for_analysis`. Domains and overlays hold these too.
+            from `for_analysis`; derived defaults (`Material.with_defaults`) are filled in
+            either way. Domains and overlays hold these too.
 
     The repr is a summary of counts and names; print a field to see more of it.
     """
@@ -228,7 +229,7 @@ def run_resolve(
     check_spec(spec, regs, out)
     if not out.report().ok:
         return None
-    materials = dict(spec.materials)
+    materials = {name: m.with_defaults() for name, m in spec.materials.items()}
     index = MeshIndex(mesh)
     domains = resolve_domains(spec, index, regs, out, materials=materials)
     overlays = resolve_overlays(spec, index, domains, regs, out, materials=materials)
@@ -270,8 +271,9 @@ def design_materials(spec: ModelSpec, analysis: str) -> dict[str, Material]:
     """Materials by name with the partial factors of ``analysis`` applied (f_d = f_k / gamma).
 
     For a spec without a resolved model, e.g. a result file; with one, use
-    `ResolvedModel.for_analysis`. An analysis without ``factors`` gives the materials
-    unchanged.
+    `ResolvedModel.for_analysis`. Derived defaults are filled in first
+    (`Material.with_defaults`, e.g. ``Concrete.Gc``); an analysis without ``factors`` gives
+    these without factors.
 
     Args:
         spec: The spec.
@@ -284,7 +286,7 @@ def design_materials(spec: ModelSpec, analysis: str) -> dict[str, Material]:
         known = ", ".join(sorted(spec.analyses)) or "none defined"
         msg = f"unknown analysis {analysis!r} (known: {known})"
         raise KeyError(msg)
-    materials = dict(spec.materials)
+    materials = {name: m.with_defaults() for name, m in spec.materials.items()}
     set_name = spec.analyses[analysis].factors
     if set_name is None:
         return materials

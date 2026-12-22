@@ -8,6 +8,9 @@ All notable changes to fespec are recorded here. The format follows
 
 ### Added
 
+- FESA moduli: `Concrete.Hc`, `Concrete.Gc`, `Concrete.Hgc` and `Steel.Hs`, with
+  `Gc = 0.5 Ec` and `Hgc = 0.5 Hc` filled in by `Material.with_defaults()` and `resolve`.
+  JSON format version 0.5.
 - `MohrCoulomb` material (`c`, `phi` in radians, optional tension cut-off `ft`) for soil
   limit analysis; `phi = 0` gives Tresca. JSON format version 0.4.
 - `Concrete.k`, the friction parameter of the modified Coulomb criterion, default 4.0.
