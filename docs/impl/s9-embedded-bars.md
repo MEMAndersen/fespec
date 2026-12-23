@@ -13,7 +13,7 @@ below is kept as reviewed. What changed when building it:
 - Parts outside every host are always an error. The option to accept them waits for a case that
   needs it.
 - `Bar` takes a diameter and count, or an area and perimeter; the bond limit needs both.
-- Segments are compared with ReCoDeAn's in isostat, together with the results.
+- Segments are compared with ReCoDeAn's in the analysis code that uses them, together with the results.
 
 Reinforcement bars that cross host elements and
 domains freely, as ReCoDeAn `TriEmbeddedBar` does.
