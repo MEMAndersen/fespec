@@ -7,8 +7,8 @@ share mesh nodes are already connected and need no coupling.
 
 | kind | Data | Example |
 |---|---|---|
-| `kinematic` | `target` selector (curve or surface), `point` label, `components` | ReCoDeAn curve-to-point connection, column head, load introduction |
-| `embedded_bars` | `lines` (one per bar), `hosts` with their bond, `material`, `section`, `start`, `end` | ReCoDeAn discrete bars crossing a disc |
+| `kinematic` | `target` selector (curve or surface), `point` label, `components` | curve-to-point connection, column head, load introduction |
+| `embedded_bars` | `lines` (one per bar), `hosts` with their bond, `material`, `section`, `start`, `end` | discrete bars crossing a disc |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
 | `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |

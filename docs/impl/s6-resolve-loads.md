@@ -1,10 +1,10 @@
 # S6 Resolve: loads
 
-[Plan](README.md) | Prev: [S5](s5-resolve-dofs.md) | Next: [S7](s7-plato-port.md)
+[Plan](README.md) | Prev: [S5](s5-resolve-dofs.md) | Next: [S7](s7-plate-port.md)
 
 ## Build
 
-- `resolve/paths.py`: port plato line path resolution.
+- `resolve/paths.py`: line path resolution.
 - `resolve/loads.py`: distributions evaluated at element nodes, `ResolvedLoad`,
   `ResolvedLoadCase` (scaled/constant), combinations.
 - Optional helper: consistent nodal loads for linear Lagrange elements

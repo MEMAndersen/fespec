@@ -97,7 +97,7 @@ action both carry, and no `tie` coupling covers the entity. The rule:
 - Uses only declarations and topology (entity to adjacent elements). Numerical checks that need
   element math, such as a loaded row that assembles to zero, stay in the consumer.
 
-## Carry over from plato
+## Checks for plates
 
 Overlap message with labels and tags, wrong-dim label lookup, line path branch/closed checks,
 XY-plane check (now per formulation).

@@ -2,7 +2,7 @@
 
 [Index](../README.md) | Prev: [mesh-link](10-mesh-link.md) | Next: [formulations](12-formulations.md)
 
-The core must not hard-wire `(w, theta_x, theta_y)` like plato does. Instead a small
+The core must not hard-wire `(w, theta_x, theta_y)`, as a plate-only code can. Instead a small
 vocabulary of **kinematic components**, and each formulation declares which it uses and
 where they live.
 
@@ -14,7 +14,7 @@ A kinematic component is a generalized displacement paired with a conjugate load
 | Formulation | Role of a component |
 |---|---|
 | Displacement FE (elastic, FESA) | unknown |
-| Stress-based FELA lower bound / FESA (ReCoDeAn) | label of an equilibrium row (virtual displacement) |
+| Stress-based FELA lower bound / FESA | label of an equilibrium row (virtual displacement) |
 | FELA upper bound | velocity unknown |
 
 Stress variables, material-point unknowns and other internal variables belong to the
@@ -63,7 +63,7 @@ dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY)}                            # TRI3 d
 dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY), Carrier.EDGE: Slots(Dof.UX, Dof.UY)}  # TRI6 disc
 dofs={Carrier.EDGE: Slots(Dof.UN, Dof.UT1, count=2)}                    # strict lower bound TRI3
 dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY, Dof.UZ), Carrier.FACE: Slots(Dof.UN)}  # TET4 normal traction
-dofs={Carrier.VERTEX: Slots(Dof.UZ, Dof.RX, Dof.RY)}                    # plato Specht plate
+dofs={Carrier.VERTEX: Slots(Dof.UZ, Dof.RX, Dof.RY)}                    # Specht plate
 dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY), Carrier.CELL: Slots(Dof.UX, Dof.UY)}  # bubble node
 ```
 
@@ -106,7 +106,7 @@ type patterns and no per-side copies.
 |---|---|
 | Disc TRI3 in XY | vertex `ux uy` |
 | Disc TRI6 in XY | vertex `ux uy`, edge `ux uy` |
-| Kirchhoff plate in XY | vertex `uz rx ry` (plato `w theta_x theta_y`; sign mapping documented in the formulation) |
+| Kirchhoff plate in XY | vertex `uz rx ry` (plate theory `w theta_x theta_y`; sign mapping documented in the formulation) |
 | Solid TET10 | vertex `ux uy uz`, edge `ux uy uz` |
 | Shell | vertex `ux uy uz rx ry rz` (drilling `rz` optional) |
 | Strict lower bound disc TRI3 | edge `un ut1`, count 2 |

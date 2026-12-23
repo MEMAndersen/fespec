@@ -26,7 +26,7 @@ Load(
 | Distribution | Data | Note |
 |---|---|---|
 | `Constant()` | none | |
-| `LinearAlongPath(path_start, end)` | start point; `components` are start values, `end` the end values | port plato |
+| `LinearAlongPath(path_start, end)` | start point; `components` are start values, `end` the end values | plate line loads |
 | `LinearField(origin, gradient)` | value = v * (1 + g . (x - x0)) | hydrostatic, wind |
 | `Tabulated(...)` | later | |
 
@@ -46,7 +46,7 @@ LoadCase(
 )
 ```
 
-Kept from plato (`SCALEABLE` / `NON_SCALEABLE`), moved from each load to the case so one
+The split belongs to the case and not to each load, so one
 load definition can be reused in either role.
 
 ## Combinations

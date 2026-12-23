@@ -7,10 +7,10 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q | Question | Leaning |
 |---|---|---|
 | Q1 | Package name | Decision: fespec (2026-12-05) |
-| Q2 | Frozen dataclasses + own codec, or pydantic models? | dataclasses (plato style, no dependency, numpy-free spec); pydantic only if validation code grows large |
+| Q2 | Frozen dataclasses + own codec, or pydantic models? | dataclasses (no dependency, numpy-free spec); pydantic only if validation code grows large |
 | Q3 | Registry: entry points, explicit `register_*` calls, or both? | both; entry points for discovery |
 | Q4 | Smeared reinforcement: section layer or domain overlay? | Decision: overlay (2026-12-06, S2) |
-| Q5 | Plate DOF convention: map plato `(w, theta_x, theta_y)` to `(uz, rx, ry)` with which signs? | document in plate formulation; core stays neutral |
+| Q5 | Plate DOF convention: map plate theory `(w, theta_x, theta_y)` to `(uz, rx, ry)` with which signs? | document in plate formulation; core stays neutral |
 | Q6 | Should resolve integrate loads to nodal vectors for standard Lagrange elements? | Decision: optional `fespec.integrate.nodal_loads` (2026-12-06, S6) |
 | Q7 | Builder API on top of plain data (`spec.add_domain(...)`)? | yes, thin, after M1 |
 | Q8 | Does shapemesh need entity adjacency / element-to-entity maps upstream? | likely yes for `Boundary` selector and per-entity data |
@@ -23,4 +23,4 @@ Record the decision inline when settled (`Decision: ...`, date).
 | Q15 | Trace declarations: are free labels per action (`traces: Mapping[str, str]`, default from the carriers that hold each core component) enough, or do some pairs need a compatibility table, e.g. "P1 is a subspace of P2, so allow it one way"? | free labels and equality first; add a subspace relation only when a consumer needs it |
 | Q16 | `tie` shape: `source`/`target` selectors, or just the interface selector, with the two sides taken from the domains? Does it carry a material (interface capacity)? | interface selector plus optional material; sides from topology |
 | Q17 | Local rotations `rn rt1 rt2` / moments `mn mt1 mt2`: should a formulation with `rx ry` (or `mx my`) accept the local names implicitly, as `un` is supported on global `ux uy uz`, or must it list `mn mt1 mt2` in `load_components`? | implicit for supports (as today for `un`); explicit in `load_components` for loads, so `load_components_by_per` still narrows them ([local rotations](impl/local-rotations.md)) |
-| Q18 | Should edge-slope components of consumers (plato's equilibrium plate `wn0 wn1`) become `rt1` edge slots (`count=2`), so traces and supports use core names? | not in the local rotations stage; revisit with `Formulation.traces` (S13) |
+| Q18 | Should edge-slope components of consumers (an equilibrium plate's `wn0 wn1`) become `rt1` edge slots (`count=2`), so traces and supports use core names? | not in the local rotations stage; revisit with `Formulation.traces` (S13) |

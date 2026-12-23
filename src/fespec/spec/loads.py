@@ -57,7 +57,7 @@ class Constant(Distribution):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LinearAlongPath(Distribution):
-    """Linear in arc length along an open line chain (plato line loads).
+    """Linear in arc length along an open line chain.
 
     ``Load.components`` are the values at ``path_start``; ``end`` gives the values at the
     other end. Components missing from ``end`` keep their start value.

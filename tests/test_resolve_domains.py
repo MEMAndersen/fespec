@@ -41,7 +41,7 @@ def test_r1_tables_match_the_mesh(r1: ModelSpec, r1m: Mesh, regs: Registries):
     assert list(plate.blocks) == [ElementType.TRI3]
     table = plate.blocks[ElementType.TRI3]
     view = r1m.blocks_by_type()[ElementType.TRI3]
-    # Same tables plato's assemble_model built: all TRI3, connectivity in node rows.
+    # All TRI3, connectivity in node rows.
     assert_array_equal(table.rows, np.arange(len(view.element_tags)))
     assert_array_equal(table.connectivity, view.connectivity)
     assert_array_equal(table.tags, view.element_tags)

@@ -23,7 +23,7 @@ Requires Python 3.13 or newer. Gmsh comes in through shapemesh.
 ```
 shapemesh shapes --build()--> Mesh
                                |
-ModelSpec (plain data) --------+--> resolve() --> ResolvedModel --> solver (plato, ReCoDeAn, ...)
+ModelSpec (plain data) --------+--> resolve() --> ResolvedModel --> solver (consumer package)
                                        |
                                   ValidationReport
 ```

@@ -56,12 +56,12 @@ meaning, never the mesh.
 | `index.node_rows(rows)` | `ndarray` (sorted, unique) |
 
 A missing label is `label.missing`; a label that exists in another dim is `label.dim` and the
-message lists the dims it has (plato's wrong-dim lookup).
+message lists the dims it has.
 
 ## Line paths
 
-Line loads and bars sometimes need an ordered, oriented chain. Port plato's
-`resolve_line_load_path`: build adjacency, require one open (or closed, if flagged) chain,
+Line loads and bars sometimes need an ordered, oriented chain. Resolve
+the path in one place: build adjacency, require one open (or closed, if flagged) chain,
 orient from `path_start`, return cumulative arc length. Branches are an error.
 
 ## Gaps in shapemesh to raise upstream

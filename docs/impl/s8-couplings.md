@@ -1,6 +1,6 @@
 # S8 Couplings
 
-[Plan](README.md) | Prev: [S7](s7-plato-port.md) | Next: [S9](s9-embedded-bars.md)
+[Plan](README.md) | Prev: [S7](s7-plate-port.md) | Next: [S9](s9-embedded-bars.md)
 
 ## Build
 

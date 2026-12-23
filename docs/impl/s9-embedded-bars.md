@@ -13,10 +13,10 @@ below is kept as reviewed. What changed when building it:
 - Parts outside every host are always an error. The option to accept them waits for a case that
   needs it.
 - `Bar` takes a diameter and count, or an area and perimeter; the bond limit needs both.
-- Segments are compared with ReCoDeAn's in isostat, together with the results.
+- Segments are compared with the RC solver's together with the results, not in fespec.
 
 Reinforcement bars that cross host elements and
-domains freely, as ReCoDeAn `TriEmbeddedBar` does.
+domains freely.
 
 ## Spec
 
@@ -63,7 +63,7 @@ A pure mesh function, e.g. `segment_path(mesh, points, host_rows) -> Segments`:
   its host domain and the solver decides what it supports.
 
 - Bond DOFs: fespec gives segments plus bond and anchorage data; the solver owns any bar
-  unknowns (slip or bar stresses), as ReCoDeAn does with `BarStressTensor`. A fespec carrier
+  unknowns (slip or bar stresses). A fespec carrier
   for segment points can come later if two solvers need the same.
 
 ## Implementation plan
@@ -96,9 +96,9 @@ format change; a minor release so fespec can depend on it).
    two distinct points.
 3. Resolve: one locator per host element type limited to the host domains' rows; segments
    with host domain per host entry; `coupling.outside` error with coordinates unless allowed.
-4. Tests: R4 against ReCoDeAn's segment table, a bar crossing two host domains, a bar on an
+4. Tests: R4 against the RC solver's segment table, a bar crossing two host domains, a bar on an
    element edge, a bar leaving the host.
 
 ## Tests
 
-R4 (R3 plus discrete bars, FESA) and the R6 bars, compared against ReCoDeAn segment tables.
+R4 (R3 plus discrete bars, FESA) and the R6 bars, compared against the RC solver's segment tables.

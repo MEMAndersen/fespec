@@ -84,7 +84,7 @@ ResolvedLoad
 - Material and section stay as spec objects (small). Per-element arrays only where values vary.
 - A consumer can build its own global DOF numbering from `dof_layout`; the default one is
   provided for convenience.
-- plato's `Model` becomes a special case: one domain, TRI3, components `uz rx ry`.
+- A plate-only model is a special case: one domain, TRI3, components `uz rx ry`.
 
 ## Repr
 

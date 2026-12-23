@@ -3,13 +3,13 @@
 [Plan](README.md) | [Later](s8-later.md)
 
 Plan only; to be reviewed before building. Not numbered yet: a small stage that can go
-before or after S10. Asked for while checking how plato's Specht plate could hold the slope
+before or after S10. Asked for while checking how a Specht plate could hold the slope
 across a skew edge.
 
 ## Why
 
 fespec has local translations `un ut1 ut2` (conjugates `fn ft1 ft2`), but rotations are global
-only (`rx ry rz`). A plate whose rotations are global vertex components (plato's Specht
+only (`rx ry rz`). A plate whose rotations are global vertex components (the Specht
 triangle) therefore cannot:
 
 - hold only the slope across an edge that is not along x or y (a skew symmetry line, or a
@@ -62,7 +62,7 @@ it is `w_,t`, which `w` already determines along a supported edge.
 This is the trap that came up during planning: the "normal moment" of plate theory is the
 moment **about the tangent**, not about `un`. The docs and the plate helpers in consumers must
 say so. fespec stays neutral and names rotations by their axis only. A consumer helper turns
-the plate quantities into these components with the right sign: plato would add
+the plate quantities into these components with the right sign: a plate solver would add
 `normal_slope(target, frame)` and `edge_moment(target, value, frame)`.
 
 ## Supports
@@ -132,12 +132,12 @@ the plate quantities into these components with the right sign: plato would add
 ## Reference check
 
 Quarter of a simply supported square plate (exact load 4.8 for the
-[plato](https://github.com/MEMAndersen/plato) test case), rotated by 30 deg. Two edges are
+plate solver's test case), rotated by 30 deg. Two edges are
 simply supported and the two symmetry edges use `Support.symmetry_in` with a `Normal` frame.
-plato's Specht load factor must match the axis-aligned model with `Support.symmetry(t, "x")`
+The Specht load factor must match the axis-aligned model with `Support.symmetry(t, "x")`
 and `"y"`: to solver tolerance when the mesh is the same mesh rotated (node coordinates
 rotated), and within the mesh difference when the rotated geometry is meshed again. This test
-lives in plato. In fespec, the support rows of the rotated model match the
+lives in the plate solver. In fespec, the support rows of the rotated model match the
 axis-aligned rows rotated by 30 deg.
 
 ## Out of scope
@@ -145,4 +145,4 @@ axis-aligned rows rotated by 30 deg.
 - Shell drilling (`rn` on a face) is allowed by the vocabulary, but no reference case needs it
   yet.
 - Kinematic couplings with local components.
-- Rewriting plato's equilibrium element edge slots (`wn0 wn1`) as `rt1` slots (Q18).
+- Rewriting an equilibrium plate element's edge slots (`wn0 wn1`) as `rt1` slots (Q18).

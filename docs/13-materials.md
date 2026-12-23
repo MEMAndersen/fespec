@@ -24,14 +24,14 @@ class Material(Protocol):   # registered types, frozen dataclasses
 |---|---|---|
 | `linear_elastic` | `E, nu, density?` | FESA all |
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
-| `mohr_coulomb` | `c, phi, ft?` | FELA soils (isostat); `phi` in radians, `phi = 0` is Tresca |
-| `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
-| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
+| `mohr_coulomb` | `c, phi, ft?` | FELA soils; `phi` in radians, `phi = 0` is Tresca |
+| `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | FELA plates |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | FELA/FESA concrete (`nu_eff` is the effectiveness factor `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
 | `steel` | `fy, fyc?, Es?, eps_u?, Hs?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 | `bond` | `fb` | [embedded bars](18-couplings.md#embedded-bars) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
-for isostat's plane strain soil problems (format 0.4) and `Bond` with embedded bars (format 0.6).
+for plane strain soil problems (format 0.4) and `Bond` with embedded bars (format 0.6).
 The others wait for a reference case.
 
 Plane strain versus plane stress is a property of the formulation, not of the material: a
@@ -42,7 +42,7 @@ Consumers add their own kinds. Core ships only what has a reference case.
 
 ## FESA moduli
 
-Serviceability analysis by complementary energy (ReCoDeAn, isostat) splits each stress into an
+Serviceability analysis by complementary energy splits each stress into an
 elastic and a hardening part, so concrete and steel carry hardening moduli next to their
 elastic ones (format 0.5):
 
@@ -72,7 +72,7 @@ that needs a richer bond law can subclass `Bond` under its own kind.
 ## Composite / reinforced materials
 
 Reinforced concrete is **not** one material. It is a domain with a concrete material plus
-reinforcement layers (see [domains](15-domains.md)). This removes ReCoDeAn's need to merge
+reinforcement layers (see [domains](15-domains.md)). This removes the need to merge
 shape-overlap combinations into one parameter object at runtime.
 
 ## Partial factors

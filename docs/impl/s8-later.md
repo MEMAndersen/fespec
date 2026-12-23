@@ -8,6 +8,6 @@ own stage file then.
 | Stage | Content | Reference |
 |---|---|---|
 | S10 | Solids, `SelfWeight`, entry point discovery | R6 |
-| S11 | Port ReCoDeAn `ProblemDefinition` | ReCoDeAn examples |
+| S11 | Port the RC solver | its examples |
 | S12 | Edge/face carriers ([Q11](../41-open-questions.md)) | lower-bound edge equilibrium unit case |
 | S13 | Shells, mixed models: `Formulation.traces`, `interface.trace_mismatch`, `tie` coupling | R7, R8 |
