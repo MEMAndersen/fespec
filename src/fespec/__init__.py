@@ -51,7 +51,7 @@ from fespec.spec.supports import Support
 from fespec.validate import validate
 from fespec.validation.issues import Issue, Severity, ValidationReport
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "CONJUGATE",
     "LOAD_FACTOR",
