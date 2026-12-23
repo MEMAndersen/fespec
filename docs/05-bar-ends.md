@@ -46,6 +46,26 @@ Take a vertical edge that is held in `ux` only, and a bar that meets it at an an
 - **Continued:** both parts go to the point. If the point is held in x only, `F * ey` goes back to
   the concrete through the coupled edge, spread over the whole edge.
 
+## Loaded edges
+
+Take an edge with a line load and no coupling. The host nodes at the tip have an equilibrium
+equation of their own, so the end matters:
+
+- **Anchored.** The load on the edge equals the stress of the concrete plus `F` at the tip. The bar
+  takes part of the load straight from the edge, but how much depends on the mesh size, because `F`
+  is a point force.
+- **Continued.** The load on the edge equals the stress of the concrete alone. `F` equals the load
+  on the coupling point: without a load or support there, `F = 0` and the bar acts as a free one.
+- **Free.** The same as continued without anything on the point.
+
+What to use:
+
+| The load is | Model it as |
+|---|---|
+| A pressure on the concrete face | the line load and `BarEnd.FREE` |
+| Section forces `N`, `M`, with an unknown share in the bars | couple the edge to a point, load the point, and use `Continued` to it; the solver finds the shares |
+| Section forces with a known share in the bars | the concrete share as a line load, the bar force on a point that the edge is not coupled to, and `Continued` to that point |
+
 ## Symmetry lines
 
 At a symmetry line the edge is held at right angles to the line. For a bar that crosses at a right
