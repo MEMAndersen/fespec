@@ -6,8 +6,8 @@ A general, plain-data **model specification** for finite element models, built o
 through shapemesh labels. A resolver turns spec + mesh into validated numpy tables that an
 FE code (FELA, FESA, ...) consumes.
 
-Status: alpha. The spec, JSON codec, domains, DOF layout, supports, loads and kinematic
-couplings are implemented. Versions below 1.0 may change the API between minor releases; see
+Status: alpha. The spec, JSON codec, domains, DOF layout, supports, loads, kinematic
+couplings and embedded bars are implemented. Versions below 1.0 may change the API between minor releases; see
 the [changelog](https://github.com/MEMAndersen/fespec/blob/main/CHANGELOG.md).
 
 ## Install
@@ -105,6 +105,7 @@ concept.
 | 02 | [architecture](https://github.com/MEMAndersen/fespec/blob/main/docs/02-architecture.md) | Layers, modules, data flow |
 | 03 | [authoring](https://github.com/MEMAndersen/fespec/blob/main/docs/03-authoring.md) | Writing specs: levels, defaults, enums |
 | 04 | [tooling](https://github.com/MEMAndersen/fespec/blob/main/docs/04-tooling.md) | uv, ruff, pyright, pytest, CI |
+| 05 | [bar ends](https://github.com/MEMAndersen/fespec/blob/main/docs/05-bar-ends.md) | Modelling notes: free, anchored and continued bars, skewed bars, symmetry lines |
 | 10 | [mesh-link](https://github.com/MEMAndersen/fespec/blob/main/docs/10-mesh-link.md) | Labels, selectors |
 | 11 | [dofs](https://github.com/MEMAndersen/fespec/blob/main/docs/11-dofs.md) | Kinematic components, carriers |
 | 12 | [formulations](https://github.com/MEMAndersen/fespec/blob/main/docs/12-formulations.md) | Element/formulation registry |

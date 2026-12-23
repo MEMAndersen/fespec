@@ -12,7 +12,15 @@ from typing import ClassVar, Self, override
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, check_positive
 
-__all__ = ["Concrete", "LinearElastic", "Material", "MohrCoulomb", "PlateYieldMoments", "Steel"]
+__all__ = [
+    "Bond",
+    "Concrete",
+    "LinearElastic",
+    "Material",
+    "MohrCoulomb",
+    "PlateYieldMoments",
+    "Steel",
+]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -177,6 +185,24 @@ class Steel(Material):
         _optional_positive(self.eps_u, what="Steel.eps_u")
         if self.Hs is not None:
             _hardening(self.Hs, self.Es, what="Steel.Hs", elastic="Es")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Bond(Material):
+    """Bond that a host, such as concrete, offers the bars embedded in it (`EmbeddedBars`).
+
+    The bond stress acts on the bar surface, so the bar force changes by at most
+    ``fb * perimeter`` per unit length (`Bar.total_perimeter`).
+
+    Attributes:
+        fb: Bond strength, positive.
+    """
+
+    kind: ClassVar[str] = "bond"
+    fb: float
+
+    def __post_init__(self) -> None:
+        check_positive(self.fb, what="Bond.fb")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

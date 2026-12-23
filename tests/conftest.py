@@ -9,11 +9,15 @@ from shapemesh import ElementType, Line, Mesh, MeshSettings, Point, Rectangle, V
 from fespec import Analysis as AnalysisItem
 from fespec import (
     AnalysisKind,
+    Bar,
+    BarEnd,
+    Bond,
     Carrier,
     Combination,
     Concrete,
     Dof,
     Domain,
+    EmbeddedBars,
     Formulation,
     KinematicCoupling,
     Label,
@@ -118,6 +122,24 @@ def r3_spec() -> ModelSpec:
         },
         combinations={"ULS": Combination(factors={"LC1": 1.5})},
         analyses={"lb": AnalysisItem(kind=FELA.name, loading="ULS")},
+    )
+
+
+def r4_spec() -> ModelSpec:
+    """R4: R3 plus a discrete bar along the bottom, with a bond strength."""
+    r3 = r3_spec()
+    return r3.with_(
+        materials={**r3.materials, "C30_bond": Bond(fb=3.0)},
+        sections={**r3.sections, "2d20": Bar(diameter=0.02, count=2)},
+        couplings={
+            "tie": EmbeddedBars(
+                lines=[((0.05, 0.13), (4.0, 0.13))],
+                hosts={"beam": "C30_bond"},
+                material="B500",
+                section="2d20",
+                end=BarEnd.ANCHORED,
+            )
+        },
     )
 
 

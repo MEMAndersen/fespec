@@ -11,9 +11,10 @@ Consumers register at import time::
 from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
-from fespec.spec.couplings import Coupling, KinematicCoupling
+from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.domains import Overlay, SmearedReinforcement
 from fespec.spec.factors import (
+    BondPartialFactors,
     ConcretePartialFactors,
     MohrCoulombPartialFactors,
     PartialFactors,
@@ -22,6 +23,7 @@ from fespec.spec.factors import (
 from fespec.spec.frames import Basis, Frame, Normal
 from fespec.spec.loads import Constant, Distribution, LinearAlongPath
 from fespec.spec.materials import (
+    Bond,
     Concrete,
     LinearElastic,
     Material,
@@ -113,17 +115,23 @@ class Registries:
     def with_builtins(cls) -> "Registries":
         """A fresh set holding only fespec's own item types."""
         regs = cls()
-        for material in (LinearElastic, PlateYieldMoments, Concrete, Steel, MohrCoulomb):
+        for material in (LinearElastic, PlateYieldMoments, Concrete, Steel, Bond, MohrCoulomb):
             regs.materials.register(material)
         for section in (Thickness, Plate, Bar):
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.couplings.register(KinematicCoupling)
+        regs.couplings.register(EmbeddedBars)
         regs.frames.register(Basis)
         regs.frames.register(Normal)
         for distribution in (Constant, LinearAlongPath):
             regs.distributions.register(distribution)
-        for factors in (ConcretePartialFactors, SteelPartialFactors, MohrCoulombPartialFactors):
+        for factors in (
+            ConcretePartialFactors,
+            SteelPartialFactors,
+            BondPartialFactors,
+            MohrCoulombPartialFactors,
+        ):
             regs.partial_factors.register(factors)
         return regs
 

@@ -28,9 +28,11 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | plato |
 | `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | ReCoDeAn (`nu_eff` is ReCoDeAn's effectiveness `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
 | `steel` | `fy, fyc?, Es?, eps_u?, Hs?` | bars, reinforcement layers (`fyc=None` means `fy`) |
+| `bond` | `fb` | [embedded bars](18-couplings.md#embedded-bars) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
-for isostat's plane strain soil problems (format 0.4). The others wait for a reference case.
+for isostat's plane strain soil problems (format 0.4) and `Bond` with embedded bars (format 0.6).
+The others wait for a reference case.
 
 Plane strain versus plane stress is a property of the formulation, not of the material: a
 consumer registers e.g. a plane strain disc formulation and uses `MohrCoulomb` with it. A
@@ -57,6 +59,15 @@ elastic ones (format 0.5):
   `ResolvedModel.materials`. The checks run on the effective values.
 - A broken rule is a `SpecError` from the constructor (`doc.value` when reading JSON).
 - Moduli are stiffnesses, so partial factors leave them alone.
+
+## Bond
+
+`Bond(fb)` is the bond strength a host such as concrete offers the bars in it, a stress on the bar
+surface. It belongs to the host, not to the bar steel, so an
+[embedded bar](18-couplings.md#embedded-bars) names one per host domain. It is a material of its
+own rather than a field on `Concrete` because bars in the same concrete can differ (ribbed or
+plain, good or poor casting position) and because it then has its own partial factor. A consumer
+that needs a richer bond law can subclass `Bond` under its own kind.
 
 ## Composite / reinforced materials
 
@@ -95,7 +106,8 @@ als = model.for_analysis("als")          # the same stresses against accidental 
 - One `PartialFactors` class per material kind, registered under that kind in
   `registries.partial_factors`. Fields are named after the material field they divide and
   default to 1.0: `ConcretePartialFactors(fc, ft)`, `SteelPartialFactors(fy, fyc)`,
-  `MohrCoulombPartialFactors(c, tan_phi, ft)` (EN 1997 factors `tan(phi)`, not `phi`).
+  `BondPartialFactors(fb)`, `MohrCoulombPartialFactors(c, tan_phi, ft)` (EN 1997 factors
+  `tan(phi)`, not `phi`).
 - Every factor must be >= 1. Unknown fields are rejected when reading JSON.
 - A `PartialFactorSet` holds at most one entry per kind in `kinds`, plus overrides by
   material name in `materials`. A material with no entry keeps factor 1.0; an analysis using
@@ -111,4 +123,3 @@ als = model.for_analysis("als")          # the same stresses against accidental 
   the factors belong to the analysis, not to the loading.
 - `ResolvedDomain.material_name` and `ResolvedOverlay.material_name` give the material's key
   in the spec in both the general model and a view.
-- Bond strength factors come with embedded bars (S9).

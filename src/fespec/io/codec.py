@@ -2,7 +2,7 @@
 
 The document is plain JSON::
 
-    {"format": "fespec", "format_version": "0.5", "materials": {...}, ...}
+    {"format": "fespec", "format_version": "0.6", "materials": {...}, ...}
 
 Kinded items (materials, sections, overlays, couplings, frames, distributions, partial factors)
 carry ``"kind"`` and are looked up in the registries. Fields equal to their default are left
@@ -27,6 +27,7 @@ from fespec.registries import default as default_registries
 from fespec.registry import Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.analysis import Analysis
+from fespec.spec.couplings import BarEnd, Continued
 from fespec.spec.domains import Domain
 from fespec.spec.factors import PartialFactors, PartialFactorSet
 from fespec.spec.loads import Combination, Load, LoadCase
@@ -39,7 +40,7 @@ from fespec.validation.issues import Ref
 __all__ = ["FORMAT_VERSION", "load_spec", "save_spec", "spec_from_dict", "spec_to_dict"]
 
 FORMAT = "fespec"
-FORMAT_VERSION = "0.5"
+FORMAT_VERSION = "0.6"
 """Current document version, ``MAJOR.MINOR``. See docs/format-history.md."""
 
 type Json = dict[str, Any]
@@ -286,6 +287,8 @@ def _field(field_type: object, value: object, ref: Ref) -> object:
         return _selector(value, ref)
     if field_type == _OPTIONS:
         return value  # JSON values as written: lists stay lists, matching ``JsonValue``
+    if field_type == BarEnd | Continued and isinstance(value, dict):
+        return _plain(Continued, cast("Json", value), ref)
     return _thaw(value)
 
 

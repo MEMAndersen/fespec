@@ -48,5 +48,5 @@ Overlay(
 
 ## Embedded line domains
 
-Discrete bars lie inside a 2D/3D host domain. They are an `embedded_bar`
-[coupling](18-couplings.md) to their hosts, not an overlay (S9, planned).
+Discrete bars lie inside a 2D/3D host domain. They are an `embedded_bars`
+[coupling](18-couplings.md) to their hosts, not an overlay.

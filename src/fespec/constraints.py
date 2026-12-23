@@ -92,7 +92,8 @@ def kinematic_constraints(model: ResolvedModel) -> ConstraintRows:
     node_dofs = NodeDofs(model)
     out = _Rows()
     for k, coupling in enumerate(model.couplings):
-        _add_coupling(model, coupling, k, node_dofs, out)
+        if isinstance(coupling, ResolvedKinematicCoupling):
+            _add_coupling(model, coupling, k, node_dofs, out)
     empty_i = np.empty(0, dtype=np.intp)
     return ConstraintRows(
         rows=frozen(np.concatenate([empty_i, *out.rows])),

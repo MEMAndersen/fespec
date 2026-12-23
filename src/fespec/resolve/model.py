@@ -10,9 +10,14 @@ from shapemesh import ElementType, Mesh
 
 from fespec._repr import value_repr
 from fespec.errors import ValidationError
+from fespec.kinematics import Carrier, Dof
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
-from fespec.resolve.couplings import ResolvedCoupling, resolve_couplings
+from fespec.resolve.couplings import (
+    ResolvedCoupling,
+    ResolvedKinematicCoupling,
+    resolve_couplings,
+)
 from fespec.resolve.dofs import DofLayout, build_layout
 from fespec.resolve.domains import (
     ElementTable,
@@ -21,9 +26,10 @@ from fespec.resolve.domains import (
     resolve_domains,
     resolve_overlays,
 )
+from fespec.resolve.embedded import ResolvedEmbeddedBars, warn_free_ends
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
-from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
+from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex
 from fespec.resolve.selection import entities
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
@@ -62,7 +68,7 @@ class ResolvedModel:
         materials: Materials by name as the consumer should use them: characteristic in the
             general model, the design values of the analysis's partial factor set in a view
             from `for_analysis`; derived defaults (`Material.with_defaults`) are filled in
-            either way. Domains and overlays hold these too.
+            either way. Domains, overlays and embedded bars hold these too.
 
     The repr is a summary of counts and names; print a field to see more of it.
     """
@@ -182,7 +188,7 @@ class ResolvedModel:
         """A view of this model for analysis ``name``, with design materials.
 
         The view shares every table and array with this model (mesh index, topology, DOF
-        layout, supports, loads); only the materials on domains, overlays and
+        layout, supports, loads); only the materials on domains, overlays, embedded bars and
         ``materials`` change to ``f_d = f_k / gamma`` from the analysis's partial factor set,
         and ``loading()`` defaults to the analysis's loading. An analysis without
         ``factors`` gives the characteristic materials. Calling it on a view starts again from
@@ -203,13 +209,28 @@ class ResolvedModel:
             o if o.material_name is None else replace(o, material=materials[o.material_name])
             for o in self.overlays
         )
+        couplings = tuple(
+            c.with_materials(materials) if isinstance(c, ResolvedEmbeddedBars) else c
+            for c in self.couplings
+        )
         return replace(
             self,
             domains=domains,
             overlays=overlays,
+            couplings=couplings,
             analysis=name,
             materials=MappingProxyType(materials),
         )
+
+    @property
+    def kinematic_couplings(self) -> tuple[ResolvedKinematicCoupling, ...]:
+        """The kinematic couplings among ``couplings``, in spec order."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedKinematicCoupling))
+
+    @property
+    def embedded_bars(self) -> tuple[ResolvedEmbeddedBars, ...]:
+        """The groups of embedded bars among ``couplings``, in spec order."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedEmbeddedBars))
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""
@@ -234,8 +255,12 @@ def run_resolve(
     domains = resolve_domains(spec, index, regs, out, materials=materials)
     overlays = resolve_overlays(spec, index, domains, regs, out, materials=materials)
     topology = build_topology(index, domains)
-    couplings = resolve_couplings(spec, index, out)
-    points = [(np.array([c.point], dtype=np.intp), c.components) for c in couplings]
+    couplings = resolve_couplings(spec, index, domains, out, materials=materials)
+    points = [
+        (np.array([c.point], dtype=np.intp), c.components)
+        for c in couplings
+        if isinstance(c, ResolvedKinematicCoupling)
+    ]
     layout = build_layout(index, topology, domains, out, points)
     frames = resolve_frames(spec, index, topology, domains, out)
     complete = len(domains) == len(spec.domains) and len(points) == sum(
@@ -244,6 +269,11 @@ def run_resolve(
     supports = resolve_supports(
         spec, index, topology, layout, frames, out=out, check_components=complete
     )
+    bars = [c for c in couplings if isinstance(c, ResolvedEmbeddedBars)]
+    if bars:
+        held = _held_nodes(layout, supports, couplings, len(index.nodes))
+        for group in bars:
+            warn_free_ends(group, held, out)
     cases, combinations = resolve_load_cases(
         spec, index, domains, frames, out, extra=points, check_components=complete
     )
@@ -265,6 +295,26 @@ def run_resolve(
         report=out.report(),
         materials=MappingProxyType(materials),
     )
+
+
+def _held_nodes(
+    layout: DofLayout,
+    supports: ResolvedSupports,
+    couplings: tuple[ResolvedCoupling, ...],
+    n_nodes: int,
+) -> dict[str, BoolArray]:
+    """Per global translation, True on the nodes that a global support or a coupling holds."""
+    supported = np.zeros(layout.size + 1, dtype=bool)  # the last entry is for missing DOFs (-1)
+    supported[supports.restrained] = True
+    supported[supports.prescribed] = True
+    every = np.arange(n_nodes, dtype=np.intp)
+    held: dict[str, BoolArray] = {}
+    for comp in (Dof.UX, Dof.UY, Dof.UZ):
+        held[comp] = supported[layout.dofs(Carrier.VERTEX, every, comp)].any(axis=1)
+        for coupling in couplings:
+            if isinstance(coupling, ResolvedKinematicCoupling) and comp in coupling.components:
+                held[comp][coupling.nodes] = True
+    return held
 
 
 def design_materials(spec: ModelSpec, analysis: str) -> dict[str, Material]:

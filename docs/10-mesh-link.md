@@ -1,6 +1,6 @@
 # 10 Mesh link
 
-[Index](../README.md) | Prev: [tooling](04-tooling.md) | Next: [dofs](11-dofs.md)
+[Index](../README.md) | Prev: [bar ends](05-bar-ends.md) | Next: [dofs](11-dofs.md)
 
 ## Labels
 

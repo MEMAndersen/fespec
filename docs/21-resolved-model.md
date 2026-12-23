@@ -16,7 +16,8 @@ ResolvedModel
   dof_layout: DofLayout           # per carrier: components, counts, table; dof(carrier, row, comp, slot)
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
-  couplings: tuple[ResolvedKinematicCoupling]   # fespec kinds only
+  couplings: tuple[ResolvedKinematicCoupling | ResolvedEmbeddedBars]   # fespec kinds only
+  kinematic_couplings, embedded_bars            # the couplings of one kind
   supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
   load_cases: dict[name, ResolvedLoadCase]
   combinations: dict[name, ResolvedLoadCase]   # loads carry term factors
@@ -58,6 +59,13 @@ ResolvedOverlay
   name, overlay, material, material_name   # material as in model.materials
   blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
+ResolvedEmbeddedBars    # see 18-couplings.md
+  name, coupling, material, section            # material and bonds as in model.materials
+  bonds: dict[host domain name, Bond | None], bond_strengths (s,)
+  offsets (n_bars + 1,), bars (s,)             # segments of each bar, bar of each segment
+  points (s, 2, 3), lengths (s,), stations (s, 2), pieces (s,)
+  blocks: dict[host domain name, dict[ElementType, BarHosts(segments, elements, xi, primary)]]
+
 ResolvedLoadCase
   name, scaled, constant: tuple[ResolvedLoad]
 ResolvedLoad
@@ -93,7 +101,8 @@ the screen. The resolved objects print short instead (`fespec._repr`):
 
 - Every other resolved dataclass (`TypeTable`, `Topology`, `ElementEntities`, `DofLayout`,
   `CarrierLayout`, `ResolvedLoadCase`, `ResolvedLoad`, `ResolvedFrame`, `ResolvedSupports`,
-  `Projection`, `ResolvedKinematicCoupling`, `ResolvedOverlay`, `LinePath`, `ConstraintRows`,
+  `Projection`, `ResolvedKinematicCoupling`, `ResolvedEmbeddedBars`, `BarHosts`,
+  `ResolvedOverlay`, `LinePath`, `ConstraintRows`,
   `NodalLoads`) prints its fields with each array as dtype and shape, e.g. `int64[86, 3]`,
   mappings as plain dicts, string enums as their value and other enums by name.
 - `ElementTable` prints as `ElementTable(TRI6, count=86)`, without its shared mesh table.

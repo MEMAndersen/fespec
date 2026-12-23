@@ -6,9 +6,11 @@ TRI6 is the edge of its node ``3 + k``. Faces of 3D cells are oriented outwards.
 
 from dataclasses import dataclass
 
+import numpy as np
+import numpy.typing as npt
 from shapemesh import ElementType
 
-__all__ = ["ReferenceCell", "reference_cell"]
+__all__ = ["ReferenceCell", "corner_weights", "reference_cell"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,3 +54,32 @@ def reference_cell(element_type: ElementType) -> ReferenceCell:
             return cell
     msg = f"no reference cell for {element_type.name}"
     raise ValueError(msg)
+
+
+_QUAD = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], dtype=np.float64)
+_CORNERS = {
+    "quad": _QUAD,
+    "hex": np.array([[*xy, z] for z in (-1, 1) for xy in _QUAD.tolist()], dtype=np.float64),
+}
+"""Corner coordinates of the reference cells on ``[-1, 1]``."""
+
+
+def corner_weights(
+    element_type: ElementType, xi: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    """Linear shape functions of the corner nodes, i.e. of the straight-sided element.
+
+    Args:
+        element_type: A triangle, quadrilateral, tetrahedron or hexahedron of any order.
+        xi: ``(n, dim)`` parametric coordinates on gmsh's reference element.
+
+    Returns:
+        ``(n, vertices)`` weights that sum to one per row.
+    """
+    family = reference_cell(element_type).family
+    if family in {"tri", "tet"}:
+        return np.concatenate([1.0 - xi.sum(axis=1, keepdims=True), xi], axis=1)
+    if family not in _CORNERS:
+        msg = f"no corner weights for {element_type.name}"
+        raise ValueError(msg)
+    return np.prod(0.5 * (1.0 + _CORNERS[family] * xi[:, None, :]), axis=2)

@@ -1,6 +1,6 @@
 # 04 Tooling
 
-[Index](../README.md) | Prev: [authoring](03-authoring.md) | Next: [mesh-link](10-mesh-link.md)
+[Index](../README.md) | Prev: [authoring](03-authoring.md) | Next: [bar ends](05-bar-ends.md)
 
 All configuration lives in [pyproject.toml](../pyproject.toml). Baseline is shapemesh's setup,
 tightened where a spec library benefits.

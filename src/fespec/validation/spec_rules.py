@@ -1,5 +1,6 @@
 """Validation stages 1 (spec only) and 2 (registry), see docs/20-validation.md."""
 
+import math
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 
@@ -7,10 +8,12 @@ from fespec.kinematics import CONJUGATE, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
-from fespec.spec.couplings import KinematicCoupling
+from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.loads import Load, Per
+from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
+from fespec.spec.sections import Bar
 from fespec.spec.selectors import Selector
 from fespec.targets import overlay_dims
 from fespec.validation.collector import Collector
@@ -19,6 +22,9 @@ __all__ = ["LOCAL_COMPONENTS", "check_spec"]
 
 LOCAL_COMPONENTS = frozenset({Dof.UN, Dof.UT1, Dof.UT2, LoadComp.FN, LoadComp.FT1, LoadComp.FT2})
 """Components that only make sense in a frame."""
+DIRECTION_TOL = 1e-9
+"""A bar has no force in a direction below this share of its unit direction."""
+_TRANSLATIONS = (Dof.UX, Dof.UY, Dof.UZ)
 
 
 def check_spec(spec: ModelSpec, registries: Registries, out: Collector) -> None:
@@ -65,6 +71,7 @@ def _references(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             _ref(out, ("overlays", name, "material"), material, spec.materials)
+    _coupling_references(spec, out)
     for name, frame in spec.frames.items():
         outward: object = getattr(frame, "outward_from", None)
         if isinstance(outward, str):
@@ -83,6 +90,20 @@ def _references(spec: ModelSpec, out: Collector) -> None:
     for name, factor_set in spec.factors.items():
         for material in factor_set.materials:
             _ref(out, ("factors", name, "materials", material), material, spec.materials)
+
+
+def _coupling_references(spec: ModelSpec, out: Collector) -> None:
+    for name, coupling in spec.couplings.items():
+        if isinstance(coupling, EmbeddedBars):
+            ref = ("couplings", name)
+            for host, bond in coupling.hosts.items():
+                _ref(out, (*ref, "hosts"), host, spec.domains)
+                _ref(out, (*ref, "hosts", host, "bond"), bond, spec.materials)
+            _ref(out, (*ref, "material"), coupling.material, spec.materials)
+            _ref(out, (*ref, "section"), coupling.section, spec.sections)
+            for side, end in (("start", coupling.start), ("end", coupling.end)):
+                if isinstance(end, Continued):
+                    _ref(out, (*ref, side, "coupling"), end.coupling, spec.couplings)
 
 
 def _need_frame(
@@ -165,6 +186,9 @@ def _factors_cover(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             used.append(material)
+    for coupling in spec.couplings.values():
+        if isinstance(coupling, EmbeddedBars):
+            used += [m for m in (coupling.material, *coupling.hosts.values()) if m is not None]
     for name, analysis in spec.analyses.items():
         factor_set = spec.factors.get(analysis.factors) if analysis.factors else None
         if factor_set is None:
@@ -289,6 +313,81 @@ def _couplings(spec: ModelSpec, regs: Registries, used: list[Formulation], out: 
                         f"coupling components must be global; {comp!r} is not one of "
                         f"{sorted(known)}",
                     )
+        elif isinstance(coupling, EmbeddedBars):
+            _embedded_bars(coupling, spec, regs, ref, out)
+
+
+def _continued(
+    group: EmbeddedBars, side: str, coupling: Coupling, ref: tuple[str | int, ...], out: Collector
+) -> None:
+    """The coupling must be able to take the force of every bar that continues into it."""
+    if not isinstance(coupling, KinematicCoupling):
+        out.error(
+            "coupling.continued",
+            (*ref, side, "coupling"),
+            f"bars can continue into a kinematic coupling, not into {coupling.kind!r}",
+        )
+        return
+    needed: set[str] = set()
+    for line in group.lines:
+        tip, inner = (line[0], line[1]) if side == "start" else (line[-1], line[-2])
+        length = math.dist(tip, inner)
+        for comp, a, b in zip(_TRANSLATIONS, tip, inner, strict=True):
+            if abs(a - b) > DIRECTION_TOL * length:
+                needed.add(comp.value)
+    missing = sorted(needed - set(coupling.components))
+    if missing:
+        out.error(
+            "coupling.continued",
+            (*ref, side, "coupling"),
+            f"the bars pull in {missing}, which the coupling does not carry "
+            f"(components {list(coupling.components)})",
+        )
+
+
+def _embedded_bars(
+    group: EmbeddedBars,
+    spec: ModelSpec,
+    regs: Registries,
+    ref: tuple[str | int, ...],
+    out: Collector,
+) -> None:
+    material = spec.materials.get(group.material)
+    if isinstance(material, Bond):
+        out.error(
+            "material.kind", (*ref, "material"), "the bars need their own material, got a bond"
+        )
+    section = spec.sections.get(group.section)
+    if section is not None and not isinstance(section, Bar):
+        out.error("section.kind", (*ref, "section"), f"expected a bar, got {section.kind!r}")
+    limited = any(bond is not None for bond in group.hosts.values())
+    if limited and isinstance(section, Bar) and section.total_perimeter is None:
+        out.error(
+            "section.perimeter",
+            (*ref, "section"),
+            f"bar section {group.section!r} needs a diameter or a perimeter for its bond strength",
+        )
+    for side, end in (("start", group.start), ("end", group.end)):
+        if isinstance(end, Continued) and end.coupling in spec.couplings:
+            _continued(group, side, spec.couplings[end.coupling], ref, out)
+    for host, bond_name in group.hosts.items():
+        bond = spec.materials.get(bond_name) if bond_name is not None else None
+        if bond is not None and not isinstance(bond, Bond):
+            out.error(
+                "material.kind",
+                (*ref, "hosts", host, "bond"),
+                f"expected a bond material, got {bond.kind!r}",
+            )
+        domain = spec.domains.get(host)
+        if domain is None or domain.formulation not in regs.formulations:
+            continue
+        dim = regs.formulations.get(domain.formulation).dim
+        if dim < 2:
+            out.error(
+                "coupling.host_dim",
+                (*ref, "hosts"),
+                f"bars can be embedded in domains of dim 2 or 3; {host!r} has dim {dim}",
+            )
 
 
 def _point_components(spec: ModelSpec) -> set[str]:

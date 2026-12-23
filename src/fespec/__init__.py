@@ -8,15 +8,17 @@ from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.resolve.couplings import ResolvedCoupling, ResolvedKinematicCoupling
 from fespec.resolve.dofs import CarrierLayout, DofLayout
 from fespec.resolve.domains import ElementTable, ResolvedDomain, ResolvedOverlay
+from fespec.resolve.embedded import BarHosts, ResolvedEmbeddedBars
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.loads import ResolvedLoad, ResolvedLoadCase
 from fespec.resolve.model import ResolvedModel, design_materials, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
-from fespec.spec.couplings import Coupling, KinematicCoupling
+from fespec.spec.couplings import BarEnd, Continued, Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
 from fespec.spec.factors import (
+    BondPartialFactors,
     ConcretePartialFactors,
     MohrCoulombPartialFactors,
     PartialFactors,
@@ -34,6 +36,7 @@ from fespec.spec.loads import (
     Per,
 )
 from fespec.spec.materials import (
+    Bond,
     Concrete,
     LinearElastic,
     Material,
@@ -58,13 +61,18 @@ __all__ = [
     "AnalysisKind",
     "AnyOf",
     "Bar",
+    "BarEnd",
+    "BarHosts",
     "Basis",
+    "Bond",
+    "BondPartialFactors",
     "Carrier",
     "CarrierLayout",
     "Combination",
     "Concrete",
     "ConcretePartialFactors",
     "Constant",
+    "Continued",
     "Coupling",
     "Distribution",
     "Dof",
@@ -72,6 +80,7 @@ __all__ = [
     "Domain",
     "ElementEntities",
     "ElementTable",
+    "EmbeddedBars",
     "FespecError",
     "Formulation",
     "Frame",
@@ -101,6 +110,7 @@ __all__ = [
     "RegistryError",
     "ResolvedCoupling",
     "ResolvedDomain",
+    "ResolvedEmbeddedBars",
     "ResolvedFrame",
     "ResolvedKinematicCoupling",
     "ResolvedLoad",
