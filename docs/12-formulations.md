@@ -84,7 +84,7 @@ Spec fields are typed `str`. Two ways to write it, equal after construction:
 
 ```python
 formulation="disc.stress.tri6"                 # plain string
-formulation=recodean.Formulations.DISC_TRI6    # consumer StrEnum, autocompletes
+formulation=rc.Formulations.DISC_TRI6          # consumer StrEnum, autocompletes
 ```
 
 Passing the `Formulation` object itself was dropped in S2: a `str | Formulation` field reads
@@ -95,8 +95,8 @@ should export a `StrEnum` of its names. See [authoring](03-authoring.md).
 
 ## Why names not classes
 
-Spec stays plain data and JSON safe. ReCoDeAn stored classes (`TriElement`,
-`FELAReinforcedConcretePlaneStress`) and had to map class names back on load.
+Spec stays plain data and JSON safe. A spec that stores classes has to
+map class names back on load, and breaks when a class is renamed.
 
 ## Analysis kinds
 

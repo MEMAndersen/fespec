@@ -14,7 +14,7 @@
 
 ## Tests
 
-R1 (TRI3 plate) and R3 (TRI6 disc) tables. Compare R1 with plato `assemble_model` output.
+R1 (TRI3 plate) and R3 (TRI6 disc) tables. Compare R1 with the plate solver's tables.
 
 ## Pause
 

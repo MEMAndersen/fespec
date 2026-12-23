@@ -51,8 +51,8 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 - Edge and face carriers have their own canonical orientation ([dofs](11-dofs.md#carriers)); a
   support with a frame fixes their `un ut1 ut2` directly, and a prescribed value takes the
   sign of the frame axis against the canonical one.
-- Covers skew supports, normal-only supports on curved boundaries, and ReCoDeAn
-  `UN`, `UXL UYL RZL`.
+- Covers skew supports, normal-only supports on curved boundaries, and
+  supports in a local frame.
 
 ## Rules
 
@@ -73,5 +73,5 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 ## Later
 
 - Springs (`Spring(target, stiffness={"uz": k})`): FESA only.
-- Support capacity for FELA (ReCoDeAn `SectionForceSupport`): a support with bounded
+- Support capacity for FELA (section force support): a support with bounded
   reactions. Model as a [coupling](18-couplings.md) to a point with a material.

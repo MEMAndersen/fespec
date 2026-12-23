@@ -80,7 +80,7 @@ class LinearElastic(Material):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlateYieldMoments(Material):
-    """Plate yield moments per unit width (plato).
+    """Plate yield moments per unit width.
 
     Attributes:
         mpx: Positive yield moment, x-direction.
@@ -104,7 +104,7 @@ class PlateYieldMoments(Material):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Concrete(Material):
-    """Concrete for limit and serviceability analysis (ReCoDeAn).
+    """Concrete for limit and serviceability analysis.
 
     Attributes:
         fc: Compressive strength, positive.

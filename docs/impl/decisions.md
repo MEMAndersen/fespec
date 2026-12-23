@@ -17,7 +17,7 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | D5: `Issue.ref` tuple plus `labels`, `tags` | [S0](s0-decisions.md) |
 | 2026-12-06 | D6: frozen items, copy-and-change helpers for edits | [S0](s0-decisions.md) |
 | 2026-12-06 | D7: keyword-only constructors, except selectors | [S0](s0-decisions.md) |
-| 2026-12-06 | D8: naming conventions in [naming](naming.md); ReCoDeAn names carry no weight | [S0](s0-decisions.md) |
+| 2026-12-06 | D8: naming conventions in [naming](naming.md); names from existing solvers carry no weight | [S0](s0-decisions.md) |
 | 2026-12-06 | DOF vocabulary enum named `Dof` | N5 |
 | 2026-12-06 | Element declaration class named `Formulation` (was `FormulationInfo`) | N13 |
 | 2026-12-06 | Selector set operations: operators `\| & -`, n-ary `AnyOf`/`AllOf`, one dim, structural equality | S1 |
@@ -47,7 +47,7 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-06 | `ResolvedLoad` per load and element type with values at element nodes; combinations are `ResolvedLoadCase`s with factors on each load | S6 |
 | 2026-12-06 | `model.loading(name=None)` default: the only analysis' loading, else the only case | S6 |
 | 2026-12-06 | Q6: `fespec.integrate.nodal_loads` reference integrator for `POINT1 LINE2 LINE3 TRI3 TRI6` | S6 |
-| 2026-12-06 | S7: plato keeps `ModelSpecification` as a facade with `to_fespec()`; plato-only checks (surface moments) stay in plato | S7, plato PR 1 |
+| 2026-12-06 | S7: the plate solver keeps its own model class as a facade with `to_fespec()`; plate-only checks (surface moments) stay there | S7 |
 | 2026-12-06 | Couplings are registered kinds; fespec resolves its own kinds, consumer kinds pass through with a warning | S8 |
 | 2026-12-06 | Point coupling: target must be a selector; no frame on the coupling (frames go on the supports/loads at the point) | S8 |
 | 2026-12-06 | Coupling point components join the DOF layout and their conjugates count as accepted load components | S8 |
@@ -75,7 +75,7 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-10 | Gap check only in the highest dim used by any domain; lower-dim domains (bars, shells in solids) cover part of their dim by nature | S8 review |
 | 2026-12-10 | S9 embedded bars are polylines; curved bars are discretised by the user | S8 review |
 | 2026-12-10 | S9 plan: name `EmbeddedBar`; bond and anchorage as registered kinds; boundary segments keep all touching hosts, flagged shared; outside parts an error unless accepted (then no host); host formulations follow the listed domains | S8 review |
-| 2026-12-11 | Formulations may narrow accepted load components per measure (`load_components_by_per`), e.g. a plate takes moments at points and on lines but only `fz` on its area. Found porting plato | S7 follow-up |
+| 2026-12-11 | Formulations may narrow accepted load components per measure (`load_components_by_per`), e.g. a plate takes moments at points and on lines but only `fz` on its area. Found porting the plate solver | S7 follow-up |
 | 2026-12-11 | `ResolvedModel.select(selector)` gives element tables for any selector, so consumers need no group tables of their own for results or reporting | S7 follow-up |
 | 2026-12-13 | An interface where two formulations carry the same action with different traces is an error (`interface.trace_mismatch`) unless a `tie` covers it; not every formulation pair has to be compatible. Formulations declare `traces` per action, defaulting from their slots. Planned with mixed models | Stress-based library plan |
 | 2026-12-22 | S9 built simpler than planned. Bond is a material kind (`Bond`, with `BondPartialFactors`) instead of its own registry; bar ends are `free` (default) or `anchored` instead of registered anchorage kinds; bar parts outside every host are always an error | S9 |

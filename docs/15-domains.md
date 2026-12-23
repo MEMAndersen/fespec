@@ -18,7 +18,7 @@ Domain(
 
 - **Exclusive coverage in the highest dim.** Every element of the highest dim used by any
   domain must be covered by exactly one exclusive domain. Overlaps and gaps are errors with
-  element tags listed (port plato's overlap check).
+  element tags listed.
 - Lower dims are not gap-checked: a lower-dim domain (bars in a disc, a shell in a solid)
   covers part of its dim by nature, and the 1D boundary lines stay free for supports and
   loads. A model of bars only is checked, since dim 1 is then its highest. Overlaps are
@@ -44,7 +44,6 @@ Overlay(
 - Overlays require the target to be inside an exclusive domain whose formulation accepts that
   overlay kind.
 - Multiple overlays accumulate, in deterministic order (spec list order).
-- This is ReCoDeAn's `assign_reinforcement` made general.
 
 ## Embedded line domains
 

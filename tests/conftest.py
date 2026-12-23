@@ -1,6 +1,6 @@
 """Shared fixtures: test-only formulations and the reference specs (docs/30-reference-cases.md).
 
-The formulations here stand in for plato and ReCoDeAn, which register their own.
+The formulations here stand in for those that solver packages register.
 """
 
 import pytest
@@ -56,7 +56,7 @@ DISC = Formulation(
 )
 FELA = AnalysisKind(name="test.fela", formulations=frozenset({PLATE.name, DISC.name}))
 
-# R1: quarter of a simply supported square plate (plato example), L = 5.
+# R1: quarter of a simply supported square plate, L = 5.
 R1_HALF = 2.5
 
 
@@ -100,7 +100,7 @@ def r2_spec() -> ModelSpec:
 
 
 def r3_spec() -> ModelSpec:
-    """R3: RC deep beam, FELA, two smeared reinforcement layers (ReCoDeAn example)."""
+    """R3: RC deep beam, FELA, two smeared reinforcement layers."""
     return ModelSpec(
         materials={"C30": Concrete(fc=30.0, nu_eff=0.6), "B500": Steel(fy=500.0, fyc=0.0)},
         sections={"t200": Thickness(t=0.2)},

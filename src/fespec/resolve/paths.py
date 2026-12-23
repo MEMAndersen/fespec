@@ -1,4 +1,4 @@
-"""Oriented line paths for `LinearAlongPath` loads (ported from plato's load_assembly)."""
+"""Oriented line paths for `LinearAlongPath` loads."""
 
 from dataclasses import dataclass
 from typing import override

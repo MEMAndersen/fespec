@@ -14,7 +14,7 @@ Analysis(
 - `kind` is a registered name, like formulations. Each kind declares the formulations it
   supports and its options dataclass.
 - Suggested kinds: `fela.lower_bound`, `fela.upper_bound`, `fesa.linear`,
-  `fesa.complementary_energy` (ReCoDeAn), `fesa.incremental` (steps of load factor).
+  `fesa.complementary_energy`, `fesa.incremental` (steps of load factor).
 - Several analyses per spec, one resolve. `model.for_analysis(name)` is a cheap view of the
   resolved model for one analysis: it shares every table and array, its partial factor set
   turns the materials into design materials, and its loading becomes the default
@@ -40,10 +40,10 @@ class FesaOptions:
     load_factor: float = 1.0
     load_factors: tuple[float, ...] | None = None
 
-Analysis(kind="recodean.fesa", loading="LC1", options={"load_factor": 1.5})
+Analysis(kind="rc.fesa", loading="LC1", options={"load_factor": 1.5})
 ```
 
 ## Staged analyses (later)
 
-ReCoDeAn idea: FELA to find collapse, then FESA in steps. Model as a list of analyses with a
+Idea: FELA to find collapse, then FESA in steps. Model as a list of analyses with a
 `depends_on` name. Not in v1.

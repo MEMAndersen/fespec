@@ -22,7 +22,7 @@ write element kernels and a solver. Geometry and meshing come from shapemesh.
 ## Out of scope
 
 - Element kernels, assembly of stiffness/equilibrium matrices, solvers. These live in
-  consumers (plato, ReCoDeAn, future codes). The library only defines the contracts
+  consumers (solver packages). The library only defines the contracts
   (see [formulations](12-formulations.md)).
 - Geometry and meshing (shapemesh owns it).
 - Result storage and visualization (possible later sibling package).
@@ -32,6 +32,6 @@ write element kernels and a solver. Geometry and meshing come from shapemesh.
 
 | Consumer | Uses |
 |---|---|
-| plato | Plates, FELA, TRI3 |
-| ReCoDeAn | Discs, FELA + FESA, TRI6, smeared + embedded reinforcement, connections |
+| Plate solver | Plates, FELA, TRI3 |
+| Reinforced concrete (RC) solver | Discs, FELA + FESA, TRI6, smeared + embedded reinforcement, connections |
 | Future | Solids (TET4/TET10), shells |

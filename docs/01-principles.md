@@ -16,7 +16,7 @@
 6. **Fail with everything.** Validation collects all problems with labels and tags in the
    message, then raises one error (see [validation](20-validation.md)).
 7. **Rows, not tags, after resolve.** Resolved data uses zero-based row indices; tags are kept
-   alongside for reporting only (as in plato).
+   alongside for reporting only.
 8. **3D coordinates always.** Planar models are checked by the formulation, not assumed by
    the core.
 9. **Local checks on construction, global checks in `validate()`.** Constructors check only

@@ -23,7 +23,7 @@ from fespec.io import spec_from_dict, spec_to_dict
 RTOL = 1e-12
 
 
-def test_concrete_defaults_follow_recodean():
+def test_concrete_shear_defaults_are_half():
     concrete = Concrete(fc=30.0, Ec=30e3, Hc=3e3)
     assert (concrete.Gc, concrete.Hgc) == (None, None)
     filled = concrete.with_defaults()
