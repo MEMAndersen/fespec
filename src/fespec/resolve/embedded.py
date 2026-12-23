@@ -277,7 +277,11 @@ def warn_free_ends(
 def _held_tips(
     group: ResolvedEmbeddedBars, segments: IntArray, side: int, held: Mapping[str, BoolArray]
 ) -> set[int]:
-    """Bars whose tip lies on vertices that are all held in a direction the bar pulls in."""
+    """Bars whose tip lies on vertices that are all held in a direction the bar pulls in.
+
+    Nodes are checked, not edges: a tip inside an element whose corners are all held, where two
+    held edges meet, is found too.
+    """
     vectors = group.points[:, 1] - group.points[:, 0]
     pulls = np.abs(vectors) > TIP_TOL * group.lengths[:, None]
     found: set[int] = set()

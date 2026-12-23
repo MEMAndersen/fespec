@@ -63,6 +63,8 @@ class KinematicCoupling(Coupling):
 class BarEnd(StrEnum):
     """What holds a bar end inside the model; see `Continued` for a bar that goes on.
 
+    Skewed bars and symmetry lines need some care: see docs/05-bar-ends.md.
+
     ``FREE``: nothing, so the bar stress is zero there and builds up through bond.
     ``ANCHORED``: a hook, loop or plate, or a support or symmetry line. The bar can carry stress
     at the end itself, and hands that force to its host at the tip.

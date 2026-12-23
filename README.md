@@ -105,6 +105,7 @@ concept.
 | 02 | [architecture](https://github.com/MEMAndersen/fespec/blob/main/docs/02-architecture.md) | Layers, modules, data flow |
 | 03 | [authoring](https://github.com/MEMAndersen/fespec/blob/main/docs/03-authoring.md) | Writing specs: levels, defaults, enums |
 | 04 | [tooling](https://github.com/MEMAndersen/fespec/blob/main/docs/04-tooling.md) | uv, ruff, pyright, pytest, CI |
+| 05 | [bar ends](https://github.com/MEMAndersen/fespec/blob/main/docs/05-bar-ends.md) | Modelling notes: free, anchored and continued bars, skewed bars, symmetry lines |
 | 10 | [mesh-link](https://github.com/MEMAndersen/fespec/blob/main/docs/10-mesh-link.md) | Labels, selectors |
 | 11 | [dofs](https://github.com/MEMAndersen/fespec/blob/main/docs/11-dofs.md) | Kinematic components, carriers |
 | 12 | [formulations](https://github.com/MEMAndersen/fespec/blob/main/docs/12-formulations.md) | Element/formulation registry |

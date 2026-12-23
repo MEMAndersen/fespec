@@ -87,18 +87,15 @@ couplings={
   | `BarEnd.ANCHORED` | free | into the host at the tip |
   | `Continued("joint")` | free | to the point of the kinematic coupling `joint`, not into the host |
 
-  Use anchored for a hook or loop, and where a bar goes on past a support or a symmetry line: the
-  tip force on the edge nodes then goes into the reaction. An anchored end inside the model or on
-  an unsupported edge presses on the concrete over about one element, so its effect depends on the
-  mesh size; model an end plate as a coupling instead.
+  Which one to use, and what happens to skewed bars and at symmetry lines, is in the
+  [notes on bar ends](05-bar-ends.md).
 
-  Use continued where the bar goes on into a connection. The bar force `sigma * total_area` acts
-  on the coupling point with the lever arm `x_tip - x_point`, next to what the host edge gives. The
-  tip need not lie on the coupled edge. The coupling must carry every translation the bars pull in
+  For a continued bar the force `sigma * total_area` acts on the coupling point with the lever arm
+  `x_tip - x_point`, next to what the host edge gives. The tip need not lie on the coupled edge. The coupling must carry every translation the bars pull in
   (`coupling.continued`).
 
   A free end on an edge that a support or coupling holds along the bar is usually a mistake and
-  gives the warning `coupling.free_end`. Local-frame supports are not looked at.
+  gives the warning `coupling.free_end` ([limits](05-bar-ends.md#limits-of-the-free-end-warning)).
 
 fespec stores and validates these and finds the segments. The solver writes the constraints and
 owns any bar unknowns.
