@@ -69,9 +69,11 @@ consumer coupling kind fespec passes through).
 S9 (embedded bars): `ref.dangling` covers hosts and their bonds, material and section; stage 2
 `material.kind` and `section.kind` when they are of the wrong kind, `section.perimeter` (a bond
 strength on a section without a perimeter), `coupling.host_dim` (a host
-that is not of dim 2 or 3); mesh stage `coupling.outside` (part of a bar lies in no host, with
+that is not of dim 2 or 3), `coupling.continued` (a bar continues into something that is not a
+kinematic coupling, or that does not carry its force); mesh stage `coupling.outside` (part of a bar lies in no host, with
 the line and coordinates) and `coupling.host_type` (element types that bars cannot be split by, e.g.
-prisms). `factors.not_covered` also looks at the bars' material and bonds.
+prisms), warning `coupling.free_end` (a free end where a support or coupling holds the host along
+the bar). `factors.not_covered` also looks at the bars' material and bonds.
 
 S5: `dof.count_conflict` (formulations sharing an entity declare different slot counts),
 `support.component_missing` (with node tags, unless `skip_missing`), `support.conflict`,

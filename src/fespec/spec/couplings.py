@@ -12,7 +12,7 @@ from fespec.spec._checks import check_names, check_vector, freeze_map, is_a
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector, Target, check_target
 
-__all__ = ["BarEnd", "Coupling", "EmbeddedBars", "KinematicCoupling"]
+__all__ = ["BarEnd", "Continued", "Coupling", "EmbeddedBars", "KinematicCoupling"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,15 +61,32 @@ class KinematicCoupling(Coupling):
 
 
 class BarEnd(StrEnum):
-    """What holds a bar end.
+    """What holds a bar end inside the model; see `Continued` for a bar that goes on.
 
     ``FREE``: nothing, so the bar stress is zero there and builds up through bond.
-    ``ANCHORED``: a hook, loop, plate or a lap outside the model, so the bar can carry stress at
-    the end itself.
+    ``ANCHORED``: a hook, loop or plate, or a support or symmetry line. The bar can carry stress
+    at the end itself, and hands that force to its host at the tip.
     """
 
     FREE = "free"
     ANCHORED = "anchored"
+
+
+@dataclass(frozen=True, slots=True)
+class Continued:
+    """A bar end that goes on into a kinematic coupling.
+
+    The end force acts on the point of the coupling, with its lever arm from the tip, and not on
+    the host.
+
+    Attributes:
+        coupling: Name of a `KinematicCoupling` in the spec.
+    """
+
+    coupling: str
+
+    def __post_init__(self) -> None:
+        check_name(self.coupling, what="Continued.coupling")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -96,7 +113,7 @@ class EmbeddedBars(Coupling):
             them, or None for a bond without limit. A bar may cross from one host to another.
         material: Name of the material of the bars in the spec, e.g. a `Steel`.
         section: Name of a `Bar` section in the spec, for each line.
-        start: What holds each bar at its first point.
+        start: What holds each bar at its first point: a `BarEnd` or `Continued`.
         end: What holds each bar at its last point.
     """
 
@@ -105,8 +122,8 @@ class EmbeddedBars(Coupling):
     hosts: Mapping[str, str | None] = field(hash=False)
     material: str
     section: str
-    start: BarEnd = BarEnd.FREE
-    end: BarEnd = BarEnd.FREE
+    start: BarEnd | Continued = BarEnd.FREE
+    end: BarEnd | Continued = BarEnd.FREE
 
     def __post_init__(self) -> None:
         if not is_a(self.lines, (tuple, list)) or not self.lines:
@@ -143,9 +160,12 @@ def _polyline(points: Sequence[Sequence[float]], *, what: str) -> tuple[tuple[fl
     return checked
 
 
-def _bar_end(value: str, *, what: str) -> BarEnd:
+def _bar_end(value: str | Continued, *, what: str) -> BarEnd | Continued:
+    if isinstance(value, Continued):
+        return value
     try:
         return BarEnd(value)
     except ValueError:
-        msg = f"{what} must be one of {[e.value for e in BarEnd]}, got {value!r}"
+        ends = [e.value for e in BarEnd]
+        msg = f"{what} must be one of {ends} or Continued(coupling), got {value!r}"
         raise SpecError(msg) from None

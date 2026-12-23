@@ -7,7 +7,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
-from shapemesh import Box, ElementType, Mesh, MeshSettings, Vec3, build
+from shapemesh import Box, ElementType, Mesh, MeshSettings, Rectangle, Vec3, build
 
 from fespec import (
     Bar,
@@ -17,10 +17,13 @@ from fespec import (
     Carrier,
     Concrete,
     ConcretePartialFactors,
+    Continued,
     Dof,
     Domain,
     EmbeddedBars,
     Formulation,
+    KinematicCoupling,
+    Label,
     ModelSpec,
     PartialFactorSet,
     Registries,
@@ -29,10 +32,12 @@ from fespec import (
     SpecError,
     Steel,
     SteelPartialFactors,
+    Support,
     ValidationError,
     resolve,
     validate,
 )
+from fespec.cells import corner_weights
 from fespec.constraints import kinematic_constraints
 from fespec.io import spec_from_dict, spec_to_dict
 
@@ -324,7 +329,10 @@ def test_failed_host_is_reported_once(r3m: Mesh, regs: Registries):
 def test_bar_in_a_solid(regs: Registries):
     regs.formulations.register(SOLID)
     mesh = build(
-        shapes=[Box(origin=Vec3(0, 0, 0), dx=2.0, dy=1.0, dz=1.0, label="cap")],
+        shapes=[
+            Box(origin=Vec3(0, 0, 0), dx=2.0, dy=1.0, dz=1.0, label="cap"),
+            Rectangle(origin=Vec3(0, 0, 0), dx=2.0, dy=1.0, label="bottom"),
+        ],
         settings=MeshSettings(0.5, order=2),
     )
     spec = ModelSpec(
@@ -338,6 +346,21 @@ def test_bar_in_a_solid(regs: Registries):
     bar = _resolved(spec, mesh, regs)
     _check_segments(bar)
     assert bar.blocks["cap"][ElementType.TET10].xi.shape[2] == 3
+    # A vertical bar that ends free on the supported bottom face.
+    up = _bar((1.03, 0.52, 0.0), (1.03, 0.52, 0.8), hosts=("cap",))
+    support = Support(target=Label("bottom", 2), restrained=(Dof.UX, Dof.UY, Dof.UZ))
+    spec = spec.with_(couplings={"tie": up}, supports={"bottom": support})
+    assert [side for side, _ in _free_ends(spec, mesh, regs)] == ["start"]
+
+
+def test_corner_weights_on_the_corners():
+    square = np.array([[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]])
+    assert_allclose(corner_weights(ElementType.QUAD8, square), np.eye(4), atol=ATOL)
+    assert_allclose(corner_weights(ElementType.TRI6, np.array([[0.2, 0.3]])), [[0.5, 0.2, 0.3]])
+    centre = corner_weights(ElementType.HEX8, np.zeros((1, 3)))
+    assert_allclose(centre, np.full((1, 8), 0.125))
+    with pytest.raises(ValueError, match="PRISM6"):
+        corner_weights(ElementType.PRISM6, np.zeros((1, 3)))
 
 
 # -- with the rest of the model -----------------------------------------------
@@ -375,6 +398,80 @@ def test_bond_follows_the_host(r3m_halves: Mesh, regs: Registries):
         edge = _halves(replace(_bar((2.0, 0.0), (2.0, 2.0)), hosts=given))
         edge = edge.with_item("materials", "weak", Bond(fb=1.0))
         assert_array_equal(_resolved(edge, r3m_halves, regs).bond_strengths, 1.0)
+
+
+# -- bar ends -----------------------------------------------------------------
+
+
+def _joint(end: BarEnd | Continued, components: tuple[str, ...] = ("ux", "uy", "rz")) -> ModelSpec:
+    """R5 (a coupled right edge) with one bar that reaches that edge and one that stops short."""
+    r5, r4 = r5_spec(), r4_spec()
+    lines = [((0.5, 0.13), (4.0, 0.13)), ((3.0, 1.0), (3.6, 1.0))]
+    joint = r5.couplings["joint"]
+    assert isinstance(joint, KinematicCoupling)
+    return r5.with_(
+        materials=r4.materials,
+        sections=r4.sections,
+        couplings={
+            "joint": replace(joint, components=components),
+            "tie": replace(_bar((0, 0), (1, 0)), lines=lines, end=end),
+        },
+    )
+
+
+def _free_ends(spec: ModelSpec, mesh: Mesh, regs: Registries) -> list[tuple[object, str]]:
+    warnings = resolve(spec, mesh, registries=regs).report.warnings
+    return [(i.ref[-1], i.message) for i in warnings if i.code == "coupling.free_end"]
+
+
+def test_continued_end_round_trip(regs: Registries):
+    spec = _joint(Continued("joint"))
+    doc = json.loads(json.dumps(spec_to_dict(spec)))
+    assert doc["couplings"]["tie"]["end"] == {"coupling": "joint"}
+    assert spec_from_dict(doc, registries=regs) == spec
+    doc["couplings"]["tie"]["end"] = {"joint": "x"}
+    with pytest.raises(ValidationError) as err:
+        spec_from_dict(doc, registries=regs)
+    assert err.value.report.errors[0].ref[:3] == ("couplings", "tie", "end")
+
+
+def test_continued_end_needs_a_coupling_that_takes_its_force(regs: Registries):
+    assert _codes(_joint(Continued("joint")), None, regs) == set()
+    (issue,) = validate(_joint(Continued("nowhere")), registries=regs).errors
+    assert (issue.code, issue.ref) == ("ref.dangling", ("couplings", "tie", "end", "coupling"))
+    (issue,) = validate(_joint(Continued("tie")), registries=regs).errors
+    assert issue.code == "coupling.continued"
+    # The bars are horizontal: the coupling must carry ux but not uy.
+    spec = _joint(Continued("joint"), ("uy", "rz")).with_(
+        supports={}, load_cases={}, analyses={}, combinations={}
+    )
+    (issue,) = validate(spec, registries=regs).errors
+    assert issue.code == "coupling.continued"
+    assert "['ux']" in issue.message
+    ok = _joint(Continued("joint"), ("ux", "rz")).with_(
+        supports={}, load_cases={}, analyses={}, combinations={}
+    )
+    assert _codes(ok, None, regs) == set()
+
+
+def test_free_end_on_a_coupled_edge_warns(regs: Registries):
+    mesh = r5_mesh()
+    ((side, message),) = _free_ends(_joint(BarEnd.FREE), mesh, regs)
+    assert side == "end"
+    assert "lines 0)" in message  # line 1 ends inside the host
+    for end in (BarEnd.ANCHORED, Continued("joint")):
+        assert _free_ends(_joint(end), mesh, regs) == []
+
+
+def test_free_end_on_a_support_warns_in_its_direction(r3m: Mesh, regs: Registries):
+    # R3 restrains uy on the left edge and ux on the right one.
+    spec = _with_bar(_bar((0.0, 1.0), (4.0, 1.0)))
+    assert [side for side, _ in _free_ends(spec, r3m, regs)] == ["end"]
+    inclined = _with_bar(_bar((0.0, 1.0), (3.0, 1.3)))
+    assert [side for side, _ in _free_ends(inclined, r3m, regs)] == ["start"]
+    prescribed = Support(target=Label("shear_support", 1), prescribed={Dof.UX: 1e-3})
+    moved = spec.with_item("supports", "shear", prescribed)
+    assert [side for side, _ in _free_ends(moved, r3m, regs)] == ["start", "end"]
 
 
 def test_bar_next_to_a_kinematic_coupling(regs: Registries):

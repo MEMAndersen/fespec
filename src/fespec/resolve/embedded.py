@@ -9,19 +9,23 @@ import numpy as np
 from shapemesh import ElementType, Segments, segment_polylines
 
 from fespec._repr import compact_repr
-from fespec.resolve.domains import ElementTable, ResolvedDomain
+from fespec.cells import corner_weights
+from fespec.kinematics import Dof
+from fespec.resolve.domains import MAX_TAGS, ElementTable, ResolvedDomain
 from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex, frozen
-from fespec.spec.couplings import EmbeddedBars
+from fespec.spec.couplings import BarEnd, EmbeddedBars
 from fespec.spec.materials import Bond, Material
 from fespec.spec.model import ModelSpec
 from fespec.spec.sections import Bar
 from fespec.validation.collector import Collector
 from fespec.validation.issues import Ref
 
-__all__ = ["BarHosts", "ResolvedEmbeddedBars", "resolve_embedded_bars"]
+__all__ = ["BarHosts", "ResolvedEmbeddedBars", "resolve_embedded_bars", "warn_free_ends"]
 
 MAX_PARTS = 5
 """At most this many parts of bars are listed in one issue."""
+TIP_TOL = 1e-6
+"""Shape function values and direction components below this count as zero at a bar tip."""
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -238,3 +242,53 @@ def _blocks(
         if tables:
             blocks[domain.name] = MappingProxyType(tables)
     return MappingProxyType(blocks)
+
+
+def warn_free_ends(
+    group: ResolvedEmbeddedBars, held: Mapping[str, BoolArray], out: Collector
+) -> None:
+    """Warn about free ends where a support or coupling holds the host along the bar.
+
+    A free end has no stress, so such a bar gives nothing to the support or coupling; most often
+    it was meant to go on, e.g. across a symmetry line.
+
+    Args:
+        group: The bars.
+        held: Per global translation, True on the nodes a support or coupling holds.
+        out: Gets the ``coupling.free_end`` warnings.
+    """
+    for side, end in enumerate((group.coupling.start, group.coupling.end)):
+        if end is not BarEnd.FREE:
+            continue
+        segments = group.offsets[:-1] if side == 0 else group.offsets[1:] - 1
+        lines = sorted(_held_tips(group, segments, side, held))
+        if lines:
+            shown = ", ".join(str(i) for i in lines[:MAX_TAGS])
+            more = "" if len(lines) <= MAX_TAGS else f" and {len(lines) - MAX_TAGS} more"
+            name = ("start", "end")[side]
+            out.warning(
+                "coupling.free_end",
+                ("couplings", group.name, name),
+                f"free {name} on a supported or coupled edge (lines {shown}{more}): the bar force "
+                "is zero there; use BarEnd.ANCHORED or Continued(coupling) if the bar goes on",
+            )
+
+
+def _held_tips(
+    group: ResolvedEmbeddedBars, segments: IntArray, side: int, held: Mapping[str, BoolArray]
+) -> set[int]:
+    """Bars whose tip lies on vertices that are all held in a direction the bar pulls in."""
+    vectors = group.points[:, 1] - group.points[:, 0]
+    pulls = np.abs(vectors) > TIP_TOL * group.lengths[:, None]
+    found: set[int] = set()
+    for tables in group.blocks.values():
+        for element_type, pairs in tables.items():
+            tips = pairs.subset(pairs.primary & np.isin(pairs.segments, segments))
+            weights = corner_weights(element_type, tips.xi[:, side])
+            corners = tips.elements.connectivity[:, : weights.shape[1]]
+            for axis, comp in enumerate((Dof.UX, Dof.UY, Dof.UZ)):
+                if comp in held:
+                    on_held = (held[comp][corners] | (weights < TIP_TOL)).all(axis=1)
+                    hit = tips.segments[on_held & pulls[tips.segments, axis]]
+                    found.update(group.bars[hit].tolist())
+    return found

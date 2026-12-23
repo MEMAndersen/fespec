@@ -27,6 +27,7 @@ from fespec.registries import default as default_registries
 from fespec.registry import Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.analysis import Analysis
+from fespec.spec.couplings import BarEnd, Continued
 from fespec.spec.domains import Domain
 from fespec.spec.factors import PartialFactors, PartialFactorSet
 from fespec.spec.loads import Combination, Load, LoadCase
@@ -286,6 +287,8 @@ def _field(field_type: object, value: object, ref: Ref) -> object:
         return _selector(value, ref)
     if field_type == _OPTIONS:
         return value  # JSON values as written: lists stay lists, matching ``JsonValue``
+    if field_type == BarEnd | Continued and isinstance(value, dict):
+        return _plain(Continued, cast("Json", value), ref)
     return _thaw(value)
 
 

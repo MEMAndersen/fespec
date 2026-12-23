@@ -53,7 +53,7 @@ couplings={
         hosts={"beam": "C30_bond"},
         material="B500",
         section="3d20",
-        end=BarEnd.ANCHORED,
+        end=BarEnd.ANCHORED,  # a symmetry line
     ),
     "stirrups": EmbeddedBars(
         lines=[((x, 0.05), (x, 0.95)) for x in np.arange(0.1, 4.0, 0.15)],
@@ -79,9 +79,26 @@ couplings={
 
   with the area and perimeter of the [section](14-sections.md). A section without a perimeter
   cannot have a bond strength (`section.perimeter`).
-- `start` and `end` say what holds each bar at its first and last point. A `free` end has zero
-  stress and builds it up through bond; an `anchored` end (hook, plate, or a lap outside the
-  model) can carry stress at the end itself.
+- `start` and `end` say what holds each bar at its first and last point:
+
+  | End | Stress at the end | Where the end force goes |
+  |---|---|---|
+  | `BarEnd.FREE` (default) | zero, builds up through bond | nowhere |
+  | `BarEnd.ANCHORED` | free | into the host at the tip |
+  | `Continued("joint")` | free | to the point of the kinematic coupling `joint`, not into the host |
+
+  Use anchored for a hook or loop, and where a bar goes on past a support or a symmetry line: the
+  tip force on the edge nodes then goes into the reaction. An anchored end inside the model or on
+  an unsupported edge presses on the concrete over about one element, so its effect depends on the
+  mesh size; model an end plate as a coupling instead.
+
+  Use continued where the bar goes on into a connection. The bar force `sigma * total_area` acts
+  on the coupling point with the lever arm `x_tip - x_point`, next to what the host edge gives. The
+  tip need not lie on the coupled edge. The coupling must carry every translation the bars pull in
+  (`coupling.continued`).
+
+  A free end on an edge that a support or coupling holds along the bar is usually a mistake and
+  gives the warning `coupling.free_end`. Local-frame supports are not looked at.
 
 fespec stores and validates these and finds the segments. The solver writes the constraints and
 owns any bar unknowns.

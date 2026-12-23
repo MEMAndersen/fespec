@@ -182,7 +182,9 @@
       "material": "B500",
       "section": "bar",
       "start": "anchored",
-      "end": "anchored"
+      "end": {
+        "coupling": "joint"
+      }
     }
   },
   "frames": {

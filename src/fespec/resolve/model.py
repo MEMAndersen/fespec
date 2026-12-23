@@ -10,6 +10,7 @@ from shapemesh import ElementType, Mesh
 
 from fespec._repr import value_repr
 from fespec.errors import ValidationError
+from fespec.kinematics import Carrier, Dof
 from fespec.registries import Registries
 from fespec.registries import default as default_registries
 from fespec.resolve.couplings import (
@@ -25,10 +26,10 @@ from fespec.resolve.domains import (
     resolve_domains,
     resolve_overlays,
 )
-from fespec.resolve.embedded import ResolvedEmbeddedBars
+from fespec.resolve.embedded import ResolvedEmbeddedBars, warn_free_ends
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
-from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex
+from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex
 from fespec.resolve.selection import entities
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
@@ -268,6 +269,11 @@ def run_resolve(
     supports = resolve_supports(
         spec, index, topology, layout, frames, out=out, check_components=complete
     )
+    bars = [c for c in couplings if isinstance(c, ResolvedEmbeddedBars)]
+    if bars:
+        held = _held_nodes(layout, supports, couplings, len(index.nodes))
+        for group in bars:
+            warn_free_ends(group, held, out)
     cases, combinations = resolve_load_cases(
         spec, index, domains, frames, out, extra=points, check_components=complete
     )
@@ -289,6 +295,26 @@ def run_resolve(
         report=out.report(),
         materials=MappingProxyType(materials),
     )
+
+
+def _held_nodes(
+    layout: DofLayout,
+    supports: ResolvedSupports,
+    couplings: tuple[ResolvedCoupling, ...],
+    n_nodes: int,
+) -> dict[str, BoolArray]:
+    """Per global translation, True on the nodes that a global support or a coupling holds."""
+    supported = np.zeros(layout.size + 1, dtype=bool)  # the last entry is for missing DOFs (-1)
+    supported[supports.restrained] = True
+    supported[supports.prescribed] = True
+    every = np.arange(n_nodes, dtype=np.intp)
+    held: dict[str, BoolArray] = {}
+    for comp in (Dof.UX, Dof.UY, Dof.UZ):
+        held[comp] = supported[layout.dofs(Carrier.VERTEX, every, comp)].any(axis=1)
+        for coupling in couplings:
+            if isinstance(coupling, ResolvedKinematicCoupling) and comp in coupling.components:
+                held[comp][coupling.nodes] = True
+    return held
 
 
 def design_materials(spec: ModelSpec, analysis: str) -> dict[str, Material]:

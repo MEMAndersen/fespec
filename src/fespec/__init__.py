@@ -15,7 +15,7 @@ from fespec.resolve.model import ResolvedModel, design_materials, resolve
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
-from fespec.spec.couplings import BarEnd, Coupling, EmbeddedBars, KinematicCoupling
+from fespec.spec.couplings import BarEnd, Continued, Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
@@ -72,6 +72,7 @@ __all__ = [
     "Concrete",
     "ConcretePartialFactors",
     "Constant",
+    "Continued",
     "Coupling",
     "Distribution",
     "Dof",

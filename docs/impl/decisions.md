@@ -83,3 +83,5 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-22 | Bond strength belongs to the host, not the bar steel: `EmbeddedBars.hosts` maps each host domain to its `Bond` material, or None for no limit | S9 review |
 | 2026-12-22 | `EmbeddedBars` holds a group: one polyline per bar in `lines`, with shared hosts, material, section and ends. Models can have hundreds of bars that differ only in position; one mesh search per group | S9 review |
 | 2026-12-22 | A segment on an element boundary keeps every host, and one of them is `primary`, so a consumer that wants one host per segment needs no rule of its own | S9 |
+| 2026-12-23 | A third bar end, `Continued(coupling)`: the end force goes to the point of a named kinematic coupling and not into the host. Same result as anchored for a rigid coupling with the tip on its edge, but right for partial couplings, bars that stop short, joints with their own capacity and strict elements | S9 review |
+| 2026-12-23 | Warning `coupling.free_end` when a free end lies where a support or coupling holds the host along the bar, since free is the default | S9 review |

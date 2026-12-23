@@ -1,5 +1,6 @@
 """Validation stages 1 (spec only) and 2 (registry), see docs/20-validation.md."""
 
+import math
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 
@@ -7,7 +8,7 @@ from fespec.kinematics import CONJUGATE, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
-from fespec.spec.couplings import EmbeddedBars, KinematicCoupling
+from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.loads import Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
@@ -21,6 +22,9 @@ __all__ = ["LOCAL_COMPONENTS", "check_spec"]
 
 LOCAL_COMPONENTS = frozenset({Dof.UN, Dof.UT1, Dof.UT2, LoadComp.FN, LoadComp.FT1, LoadComp.FT2})
 """Components that only make sense in a frame."""
+DIRECTION_TOL = 1e-9
+"""A bar has no force in a direction below this share of its unit direction."""
+_TRANSLATIONS = (Dof.UX, Dof.UY, Dof.UZ)
 
 
 def check_spec(spec: ModelSpec, registries: Registries, out: Collector) -> None:
@@ -97,6 +101,9 @@ def _coupling_references(spec: ModelSpec, out: Collector) -> None:
                 _ref(out, (*ref, "hosts", host, "bond"), bond, spec.materials)
             _ref(out, (*ref, "material"), coupling.material, spec.materials)
             _ref(out, (*ref, "section"), coupling.section, spec.sections)
+            for side, end in (("start", coupling.start), ("end", coupling.end)):
+                if isinstance(end, Continued):
+                    _ref(out, (*ref, side, "coupling"), end.coupling, spec.couplings)
 
 
 def _need_frame(
@@ -310,6 +317,34 @@ def _couplings(spec: ModelSpec, regs: Registries, used: list[Formulation], out: 
             _embedded_bars(coupling, spec, regs, ref, out)
 
 
+def _continued(
+    group: EmbeddedBars, side: str, coupling: Coupling, ref: tuple[str | int, ...], out: Collector
+) -> None:
+    """The coupling must be able to take the force of every bar that continues into it."""
+    if not isinstance(coupling, KinematicCoupling):
+        out.error(
+            "coupling.continued",
+            (*ref, side, "coupling"),
+            f"bars can continue into a kinematic coupling, not into {coupling.kind!r}",
+        )
+        return
+    needed: set[str] = set()
+    for line in group.lines:
+        tip, inner = (line[0], line[1]) if side == "start" else (line[-1], line[-2])
+        length = math.dist(tip, inner)
+        for comp, a, b in zip(_TRANSLATIONS, tip, inner, strict=True):
+            if abs(a - b) > DIRECTION_TOL * length:
+                needed.add(comp.value)
+    missing = sorted(needed - set(coupling.components))
+    if missing:
+        out.error(
+            "coupling.continued",
+            (*ref, side, "coupling"),
+            f"the bars pull in {missing}, which the coupling does not carry "
+            f"(components {list(coupling.components)})",
+        )
+
+
 def _embedded_bars(
     group: EmbeddedBars,
     spec: ModelSpec,
@@ -332,6 +367,9 @@ def _embedded_bars(
             (*ref, "section"),
             f"bar section {group.section!r} needs a diameter or a perimeter for its bond strength",
         )
+    for side, end in (("start", group.start), ("end", group.end)):
+        if isinstance(end, Continued) and end.coupling in spec.couplings:
+            _continued(group, side, spec.couplings[end.coupling], ref, out)
     for host, bond_name in group.hosts.items():
         bond = spec.materials.get(bond_name) if bond_name is not None else None
         if bond is not None and not isinstance(bond, Bond):
