@@ -12,9 +12,9 @@ The JSON format moves from 0.5 to 0.6; older documents still read.
 
 - `EmbeddedBars` coupling: a group of reinforcement bars, one polyline each, that cross their host
   elements freely. The group shares a material, a `Bar` section, an optional bond strength per
-  host domain, and `free` (default) or `anchored` ends. `resolve` splits the
-  bars into segments with their host elements and parametric coordinates
-  (`ResolvedModel.embedded_bars`).
+  host domain, and ends that are free (default), anchored, or `Continued` into a kinematic
+  coupling. `resolve` splits the bars into segments with their host elements and parametric
+  coordinates (`ResolvedModel.embedded_bars`).
 - `Bond` material (`fb`) and `BondPartialFactors`.
 - `Bar(diameter, count)` for round bars, or `area` and `perimeter` per bar for other shapes, with
   `total_area` and `total_perimeter`.
