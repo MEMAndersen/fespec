@@ -91,8 +91,8 @@ couplings={
   [notes on bar ends](05-bar-ends.md).
 
   For a continued bar the force `sigma * total_area` acts on the coupling point with the lever arm
-  `x_tip - x_point`, next to what the host edge gives. The tip need not lie on the coupled edge. The coupling must carry every translation the bars pull in
-  (`coupling.continued`).
+  `x_tip - x_point`, next to what the host edge gives. The tip need not lie on the coupled
+  edge. The coupling must carry every translation the bars pull in (`coupling.continued`).
 
   A free end on an edge that a support or coupling holds along the bar is usually a mistake and
   gives the warning `coupling.free_end` ([limits](05-bar-ends.md#limits-of-the-free-end-warning)).
