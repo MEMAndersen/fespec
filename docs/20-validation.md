@@ -20,6 +20,15 @@ for one item, e.g. `report.under("domains", "web")`, for a GUI). `resolve()` rai
 `validate(spec, mesh=None, *, registries=None)` returns the report without raising; without a
 mesh it runs stages 1-2 only.
 
+## Logging
+
+`resolve()` logs to Python's `logging`, under the logger `fespec`: each warning of the report at
+level `WARNING`, and one line with the element count, DOF count and time at level `INFO`. fespec
+adds no handlers and sets no levels. Without any setup Python therefore prints the warnings to
+standard error and nothing else. `logging.getLogger("fespec").setLevel(logging.ERROR)` silences
+them; they stay on `model.report`. Errors are raised, not logged. `validate()` logs nothing, since
+it returns the report.
+
 ## Stages
 
 1. **Spec only** (no mesh, no registry): dangling names, duplicate names, value ranges.
