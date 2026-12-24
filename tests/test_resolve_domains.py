@@ -3,13 +3,14 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
-from shapemesh import ElementType, Line, Mesh, MeshSettings, Rectangle, Vec3, build
+from shapemesh import Box, ElementType, Line, Mesh, MeshSettings, Rectangle, Vec3, build
 
 from fespec import (
     AllOf,
     AnalysisKind,
     Bar,
     Carrier,
+    Concrete,
     Dof,
     Domain,
     Formulation,
@@ -17,6 +18,8 @@ from fespec import (
     ModelSpec,
     Registries,
     Slots,
+    SmearedReinforcement,
+    Steel,
     Support,
     ValidationError,
     resolve,
@@ -274,3 +277,47 @@ def test_select_any_selector(r1: ModelSpec, r1m: Mesh, regs: Registries):
     assert model.select(Label("edge12", 1) - Label("edge12", 1)) == {}
     with pytest.raises(KeyError, match="missing"):
         model.select(Label("missing", 1))
+
+
+SOLID = Formulation(
+    name="test.solid.tet4",
+    dim=3,
+    element_types=frozenset({ElementType.TET4}),
+    dofs={Carrier.VERTEX: Slots(Dof.UX, Dof.UY, Dof.UZ)},
+    material_kinds=frozenset({"concrete"}),
+    overlay_kinds=frozenset({"smeared_reinforcement"}),
+)
+
+
+@pytest.mark.parametrize(("direction", "ok"), [((0.0, 0.0, 2.0), True), (None, False)])
+def test_reinforcement_in_a_solid_needs_a_direction(
+    regs: Registries, direction: tuple[float, ...] | None, ok: bool
+):
+    regs.formulations.register(SOLID)
+    mesh = build(
+        shapes=[Box(origin=Vec3(0, 0, 0), dx=1.0, dy=1.0, dz=1.0, label="block")],
+        settings=MeshSettings(1.0),
+    )
+    spec = ModelSpec(
+        materials={"C30": Concrete(fc=30.0), "B500": Steel(fy=500.0)},
+        domains={"block": Domain(target="block", formulation=SOLID.name, material="C30")},
+        overlays={
+            "ties": SmearedReinforcement(
+                target="block", material="B500", rho=0.01, direction=direction
+            )
+        },
+        supports={"all": Support.pinned(Label("block", 3))},
+    )
+    expected = [] if ok else [("overlay.direction", ("overlays", "ties", "direction"))]
+    assert _codes(spec, mesh, regs) == expected
+
+
+def test_reinforcement_in_the_xy_plane_must_stay_in_it(r3: ModelSpec, r3m: Mesh, regs: Registries):
+    def with_direction(*direction: float) -> ModelSpec:
+        layer = replace(r3.overlays["h_bars"], direction=direction)
+        return r3.with_item("overlays", "h_bars", layer)
+
+    assert _codes(with_direction(1.0, 1.0), r3m, regs) == []
+    assert _codes(with_direction(1.0, 0.0, 0.1), r3m, regs) == [
+        ("overlay.direction", ("overlays", "h_bars", "direction"))
+    ]

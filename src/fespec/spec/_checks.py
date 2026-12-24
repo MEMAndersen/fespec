@@ -1,6 +1,7 @@
 """Small field checks shared by spec item constructors (D4: own fields only)."""
 
 import math
+import sys
 from collections.abc import Mapping
 from types import MappingProxyType
 
@@ -9,6 +10,7 @@ from fespec.spec.names import name_problem
 
 __all__ = [
     "JsonValue",
+    "check_direction",
     "check_finite",
     "check_names",
     "check_positive",
@@ -16,6 +18,9 @@ __all__ = [
     "freeze_map",
     "is_a",
 ]
+
+_UNIT_TOL = 4 * sys.float_info.epsilon
+"""Norms this close to 1 are left alone, so normalizing a stored vector changes nothing."""
 
 type JsonValue = str | int | float | bool | list[JsonValue] | dict[str, JsonValue] | None
 """A value that JSON can hold; used for ``options``."""
@@ -49,6 +54,19 @@ def check_vector(value: object, *, what: str) -> tuple[float, float, float]:
     if len(numbers) == 2:
         numbers.append(0.0)
     return (numbers[0], numbers[1], numbers[2])
+
+
+def check_direction(value: object, *, what: str) -> tuple[float, float, float]:
+    """Return a 3-vector of any non-zero length as a unit vector."""
+    vec = check_vector(value, what=what)
+    norm = math.hypot(*vec)
+    if norm == 0.0:
+        msg = f"{what} must not be the zero vector"
+        raise SpecError(msg)
+    if abs(norm - 1.0) <= _UNIT_TOL:
+        return vec  # already unit: dividing again can move the last bit, so a saved direction
+        # would not read back equal
+    return (vec[0] / norm, vec[1] / norm, vec[2] / norm)
 
 
 def check_names(values: object, *, what: str) -> tuple[str, ...]:

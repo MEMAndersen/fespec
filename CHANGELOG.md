@@ -16,6 +16,8 @@ All notable changes to fespec are recorded here. The format follows
 - Beam sections `RectangularBeam` and `IBeam`, with their shape as rectangles (`BeamSection.parts`), and
   the overlay `BeamBars` for a row of bars along a beam. `fespec.beams.beam_axes` gives the local axes.
 - `ResolvedOverlay.section`: the section that an overlay names.
+- `SmearedReinforcement.direction`: the bars as a global vector instead of an angle, for solids, and
+  `SmearedReinforcement.axis`, the unit vector along the bars.
 
 ### Changed
 
@@ -23,7 +25,7 @@ All notable changes to fespec are recorded here. The format follows
   directions, for example the face normals of a solid with `Support.pinned`. Before, they stayed
   free unless the support named them in a frame.
 
-The JSON format moves from 0.6 to 0.8; older documents still read.
+The JSON format moves from 0.6 to 0.9; older documents still read.
 
 ## [0.3.0] - 2026-12-23
 
