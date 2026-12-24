@@ -3,7 +3,17 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
-from shapemesh import Box, ElementType, Mesh, MeshSettings, Vec3, build
+from shapemesh import (
+    Box,
+    ElementType,
+    Extrude,
+    Line,
+    Mesh,
+    MeshSettings,
+    Polygon,
+    Vec3,
+    build,
+)
 
 from fespec import (
     Carrier,
@@ -16,6 +26,7 @@ from fespec import (
     Normal,
     PlateYieldMoments,
     Registries,
+    ResolvedModel,
     Slots,
     SpecError,
     Support,
@@ -222,3 +233,76 @@ def test_unique_rows_key_and_fallback_paths(scale: int):
 def test_unique_ids_keeps_missing_once():
     ids = np.array([4, -1, 2, 4, -1, 0], dtype=np.intp)
     assert_array_equal(_unique_ids(ids, 5), [-1, 0, 2, 4])
+
+
+def _solid(target: Label, **support: object) -> ModelSpec:
+    return ModelSpec(
+        domains={"s": Domain(target="box", formulation="test.solid.tet10", material="m")},
+        materials={"m": LinearElastic(E=1.0, nu=0.2)},
+        supports={"s": Support(target=target, **support)},  # pyright: ignore[reportArgumentType]
+    )
+
+
+@pytest.fixture(scope="module")
+def wedge() -> Mesh:
+    """A wedge with its left side in x = 0 and one side that slopes, both with a name."""
+    section = Polygon([Vec3(0, 0, 0), Vec3(2, 0, 0), Vec3(0, 1, 0)])
+    left = Extrude(Line(Vec3(0, 0, 0), Vec3(0, 1, 0)), (0, 0, 1), label="left")
+    slope = Extrude(Line(Vec3(2, 0, 0), Vec3(0, 1, 0)), (0, 0, 1), label="slope")
+    return build(
+        shapes=[Extrude(section, (0, 0, 1), label="box"), left, slope],
+        settings=MeshSettings(0.8, order=2),
+    )
+
+
+def _faces(mesh: Mesh, regs: Registries, spec: ModelSpec) -> tuple[ResolvedModel, np.ndarray]:
+    """The model, and the ``un`` of the faces of its support's target."""
+    model = resolve(spec, mesh, registries=regs)
+    rows = {t: table.rows for t, table in model.select(spec.supports["s"].target).items()}
+    faces = model.topology.entities_in(Carrier.FACE, rows, model.index)
+    return model, model.dof_layout.dofs(Carrier.FACE, faces, "un")[:, 0]
+
+
+@pytest.mark.parametrize(
+    ("side", "comps", "held"),
+    [
+        ("left", ("ux", "uy", "uz"), True),
+        ("left", ("ux",), True),
+        ("left", ("uy", "uz"), False),
+        ("slope", ("ux", "uy", "uz"), True),
+        ("slope", ("ux", "uy"), True),
+        ("slope", ("ux",), False),
+    ],
+)
+def test_global_support_holds_the_normals_along_it(
+    wedge: Mesh, regs3: Registries, side: str, comps: tuple[str, ...], held: bool
+):
+    model, un = _faces(wedge, regs3, _solid(Label(side, 2), restrained=comps))
+    assert (un >= 0).all()
+    assert np.isin(un, model.supports.restrained).all() == held
+    assert np.isin(un, model.supports.restrained).any() == held
+    assert model.supports.projections == ()
+
+
+def test_prescribed_displacement_gives_the_normal_of_the_faces(wedge: Mesh, regs3: Registries):
+    target = Label("slope", 2)
+    spec = _solid(target, restrained=("uz",), prescribed={"ux": 0.3, "uy": -0.1})
+    model, un = _faces(wedge, regs3, spec)
+    values = dict(
+        zip(model.supports.prescribed.tolist(), model.supports.prescribed_values, strict=True)
+    )
+    faces = model.dof_layout.carriers[Carrier.FACE].table[:, 0, 0]
+    normals = model.topology.face_axes(model.nodes)[np.searchsorted(faces, un), 0]
+    assert_allclose([values[d] for d in un.tolist()], normals @ [0.3, -0.1, 0.0], atol=ATOL)
+
+
+def test_global_support_on_strict_edges(r1: ModelSpec, r1m: Mesh, regs3: Registries):
+    # The layout has no ux uy at all: both follow from the axes of the edges.
+    spec = _plate(r1, "test.disc.lb_tri3").with_(
+        supports={"s": Support(target=Label("edge01", 1), restrained=("ux", "uy"))}
+    )
+    model = resolve(spec, r1m, registries=regs3)
+    rows = {t: table.rows for t, table in model.select(Label("edge01", 1)).items()}
+    edges = model.topology.entities_in(Carrier.EDGE, rows, model.index)
+    dofs = [model.dof_layout.dofs(Carrier.EDGE, edges, c).ravel() for c in ("un", "ut1")]
+    assert_array_equal(model.supports.restrained, np.sort(np.concatenate(dofs)))

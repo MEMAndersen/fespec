@@ -4,7 +4,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 
-from fespec.kinematics import CONJUGATE, Dof, LoadComp
+from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp
 from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
@@ -404,11 +404,19 @@ def _point_components(spec: ModelSpec) -> set[str]:
     return {c for k in couplings if isinstance(k, KinematicCoupling) for c in k.components}
 
 
+def _has_entity_axes(formulation: Formulation) -> bool:
+    """Whether its edges or faces carry ``un ut1 ut2``."""
+    slots = [formulation.dofs.get(carrier) for carrier in (Carrier.EDGE, Carrier.FACE)]
+    return any(s is not None and LOCAL_COMPONENTS & set(s.components) for s in slots)
+
+
 def _components(spec: ModelSpec, used: list[Formulation], out: Collector) -> None:
     if not used:
         return
     ref_dofs = _point_components(spec)
     dofs = {c for f in used for c in f.components} | ref_dofs
+    if any(_has_entity_axes(f) for f in used):
+        dofs |= set(_TRANSLATIONS)  # they hold the axes of edges and faces along them
     point_loads: set[str] = {str(CONJUGATE[Dof(c)]) for c in ref_dofs if c in Dof}
     loads: dict[Per, set[str]] = {}
     for per in Per:

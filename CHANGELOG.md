@@ -17,6 +17,12 @@ All notable changes to fespec are recorded here. The format follows
   the overlay `BeamBars` for a row of bars along a beam. `fespec.beams.beam_axes` gives the local axes.
 - `ResolvedOverlay.section`: the section that an overlay names.
 
+### Changed
+
+- A support in global directions also holds the `un ut1 ut2` of edges and faces that lie in those
+  directions, for example the face normals of a solid with `Support.pinned`. Before, they stayed
+  free unless the support named them in a frame.
+
 The JSON format moves from 0.6 to 0.8; older documents still read.
 
 ## [0.3.0] - 2026-12-23
