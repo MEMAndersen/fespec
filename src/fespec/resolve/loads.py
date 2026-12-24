@@ -1,11 +1,14 @@
 """Resolve loads, load cases and combinations (docs/16-loads.md#resolved-form).
 
+A pressure becomes ``fx fy fz`` here, along the normal of each element at each of its nodes.
+
 Resolve evaluates each load's distribution at the nodes of its target elements. It does not
 integrate; `fespec.integrate` has an optional reference integrator for Lagrange elements.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import cache
 from types import MappingProxyType
 from typing import override
 
@@ -13,18 +16,26 @@ import numpy as np
 from shapemesh import ElementType
 
 from fespec._repr import compact_repr
-from fespec.kinematics import CONJUGATE, Dof
+from fespec._shapes import SHAPES, node_normals
+from fespec.cells import reference_cell
+from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp
 from fespec.resolve.domains import ElementTable, ResolvedDomain
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex, frozen
 from fespec.resolve.paths import PathError, resolve_path
 from fespec.resolve.selection import select_rows
+from fespec.resolve.sides import Sides
+from fespec.resolve.topology import Topology
 from fespec.spec.loads import Constant, LinearAlongPath, Load, Per
 from fespec.spec.model import ModelSpec
 from fespec.targets import load_selector
 from fespec.validation.collector import Collector
 from fespec.validation.issues import Ref
 from fespec.validation.spec_rules import LOCAL_COMPONENTS
+
+_GLOBAL = (LoadComp.FX, LoadComp.FY, LoadComp.FZ)
+_NORMAL_TOL = 1e-12
+"""A pressure has no component along an axis whose part of every unit normal is below this."""
 
 __all__ = ["ResolvedLoad", "ResolvedLoadCase", "resolve_load_cases"]
 
@@ -41,7 +52,8 @@ class ResolvedLoad:
             so ``element_type``, ``rows`` and ``connectivity`` copy nothing.
         values: ``(m, k, len(components))`` load intensity at the element nodes, in ``per``
             units and unfactored. Read only; a constant load is a broadcast view of one row.
-        components: Load components, e.g. ``("fz",)``.
+        components: Load components, e.g. ``("fz",)``. A pressure in the spec is resolved to those
+            of ``fx fy fz`` that its normals have.
         per: Measure of ``values``.
         frame: Frame name for ``fn ft1 ft2``, or None for global axes.
     """
@@ -99,16 +111,23 @@ def resolve_load_cases(
     frames: Mapping[str, ResolvedFrame],
     out: Collector,
     *,
+    topology: Topology,
     extra: Sequence[tuple[IntArray, tuple[str, ...]]] = (),
     check_components: bool = True,
 ) -> tuple[Mapping[str, ResolvedLoadCase], Mapping[str, ResolvedLoadCase]]:
     """Resolve load cases, then combinations from them.
 
+    ``topology`` tells which side of its target a pressure acts from.
     ``extra`` adds ``(node rows, components)`` from couplings, as in `accepted_nodes`.
     ``check_components`` is False when some domain failed to resolve, so that missing
     components are not reported again as a consequence.
     """
     nodes_with = accepted_nodes(index, domains, extra)
+
+    @cache
+    def sides() -> Sides:
+        return Sides(index, topology, domains)
+
     cases: dict[str, ResolvedLoadCase] = {}
     for case_name, case in spec.load_cases.items():
         roles: dict[str, list[ResolvedLoad]] = {"scaled": [], "constant": []}
@@ -121,6 +140,7 @@ def resolve_load_cases(
                     nodes_with=nodes_with,
                     out=out,
                     ref=ref,
+                    sides=sides,
                     check_components=check_components,
                 )
                 roles[role] += _resolve_load(ctx, name, case_name, load)
@@ -178,6 +198,7 @@ class _Ctx:
     nodes_with: Mapping[tuple[Per, str], IntArray]
     out: Collector
     ref: Ref
+    sides: Callable[[], Sides]
     check_components: bool
 
 
@@ -187,10 +208,12 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
     rows = select_rows(selector, index, out, (*ref, "target"))
     if rows is None:
         return []
-    all_nodes = index.node_rows(rows)
-    if ctx.check_components:
-        _check_components(ctx, load, all_nodes)
+    if load.into is not None and load.into not in ctx.sides().names:
+        return []  # the domain failed to resolve and is already reported
     components = tuple(load.components)
+    pressure = LoadComp.PRESSURE in components
+    if ctx.check_components and not pressure:
+        _check_components(ctx, load, components, index.node_rows(rows))
     start = np.array([load.components[c] for c in components])
     resolved: list[ResolvedLoad] = []
     for element_type, type_rows in rows.items():
@@ -198,6 +221,16 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
         values = _evaluate(ctx, load, elements.connectivity, components, start)
         if values is None:
             return []
+        acting = components
+        if pressure:
+            normals = _outward_normals(ctx, load, elements)
+            if normals is None:
+                return []
+            has = np.abs(normals).max(axis=(0, 1)) > _NORMAL_TOL
+            acting = tuple(c for c, on in zip(_GLOBAL, has, strict=True) if on)
+            values = -values * normals[:, :, has]
+            if ctx.check_components:
+                _check_components(ctx, load, acting, index.node_rows({element_type: type_rows}))
         assert load.per is not None  # noqa: S101 - set by Load.__post_init__
         resolved.append(
             ResolvedLoad(
@@ -206,7 +239,7 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
                 factor=1.0,
                 elements=elements,
                 values=frozen(values),
-                components=components,
+                components=acting,
                 per=load.per,
                 frame=load.frame,
             )
@@ -214,8 +247,54 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
     return resolved
 
 
-def _check_components(ctx: _Ctx, load: Load, nodes: IntArray) -> None:
-    for comp in load.components:
+def _outward_normals(ctx: _Ctx, load: Load, elements: ElementTable) -> FloatArray | None:
+    """``(m, k, 3)`` unit normals of each element at its nodes, out of the domain it bounds.
+
+    Returns None after reporting ``pressure.element``, ``pressure.plane`` or ``pressure.side``.
+    """
+    ref = (*ctx.ref, "target")
+    if elements.element_type not in SHAPES:
+        ctx.out.error(
+            "pressure.element", ref, f"no pressure on {elements.element_type.name} elements yet"
+        )
+        return None
+    x = ctx.index.nodes[elements.connectivity]
+    carrier = Carrier.EDGE if elements.source.dim == 1 else Carrier.FACE
+    if carrier is Carrier.EDGE and np.ptp(x[:, :, 2], axis=1).max() > 0.0:
+        ctx.out.error("pressure.plane", ref, "a pressure on a curve needs a curve in the XY plane")
+        return None
+    corners = elements.connectivity[:, : reference_cell(elements.element_type).vertices]
+    entities = ctx.sides().topology.lookup(carrier, corners)
+    domain = None if load.into is None else ctx.sides().names.index(load.into)
+    count, centroid = ctx.sides().find(carrier, entities, domain)
+    bad = count != 1
+    if np.any(bad):
+        if ctx.check_components:
+            _report_side(ctx, load, count, elements.connectivity)
+        return None
+    normals = node_normals(elements.element_type, x)
+    inward = np.einsum("mx,mx->m", normals.mean(axis=1), centroid - x.mean(axis=1)) > 0.0
+    normals[inward] *= -1.0
+    return normals
+
+
+def _report_side(ctx: _Ctx, load: Load, count: IntArray, conn: IntArray) -> None:
+    where = "a domain" if load.into is None else f"domain {load.into!r}"
+    for bad, what in (
+        (count == 0, f"do not bound {where}, so a pressure has no side to push from"),
+        (count > 1, f"have elements of {where} on both sides; set into to the one to push into"),
+    ):
+        if np.any(bad):
+            ctx.out.error(
+                "pressure.side",
+                (*ctx.ref, "target" if load.into is None else "into"),
+                f"{int(bad.sum())} element(s) of the target {what}",
+                tags=tuple(int(t) for t in ctx.index.node_tags[conn[bad, 0]][:20]),
+            )
+
+
+def _check_components(ctx: _Ctx, load: Load, components: tuple[str, ...], nodes: IntArray) -> None:
+    for comp in components:
         if comp in LOCAL_COMPONENTS and load.frame is not None:
             frame = ctx.frames.get(load.frame)
             if frame is not None and not np.all(frame.covers(nodes)):

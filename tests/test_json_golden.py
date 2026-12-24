@@ -136,6 +136,7 @@ def golden_spec() -> ModelSpec:
                 },
                 constant={
                     "g": Load(target="beam", components={"fy": -0.025}, per=Per.AREA),
+                    "water": Load.pressure(Label("rim", 1), 0.4, into="beam"),
                 },
             ),
             "LC2": LoadCase(

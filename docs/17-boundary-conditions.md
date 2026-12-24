@@ -43,6 +43,8 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
   - No adjacent domain element (e.g. a plate surface, or a curve off the mesh): the normal
     follows the element winding; warning `frame.no_host` when other parts of `of` do have one.
   - `flip` reverses the result.
+- For a pressure use `Load.pressure`, which takes the normal of each element
+  ([loads](16-loads.md#pressure)). This frame averages at the nodes.
 - Kinks (corners, edges of a box) give a poor averaged normal. Validation warns
   (`frame.kink`) when an element normal differs by more than 30 deg from the averaged one; the
   user can split the selector. See [open-questions](41-open-questions.md).

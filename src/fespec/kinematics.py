@@ -32,7 +32,11 @@ class Dof(StrEnum):
 
 
 class LoadComp(StrEnum):
-    """Core load components, conjugate to `Dof` members in the same order."""
+    """Core load components, conjugate to `Dof` members in the same order.
+
+    ``PRESSURE`` comes last and has no conjugate: it acts against the outward normal of each
+    loaded element, and resolves to ``fx fy fz``.
+    """
 
     FX = "fx"
     FY = "fy"
@@ -43,13 +47,16 @@ class LoadComp(StrEnum):
     FN = "fn"
     FT1 = "ft1"
     FT2 = "ft2"
+    PRESSURE = "pressure"
 
 
-CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(dict(zip(Dof, LoadComp, strict=True)))
+CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(
+    dict(zip(Dof, list(LoadComp)[: len(Dof)], strict=True))
+)
 """Core `Dof` to conjugate `LoadComp`, e.g. ``CONJUGATE[Dof.UX] is LoadComp.FX``."""
 
 DOF_OF: MappingProxyType[LoadComp, Dof] = MappingProxyType({v: k for k, v in CONJUGATE.items()})
-"""Inverse of `CONJUGATE`: the `Dof` a core load component works on."""
+"""Inverse of `CONJUGATE`: the `Dof` a core load component works on (none for a pressure)."""
 
 
 class Carrier(StrEnum):

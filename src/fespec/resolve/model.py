@@ -279,7 +279,14 @@ def run_resolve(
         for group in bars:
             warn_free_ends(group, held, out)
     cases, combinations = resolve_load_cases(
-        spec, index, domains, frames, out, extra=points, check_components=complete
+        spec,
+        index,
+        domains,
+        frames,
+        out,
+        topology=topology,
+        extra=points,
+        check_components=complete,
     )
     return ResolvedModel(
         spec=spec,

@@ -130,6 +130,7 @@ def _loads(spec: ModelSpec, out: Collector) -> None:
                 if name_problem(name) is not None:
                     out.error("name.invalid", ref, f"name {name_problem(name)}")
                 _ref(out, (*ref, "frame"), load.frame, spec.frames)
+                _ref(out, (*ref, "into"), load.into, spec.domains)
                 _need_frame(out, ref, tuple(load.components), load.frame)
 
 
@@ -431,6 +432,8 @@ def _load_components(
     here = accepted[load.per]
     for comp in load.components:
         if comp in here or (local_ok and comp in LOCAL_COMPONENTS):
+            continue
+        if comp == LoadComp.PRESSURE and here & {LoadComp.FX, LoadComp.FY, LoadComp.FZ}:
             continue
         out.error(
             "component.unknown",
