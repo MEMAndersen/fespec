@@ -75,6 +75,9 @@ S8: stage 2 `component.unknown` for non-global coupling components; mesh stage
 `coupling.point` (the point selects not exactly one node), warning `coupling.unresolved` (a
 consumer coupling kind fespec passes through).
 
+Smeared reinforcement: mesh stage `overlay.direction` (a layer in a solid without a `direction`, or
+one that leaves the XY plane of its domain).
+
 Beams: `ref.dangling` and `section.kind` for the `Bar` section of `BeamBars`; mesh stage `section.up`
 (the section's `up` runs along a beam) and `overlay.position` (bars outside the beam section).
 

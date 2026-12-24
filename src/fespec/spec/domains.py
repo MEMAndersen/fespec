@@ -1,11 +1,19 @@
 """Domains and overlays (see docs/15-domains.md)."""
 
+import math
 from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from fespec.spec._checks import JsonValue, check_finite, check_positive, freeze_map
+from fespec.errors import SpecError
+from fespec.spec._checks import (
+    JsonValue,
+    check_direction,
+    check_finite,
+    check_positive,
+    freeze_map,
+)
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Target, check_target
 
@@ -58,22 +66,46 @@ class Overlay(ABC):
 class SmearedReinforcement(Overlay):
     """One layer of smeared reinforcement.
 
+    In a plane the bars are given by ``angle``. In a solid they need a ``direction``::
+
+        SmearedReinforcement(target="wall", material="B500", rho=0.01, angle=90.0)
+        SmearedReinforcement(target="block", material="B500", rho=0.01, direction=(0, 0, 1))
+
     Attributes:
         material: Name of the steel material.
-        rho: Reinforcement ratio (area per unit width over thickness).
+        rho: Reinforcement ratio: the area of the bars over the area of concrete that they cross.
         angle: Bar direction in degrees from the global x axis, in the element plane.
+        direction: Bar direction as a global vector of any non-zero length, instead of ``angle``;
+            stored normalized.
     """
 
     kind: ClassVar[str] = "smeared_reinforcement"
     material: str
     rho: float
     angle: float = 0.0
+    direction: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
         Overlay.__post_init__(self)
         check_name(self.material, what="SmearedReinforcement.material")
         check_positive(self.rho, what="SmearedReinforcement.rho")
         check_finite(self.angle, what="SmearedReinforcement.angle")
+        if self.direction is None:
+            return
+        if self.angle != 0.0:
+            msg = "SmearedReinforcement takes an angle or a direction, not both"
+            raise SpecError(msg)
+        direction = check_direction(self.direction, what="SmearedReinforcement.direction")
+        object.__setattr__(self, "direction", direction)
+
+    @property
+    def axis(self) -> tuple[float, float, float]:
+        """Unit vector along the bars, from ``direction`` or ``angle``."""
+        if self.direction is not None:
+            x, y, z = self.direction
+            return (x, y, z)
+        rad = math.radians(self.angle)
+        return (math.cos(rad), math.sin(rad), 0.0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

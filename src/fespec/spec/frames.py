@@ -1,21 +1,18 @@
 """Local frames for supports and loads (see docs/17-boundary-conditions.md#frames)."""
 
 import math
-import sys
 from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
 
 from fespec.errors import SpecError
-from fespec.spec._checks import check_finite, check_vector, is_a
+from fespec.spec._checks import check_direction, check_finite, check_vector, is_a
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector
 
 __all__ = ["Basis", "Frame", "Normal"]
 
 _ORTHO_TOL = 1e-9
-_UNIT_TOL = 4 * sys.float_info.epsilon
-"""Norms this close to 1 are left alone, so normalizing a stored basis changes nothing."""
 
 type _Vec3 = tuple[float, float, float]
 
@@ -46,11 +43,11 @@ class Basis(Frame):
     e2: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
-        e1 = _unit(check_vector(self.e1, what="Basis.e1"), what="Basis.e1")
+        e1 = check_direction(self.e1, what="Basis.e1")
         object.__setattr__(self, "e1", e1)
         if self.e2 is None:
             return
-        e2 = _unit(check_vector(self.e2, what="Basis.e2"), what="Basis.e2")
+        e2 = check_direction(self.e2, what="Basis.e2")
         object.__setattr__(self, "e2", e2)
         if abs(sum(a * b for a, b in zip(e1, e2, strict=True))) > _ORTHO_TOL:
             msg = f"Basis.e1 and Basis.e2 must be orthogonal, got {e1!r}, {e2!r}"
@@ -75,17 +72,6 @@ class Basis(Frame):
     def e3(self) -> _Vec3:
         """Third axis, ``e1 x e2``."""
         return self.axes[2]
-
-
-def _unit(vec: _Vec3, *, what: str) -> _Vec3:
-    norm = math.hypot(*vec)
-    if norm == 0.0:
-        msg = f"{what} must not be the zero vector"
-        raise SpecError(msg)
-    if abs(norm - 1.0) <= _UNIT_TOL:
-        return vec  # already unit: dividing again can move the last bit, so a saved basis
-        # would not read back equal
-    return (vec[0] / norm, vec[1] / norm, vec[2] / norm)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

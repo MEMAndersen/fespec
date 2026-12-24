@@ -16,7 +16,7 @@ from fespec.registry import Formulation
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
 from fespec.resolve.selection import select_rows
 from fespec.spec._checks import JsonValue
-from fespec.spec.domains import BeamBars, Overlay
+from fespec.spec.domains import BeamBars, Overlay, SmearedReinforcement
 from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
 from fespec.spec.sections import Bar, BeamSection, Section
@@ -37,6 +37,8 @@ MAX_TAGS = 20
 """At most this many tags are listed in one issue."""
 PLANE_TOL = 1e-9
 """Relative tolerance (to the mesh size) for the XY-plane check."""
+IN_PLANE_TOL = 1e-9
+"""Largest z part of the unit direction of reinforcement that lies in the XY plane."""
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -305,6 +307,20 @@ def _check_bars(
             )
 
 
+def _check_direction(
+    name: str, layer: SmearedReinforcement, hosts: list[ResolvedDomain], out: Collector
+) -> None:
+    """A layer in a solid needs a direction, and one in the XY plane must lie in that plane."""
+    for host in hosts:
+        if host.formulation.dim == 3 and layer.direction is None:
+            msg = f"domain {host.name!r} is a solid, so the bars need direction=(x, y, z)"
+        elif host.formulation.plane == "xy" and abs(layer.axis[2]) > IN_PLANE_TOL:
+            msg = f"the bars leave the XY plane of domain {host.name!r}"
+        else:
+            continue
+        out.error("overlay.direction", ("overlays", name, "direction"), msg)
+
+
 def _check_gaps(
     resolved: list[ResolvedDomain],
     owners: dict[ElementType, IntArray],
@@ -389,8 +405,11 @@ def resolve_overlays(
         material = materials.get(material_name) if isinstance(material_name, str) else None
         section_name: object = getattr(overlay, "section", None)
         section = spec.sections.get(section_name) if isinstance(section_name, str) else None
+        hosts = [d for d in domains if d.name in blocks]
         if isinstance(overlay, BeamBars) and isinstance(section, Bar):
-            _check_bars(name, overlay, section, [d for d in domains if d.name in blocks], out)
+            _check_bars(name, overlay, section, hosts, out)
+        if isinstance(overlay, SmearedReinforcement):
+            _check_direction(name, overlay, hosts, out)
         resolved.append(
             ResolvedOverlay(
                 name=name,

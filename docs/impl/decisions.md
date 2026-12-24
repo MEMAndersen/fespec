@@ -87,3 +87,4 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-23 | Warning `coupling.free_end` when a free end lies where a support or coupling holds the host along the bar, since free is the default | S9 review |
 | 2026-12-24 | A pressure is a load component of its own (`Load.pressure`), resolved to `fx fy fz` along the normal of each element. Not a frame: a frame has one normal per node, which is wrong at corners and poor on coarse curves | pressure |
 | 2026-12-24 | Beam sections give their shape as rectangles instead of `area, Iy, Iz, J`; bars in beams are an overlay with positions from the middle of the section; one deterministic rule for the local axes (`fespec.beams`) | beams |
+| 2026-12-24 | `SmearedReinforcement` takes a global vector `direction` as an alternative to `angle`, needed in a solid, rather than a second overlay kind for solids | solids |

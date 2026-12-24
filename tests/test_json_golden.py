@@ -104,6 +104,9 @@ def golden_spec() -> ModelSpec:
         },
         overlays={
             "rebar": SmearedReinforcement(target="beam", material="B500", rho=0.01, angle=30.0),
+            "ties": SmearedReinforcement(
+                target=Label("block", 3), material="B500", rho=0.01, direction=(0.6, 0.0, 0.8)
+            ),
             "bottom": BeamBars(
                 target=Label("girder", 1),
                 material="B500",

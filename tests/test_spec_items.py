@@ -1,5 +1,6 @@
 import math
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pytest
@@ -56,6 +57,18 @@ ATOL = 1e-12
         (lambda: Domain(target="", formulation="f", material="m"), r"Domain\.target"),
         (lambda: Domain(target=WEB, formulation="f", material="m", options=[]), "mapping"),  # pyright: ignore[reportArgumentType]
         (lambda: SmearedReinforcement(target=WEB, material="s", rho=0.0), "rho"),
+        (
+            lambda: SmearedReinforcement(
+                target=WEB, material="s", rho=0.01, angle=45.0, direction=(1.0, 0.0)
+            ),
+            "not both",
+        ),
+        (
+            lambda: SmearedReinforcement(
+                target=WEB, material="s", rho=0.01, direction=(0.0, 0.0, 0.0)
+            ),
+            "zero vector",
+        ),
         (lambda: Basis(e1=(0.0, 0.0)), "zero vector"),
         (lambda: Basis(e1=(1.0, 0.0, 0.0), e2=(1.0, 0.0, 0.0)), "orthogonal"),
         (lambda: Basis(e1=(1.0,)), "2 or 3 numbers"),
@@ -152,6 +165,16 @@ def test_support_presets():
     assert Support.pinned(TOP).restrained == ("ux", "uy", "uz")
     assert Support.clamped(TOP).restrained == ("ux", "uy", "uz", "rx", "ry", "rz")
     assert Support.clamped(TOP).skip_missing
+
+
+def test_axis_of_smeared_reinforcement():
+    def axis(**direction: Any) -> tuple[float, float, float]:
+        return SmearedReinforcement(target=WEB, material="s", rho=0.01, **direction).axis
+
+    assert_allclose(axis(), (1.0, 0.0, 0.0), atol=ATOL)
+    assert_allclose(axis(angle=30.0), (math.sqrt(0.75), 0.5, 0.0), atol=ATOL)
+    assert_allclose(axis(direction=(3.0, 4.0)), (0.6, 0.8, 0.0), atol=ATOL)
+    assert_allclose(axis(direction=(0.0, -3.0, 4.0)), (0.0, -0.6, 0.8), atol=ATOL)
 
 
 def test_load_case_loads_merges_roles():

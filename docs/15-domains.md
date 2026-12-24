@@ -40,7 +40,10 @@ Overlay(
 ```
 
 - Overlay kinds are registered classes; `SmearedReinforcement(target, material, rho, angle)`
-  is the typed form of the example above.
+  is the typed form of the example above. In a solid the layer takes `direction=(x, y, z)`, a
+  global vector of any length, instead of `angle`; in the XY plane it may take either.
+  `SmearedReinforcement.axis` is the unit vector along the bars in both cases. A layer in a solid
+  without a direction, or one that leaves the XY plane, is an error (`overlay.direction`).
 - `BeamBars(target, material, section, z, y, spread)` is a row of bars along a beam
   ([sections](14-sections.md#beams)). Its `section` is resolved to `ResolvedOverlay.section`.
 - Overlays require the target to be inside an exclusive domain whose formulation accepts that
