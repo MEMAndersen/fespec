@@ -16,7 +16,7 @@ from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.couplings import BarEnd, Continued, Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import Domain, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Domain, Overlay, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
     ConcretePartialFactors,
@@ -45,7 +45,16 @@ from fespec.spec.materials import (
     Steel,
 )
 from fespec.spec.model import ModelSpec
-from fespec.spec.sections import Bar, Plate, Section, Thickness
+from fespec.spec.sections import (
+    Bar,
+    BeamSection,
+    IBeam,
+    Plate,
+    RectangularBeam,
+    Section,
+    SectionPart,
+    Thickness,
+)
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector
 from fespec.spec.supports import Support
 from fespec.validate import validate
@@ -64,6 +73,8 @@ __all__ = [
     "BarEnd",
     "BarHosts",
     "Basis",
+    "BeamBars",
+    "BeamSection",
     "Bond",
     "BondPartialFactors",
     "Carrier",
@@ -84,6 +95,7 @@ __all__ = [
     "FespecError",
     "Formulation",
     "Frame",
+    "IBeam",
     "Issue",
     "KinematicCoupling",
     "Label",
@@ -105,6 +117,7 @@ __all__ = [
     "Plate",
     "PlateYieldMoments",
     "Projection",
+    "RectangularBeam",
     "Registries",
     "Registry",
     "RegistryError",
@@ -119,6 +132,7 @@ __all__ = [
     "ResolvedOverlay",
     "ResolvedSupports",
     "Section",
+    "SectionPart",
     "Selector",
     "Severity",
     "Slots",

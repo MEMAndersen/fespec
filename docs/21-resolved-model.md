@@ -58,6 +58,7 @@ DofLayout
 
 ResolvedOverlay
   name, overlay, material, material_name   # material as in model.materials
+  section                                  # if the overlay names one, e.g. BeamBars
   blocks: dict[host domain name, dict[ElementType, ElementTable]]
 
 ResolvedEmbeddedBars    # see 18-couplings.md

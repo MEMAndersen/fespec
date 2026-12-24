@@ -75,6 +75,9 @@ S8: stage 2 `component.unknown` for non-global coupling components; mesh stage
 `coupling.point` (the point selects not exactly one node), warning `coupling.unresolved` (a
 consumer coupling kind fespec passes through).
 
+Beams: `ref.dangling` and `section.kind` for the `Bar` section of `BeamBars`; mesh stage `section.up`
+(the section's `up` runs along a beam) and `overlay.position` (bars outside the beam section).
+
 S9 (embedded bars): `ref.dangling` covers hosts and their bonds, material and section; stage 2
 `material.kind` and `section.kind` when they are of the wrong kind, `section.perimeter` (a bond
 strength on a section without a perimeter), `coupling.host_dim` (a host that is not of dim 2 or

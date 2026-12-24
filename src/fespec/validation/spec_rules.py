@@ -9,6 +9,7 @@ from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
+from fespec.spec.domains import BeamBars
 from fespec.spec.loads import Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
@@ -71,6 +72,8 @@ def _references(spec: ModelSpec, out: Collector) -> None:
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
             _ref(out, ("overlays", name, "material"), material, spec.materials)
+        if isinstance(overlay, BeamBars):
+            _ref(out, ("overlays", name, "section"), overlay.section, spec.sections)
     _coupling_references(spec, out)
     for name, frame in spec.frames.items():
         outward: object = getattr(frame, "outward_from", None)
@@ -282,6 +285,11 @@ def _overlays(spec: ModelSpec, regs: Registries, out: Collector) -> None:
         ref = ("overlays", name)
         if not _registered(out, ref, overlay.kind, regs.overlays):
             continue
+        if isinstance(overlay, BeamBars):
+            section = spec.sections.get(overlay.section)
+            if section is not None and not isinstance(section, Bar):
+                msg = f"expected a bar, got {section.kind!r}"
+                out.error("section.kind", (*ref, "section"), msg)
         dims = overlay_dims(overlay, spec, regs)
         if not dims:
             out.error(

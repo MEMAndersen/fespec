@@ -21,6 +21,7 @@ from fespec import (
     Bar,
     BarEnd,
     Basis,
+    BeamBars,
     Bond,
     BondPartialFactors,
     Combination,
@@ -29,6 +30,7 @@ from fespec import (
     Continued,
     Domain,
     EmbeddedBars,
+    IBeam,
     KinematicCoupling,
     Label,
     LinearAlongPath,
@@ -44,6 +46,7 @@ from fespec import (
     Per,
     Plate,
     PlateYieldMoments,
+    RectangularBeam,
     Registries,
     SmearedReinforcement,
     Steel,
@@ -80,6 +83,10 @@ def golden_spec() -> ModelSpec:
             "slab": Plate(t=250.0, offset=10.0),
             "bar": Bar(area=314.0, perimeter=63.0),
             "3d20": Bar(diameter=20.0, count=3),
+            "b300": RectangularBeam(width=300.0, height=500.0, up=(0.0, 1.0, 0.0), offset=-50.0),
+            "heb200": IBeam(
+                width=200.0, height=200.0, web=9.0, flange=15.0, up=(0.0, 0.0, 1.0), offset=100.0
+            ),
         },
         domains={
             "beam": Domain(
@@ -97,6 +104,14 @@ def golden_spec() -> ModelSpec:
         },
         overlays={
             "rebar": SmearedReinforcement(target="beam", material="B500", rho=0.01, angle=30.0),
+            "bottom": BeamBars(
+                target=Label("girder", 1),
+                material="B500",
+                section="3d20",
+                z=-190.0,
+                y=5.0,
+                spread=200.0,
+            ),
         },
         frames={
             "skew": Basis(e1=(1.0, 1.0, 0.0), e2=(-1.0, 1.0, 0.0)),

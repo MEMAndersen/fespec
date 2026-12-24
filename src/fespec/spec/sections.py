@@ -1,14 +1,23 @@
 """Section types (see docs/14-sections.md)."""
 
 import math
-from abc import ABC
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, NamedTuple, override
 
 from fespec.errors import SpecError
-from fespec.spec._checks import check_finite, check_positive, is_a
+from fespec.spec._checks import check_finite, check_positive, check_vector, is_a
 
-__all__ = ["Bar", "Plate", "Section", "Thickness"]
+__all__ = [
+    "Bar",
+    "BeamSection",
+    "IBeam",
+    "Plate",
+    "RectangularBeam",
+    "Section",
+    "SectionPart",
+    "Thickness",
+]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -106,3 +115,141 @@ class Bar(Section):
         if self.diameter is not None:
             return self.count * math.pi * self.diameter
         return None if self.perimeter is None else self.count * self.perimeter
+
+
+class SectionPart(NamedTuple):
+    """A rectangle of a beam section, with its sides along the local ``y`` and ``z`` axes.
+
+    Attributes:
+        width: Size along ``y``.
+        height: Size along ``z``.
+        y: Centre along ``y``, from the middle of the section.
+        z: Centre along ``z``, from the middle of the section.
+    """
+
+    width: float
+    height: float
+    y: float
+    z: float
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BeamSection(Section):
+    """Base class for cross-sections of beams.
+
+    The local ``x`` axis runs along the beam, ``z`` along the height of the section and ``y`` along
+    its width (`fespec.beams.beam_axes`). The beam line lies at the middle of the height and the
+    width, unless ``offset`` moves the section.
+
+    Attributes:
+        up: Global direction that the local ``z`` axis points to, less its part along the beam. None
+            takes the default of `fespec.beams.beam_axes`.
+        offset: Distance from the beam line to the middle of the height, along ``z``.
+    """
+
+    up: tuple[float, float, float] | None = None
+    offset: float = 0.0
+
+    def __post_init__(self) -> None:
+        name = type(self).__name__
+        if self.up is not None:
+            up = check_vector(self.up, what=f"{name}.up")
+            if not any(up):
+                msg = f"{name}.up must not be zero"
+                raise SpecError(msg)
+            object.__setattr__(self, "up", up)
+        check_finite(self.offset, what=f"{name}.offset")
+
+    @property
+    @abstractmethod
+    def parts(self) -> tuple[SectionPart, ...]:
+        """The rectangles that the section consists of. They do not overlap."""
+
+    @property
+    def area(self) -> float:
+        """Area of the gross section."""
+        return sum(p.width * p.height for p in self.parts)
+
+    def contains(self, y: float, z: float) -> bool:
+        """Whether a point is in the section or on its boundary; ``z`` from the middle."""
+        return any(
+            abs(y - p.y) <= p.width / 2 * _EDGE and abs(z - p.z) <= p.height / 2 * _EDGE
+            for p in self.parts
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RectangularBeam(BeamSection):
+    """A solid rectangle.
+
+    Example::
+
+        RectangularBeam(width=0.3, height=0.5)
+
+    Attributes:
+        width: Size along the local ``y`` axis.
+        height: Size along the local ``z`` axis.
+    """
+
+    kind: ClassVar[str] = "rectangular_beam"
+    width: float
+    height: float
+
+    def __post_init__(self) -> None:
+        BeamSection.__post_init__(self)
+        check_positive(self.width, what="RectangularBeam.width")
+        check_positive(self.height, what="RectangularBeam.height")
+
+    @property
+    @override
+    def parts(self) -> tuple[SectionPart, ...]:
+        """The rectangle."""
+        return (SectionPart(self.width, self.height, 0.0, 0.0),)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IBeam(BeamSection):
+    """An I-shaped section with two equal flanges. The fillets are left out.
+
+    Example, a HEB 200::
+
+        IBeam(width=0.200, height=0.200, web=0.009, flange=0.015)
+
+    Attributes:
+        width: Width of the flanges.
+        height: Total height.
+        web: Thickness of the web.
+        flange: Thickness of each flange.
+    """
+
+    kind: ClassVar[str] = "i_beam"
+    width: float
+    height: float
+    web: float
+    flange: float
+
+    def __post_init__(self) -> None:
+        BeamSection.__post_init__(self)
+        for name in ("width", "height", "web", "flange"):
+            check_positive(getattr(self, name), what=f"IBeam.{name}")
+        if self.web > self.width:
+            msg = f"IBeam.web {self.web!r} is wider than the flanges {self.width!r}"
+            raise SpecError(msg)
+        if 2 * self.flange >= self.height:
+            msg = f"IBeam.flange {self.flange!r} leaves no web in the height {self.height!r}"
+            raise SpecError(msg)
+
+    @property
+    @override
+    def parts(self) -> tuple[SectionPart, ...]:
+        """Bottom flange, web and top flange."""
+        arm = (self.height - self.flange) / 2
+        return (
+            SectionPart(self.width, self.flange, 0.0, -arm),
+            SectionPart(self.web, self.height - 2 * self.flange, 0.0, 0.0),
+            SectionPart(self.width, self.flange, 0.0, arm),
+        )
+
+
+_EDGE = 1.0 + 1e-9
+"""Relative tolerance for points on the boundary of a section."""

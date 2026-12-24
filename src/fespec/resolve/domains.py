@@ -10,15 +10,16 @@ import numpy.typing as npt
 from shapemesh import ElementType
 
 from fespec._repr import compact_repr, value_repr
+from fespec.beams import parallel_to_up
 from fespec.registries import Registries
 from fespec.registry import Formulation
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
 from fespec.resolve.selection import select_rows
 from fespec.spec._checks import JsonValue
-from fespec.spec.domains import Overlay
+from fespec.spec.domains import BeamBars, Overlay
 from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
-from fespec.spec.sections import Section
+from fespec.spec.sections import Bar, BeamSection, Section
 from fespec.targets import domain_selector, overlay_selector
 from fespec.validation.collector import Collector
 
@@ -150,6 +151,7 @@ class ResolvedOverlay:
         material_name: Its key in ``spec.materials``, if it names one.
         blocks: Host domain name to element tables. Rows in each table are a subset of that
             domain's rows of the same type.
+        section: Its section, if it names one, e.g. the bar of `BeamBars`.
     """
 
     name: str
@@ -157,6 +159,7 @@ class ResolvedOverlay:
     material: Material | None
     material_name: str | None
     blocks: Mapping[str, Mapping[ElementType, ElementTable]]
+    section: Section | None = None
 
     @override
     def __repr__(self) -> str:
@@ -214,6 +217,8 @@ def resolve_domains(
         blocks = {t: _table(index, t, r) for t, r in rows.items()}
         if formulation.plane == "xy":
             _check_plane(name, blocks, index, out)
+        if isinstance(section, BeamSection):
+            _check_axes(name, section, blocks, out)
         resolved.append(
             ResolvedDomain(
                 name=name,
@@ -261,6 +266,43 @@ def _check_plane(
             f"formulation needs the XY plane; {int(off.sum())} node(s) have z != 0",
             tags=tuple(int(t) for t in index.node_tags[rows[off]][:MAX_TAGS]),
         )
+
+
+def _check_axes(
+    name: str,
+    section: BeamSection,
+    blocks: Mapping[ElementType, ElementTable],
+    out: Collector,
+) -> None:
+    """The section's ``up`` must not run along a beam."""
+    for table in blocks.values():
+        along = parallel_to_up(table.coordinates, section)
+        if np.any(along):
+            out.error(
+                "section.up",
+                ("domains", name, "section"),
+                f"up {section.up} runs along {int(along.sum())} element(s), so it does not "
+                "say where the top of the section is",
+                tags=_tags(table.tags, np.flatnonzero(along).astype(np.intp)),
+            )
+
+
+def _check_bars(
+    name: str, bars: BeamBars, bar: Bar, hosts: list[ResolvedDomain], out: Collector
+) -> None:
+    """The bars must lie in the section of every beam they are in."""
+    for host in hosts:
+        if not isinstance(host.section, BeamSection):
+            continue
+        outside = [p for p in bars.positions(bar.count) if not host.section.contains(*p)]
+        if outside:
+            y, z = outside[0]
+            out.error(
+                "overlay.position",
+                ("overlays", name),
+                f"{len(outside)} of {bar.count} bar(s) lie outside the section of domain "
+                f"{host.name!r}, the first at y = {y:g}, z = {z:g} from its middle",
+            )
 
 
 def _check_gaps(
@@ -345,6 +387,10 @@ def resolve_overlays(
                 )
         material_name: object = getattr(overlay, "material", None)
         material = materials.get(material_name) if isinstance(material_name, str) else None
+        section_name: object = getattr(overlay, "section", None)
+        section = spec.sections.get(section_name) if isinstance(section_name, str) else None
+        if isinstance(overlay, BeamBars) and isinstance(section, Bar):
+            _check_bars(name, overlay, section, [d for d in domains if d.name in blocks], out)
         resolved.append(
             ResolvedOverlay(
                 name=name,
@@ -352,6 +398,7 @@ def resolve_overlays(
                 material=material,
                 material_name=material_name if isinstance(material_name, str) else None,
                 blocks=MappingProxyType({k: MappingProxyType(v) for k, v in blocks.items()}),
+                section=section,
             )
         )
     return tuple(resolved)
