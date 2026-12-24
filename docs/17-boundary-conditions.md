@@ -53,6 +53,10 @@ Components `un ut1 ut2` (and conjugates `fn ft1 ft2`) require one.
 - Edge and face carriers have their own canonical orientation ([dofs](11-dofs.md#carriers)); a
   support with a frame fixes their `un ut1 ut2` directly, and a prescribed value takes the
   sign of the frame axis against the canonical one.
+- Global components hold them as well, without a frame, where the edge or face axis lies in the
+  held directions. `Support.pinned` on a surface holds every `un`; `ux` alone holds the `un` of faces
+  normal to x, so `Support.symmetry(t, "x")` works too. An axis that also has a part in a free
+  direction (`uz` alone on a sloping face) stays free: use a frame there.
 - Covers skew supports, normal-only supports on curved boundaries, and
   supports in a local frame.
 

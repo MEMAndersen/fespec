@@ -23,6 +23,8 @@ __all__ = ["DIRECTION_TOL", "Projection", "ResolvedSupports", "resolve_supports"
 
 DIRECTION_TOL = 1e-12
 """Direction components below this need no DOF."""
+HELD_TOL = 1e-9
+"""A normal or tangent whose part outside the held directions is below this is held."""
 _LOCAL_AXIS = {Dof.UN: 0, Dof.UT1: 1, Dof.UT2: 2}
 _GLOBAL = (Dof.UX, Dof.UY, Dof.UZ)
 
@@ -127,6 +129,7 @@ def resolve_supports(
     A support reaches the entities inside its target: corner nodes, edges and faces. For each
     carrier that carries the component somewhere, every target entity must carry it. A local
     component that a carrier lacks becomes a `Projection` on that carrier's global components.
+    Global components hold the ``un ut1 ut2`` of edges and faces that lie in their directions.
     ``check_components=False`` skips the existence check, used when a domain failed to resolve.
     """
     ctx = _Ctx(index, topology, layout, out, _Acc([], [], [], [], [], []), check_components, [])
@@ -152,6 +155,8 @@ def _apply(ctx: _Ctx, item: _Item, rows: Mapping[ElementType, IntArray]) -> None
             reached += _direct(ctx, item, carrier, ents)
         elif item.comp in _LOCAL_AXIS and any(lay.column(g) >= 0 for g in _GLOBAL):
             reached += _project(ctx, item, carrier, ents)
+        elif item.comp in _GLOBAL and carrier in {Carrier.EDGE, Carrier.FACE}:
+            reached += _along_axes(ctx, item, carrier, ents)
     if reached == 0 and not ctx.lacking:
         ctx.lacking.append(("the target carries no DOF of it", ()))
     if ctx.lacking and ctx.check and not item.support.skip_missing:
@@ -246,6 +251,44 @@ def _canonical_sign(ctx: _Ctx, item: _Item, carrier: Carrier, ents: IntArray) ->
     k = _LOCAL_AXIS[Dof(item.comp)]
     dot = np.einsum("mi,mi->m", axes[:, k, :], own[ents, k, :])
     return np.where(dot < 0.0, -1.0, 1.0)
+
+
+def _along_axes(ctx: _Ctx, item: _Item, carrier: Carrier, ents: IntArray) -> int:
+    """Hold the ``un ut1 ut2`` of edges and faces that point along the held global directions.
+
+    Returns how many of them have a part along ``item.comp``. An axis with a part in a direction
+    that the support leaves free cannot be held on its own; it stays free.
+    """
+    lay = ctx.layout.carriers[carrier]
+    known = ents[ents >= 0]
+    nodes = ctx.index.nodes
+    local = [(comp, k) for comp, k in _LOCAL_AXIS.items() if lay.column(comp) >= 0]
+    if not local or len(known) == 0:
+        return 0
+    own = (
+        ctx.topology.edge_axes(nodes) if carrier is Carrier.EDGE else ctx.topology.face_axes(nodes)
+    )
+    support = item.support
+    free = np.array([g not in support.restrained and g not in support.prescribed for g in _GLOBAL])
+    moved = np.array([g in support.prescribed for g in _GLOBAL])
+    given = np.array([support.prescribed.get(g, 0.0) for g in _GLOBAL])
+    reached = 0
+    for comp, k in local:
+        axis = own[known, k, :]
+        part = np.abs(axis) > HELD_TOL
+        held = part[:, _GLOBAL.index(Dof(item.comp))] & ~(part & free).any(axis=1)
+        dofs = lay.dofs(known[held], comp)
+        keep = dofs >= 0
+        prescribed = np.broadcast_to((part[held] & moved).any(axis=1)[:, None], dofs.shape)
+        values = np.broadcast_to((axis[held] @ given)[:, None], dofs.shape)
+        fixed, pre = keep & ~prescribed, keep & prescribed
+        ctx.acc.restrained.append(dofs[fixed])
+        ctx.acc.restrained_by.append(np.full(int(fixed.sum()), item.number, dtype=np.intp))
+        ctx.acc.pre.append(dofs[pre])
+        ctx.acc.pre_values.append(values[pre])
+        ctx.acc.pre_by.append(np.full(int(pre.sum()), item.number, dtype=np.intp))
+        reached += int(keep.sum())
+    return reached
 
 
 def _project(ctx: _Ctx, item: _Item, carrier: Carrier, ents: IntArray) -> int:
