@@ -4,7 +4,8 @@
 
 Output of `resolve(spec, mesh, *, registries=None)`. Read only. All indices are zero-based
 rows. Spec-level errors stop before the mesh stage; then every mesh issue is collected and one
-`ValidationError` is raised. Warnings stay on `model.report`.
+`ValidationError` is raised. Warnings stay on `model.report` and are logged
+([validation](20-validation.md)).
 
 ```
 ResolvedModel

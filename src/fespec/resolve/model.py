@@ -1,5 +1,7 @@
 """`resolve()` and the `ResolvedModel` it returns (docs/21-resolved-model.md)."""
 
+import logging
+import time
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
@@ -42,6 +44,8 @@ from fespec.validation.issues import ValidationReport
 from fespec.validation.spec_rules import check_spec
 
 __all__ = ["ResolvedModel", "design_materials", "resolve", "run_resolve"]
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -352,6 +356,8 @@ def resolve(
 ) -> ResolvedModel:
     """Validate ``spec`` against ``mesh`` and return the resolved model.
 
+    Logs each warning of the report, and one line with the size of the model and the time.
+
     Args:
         spec: The spec.
         mesh: The mesh it refers to.
@@ -360,9 +366,19 @@ def resolve(
     Raises:
         ValidationError: With every issue found, if there is any error.
     """
+    start = time.perf_counter()
     out = Collector()
     model = run_resolve(spec, mesh, registries or default_registries, out)
     report = out.report()
     if model is None or not report.ok:
         raise ValidationError(report)
+    for issue in report.warnings:
+        logger.warning("%s", issue)
+    logger.info(
+        "resolved %d elements and %d DOFs, %d warnings, %.1f s",
+        sum(table.count for _, _, table in model.elements()),
+        model.dof_layout.size,
+        len(report.warnings),
+        time.perf_counter() - start,
+    )
     return model

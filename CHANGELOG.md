@@ -4,6 +4,13 @@ All notable changes to fespec are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/). Before 1.0, a minor release may break the API.
 
+## [Unreleased]
+
+### Added
+
+- `resolve` logs through Python's `logging` (logger `fespec`): each validation warning, which Python
+  prints to standard error by default, and at level `INFO` the size of the model and the time.
+
 ## [0.3.0] - 2026-12-23
 
 The JSON format moves from 0.5 to 0.6; older documents still read.
