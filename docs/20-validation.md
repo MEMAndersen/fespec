@@ -89,6 +89,10 @@ S5: `dof.count_conflict` (formulations sharing an entity declare different slot 
 `frame.not_covering`, `frame.plane`, `frame.degenerate`, `frame.ambiguous`,
 `frame.outward_from`, warnings `frame.kink`, `frame.no_host`.
 
+Pressures: `ref.dangling` covers `Load.into`; mesh stage `pressure.side` (the target bounds no domain
+element, or has them on both sides without `into`), `pressure.plane` (a curve outside the XY plane) and
+`pressure.element` (an element type without shape functions here).
+
 Stage 2 checks components against all formulations in the spec; the per-node check needs
 the mesh (S5).
 

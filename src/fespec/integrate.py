@@ -7,7 +7,7 @@ is the single slot of its edge.
 """
 
 import math
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import override
 
@@ -15,6 +15,7 @@ import numpy as np
 from shapemesh import ElementType
 
 from fespec._repr import compact_repr
+from fespec._shapes import SHAPES
 from fespec.errors import FespecError
 from fespec.kinematics import DOF_OF, Dof, LoadComp
 from fespec.node_dofs import NodeDofs
@@ -23,9 +24,6 @@ from fespec.resolve.mesh_index import FloatArray, IntArray, frozen
 from fespec.resolve.model import ResolvedModel
 
 __all__ = ["NodalLoads", "load_vector", "nodal_loads"]
-
-type _Shape = Callable[[FloatArray], tuple[FloatArray, FloatArray]]
-"""Natural point(s) -> (N (q, k), dN (q, k, d))."""
 
 _G = math.sqrt(3.0 / 5.0)
 _LINE_QP = np.array([[-_G], [0.0], [_G]])
@@ -40,51 +38,11 @@ _LOCAL = {LoadComp.FN: 0, LoadComp.FT1: 1, LoadComp.FT2: 2}
 _GLOBAL_U = (Dof.UX, Dof.UY, Dof.UZ)
 
 
-def _line2(p: FloatArray) -> tuple[FloatArray, FloatArray]:
-    x = p[:, 0]
-    n = np.column_stack(((1 - x) / 2, (1 + x) / 2))
-    dn = np.broadcast_to(np.array([[-0.5], [0.5]]), (len(x), 2, 1)).copy()
-    return n, dn
-
-
-def _line3(p: FloatArray) -> tuple[FloatArray, FloatArray]:
-    x = p[:, 0]
-    n = np.column_stack((x * (x - 1) / 2, x * (x + 1) / 2, 1 - x * x))
-    dn = np.column_stack((x - 0.5, x + 0.5, -2 * x))[:, :, None]
-    return n, dn
-
-
-def _tri3(p: FloatArray) -> tuple[FloatArray, FloatArray]:
-    r, s = p[:, 0], p[:, 1]
-    n = np.column_stack((1 - r - s, r, s))
-    dn = np.broadcast_to(np.array([[-1.0, -1.0], [1.0, 0.0], [0.0, 1.0]]), (len(r), 3, 2)).copy()
-    return n, dn
-
-
-def _tri6(p: FloatArray) -> tuple[FloatArray, FloatArray]:
-    r, s = p[:, 0], p[:, 1]
-    l0, l1, l2 = 1 - r - s, r, s
-    n = np.column_stack(
-        (
-            l0 * (2 * l0 - 1),
-            l1 * (2 * l1 - 1),
-            l2 * (2 * l2 - 1),
-            4 * l0 * l1,
-            4 * l1 * l2,
-            4 * l2 * l0,
-        )
-    )
-    # d/dr and d/ds; dl0 = (-1, -1), dl1 = (1, 0), dl2 = (0, 1)
-    dr = np.column_stack((1 - 4 * l0, 4 * l1 - 1, 0 * r, 4 * (l0 - l1), 4 * l2, -4 * l2))
-    ds = np.column_stack((1 - 4 * l0, 0 * r, 4 * l2 - 1, -4 * l1, 4 * l1, 4 * (l0 - l2)))
-    return n, np.stack((dr, ds), axis=2)
-
-
-_RULES: dict[ElementType, tuple[_Shape, FloatArray, FloatArray]] = {
-    ElementType.LINE2: (_line2, _LINE_QP, _LINE_W),
-    ElementType.LINE3: (_line3, _LINE_QP, _LINE_W),
-    ElementType.TRI3: (_tri3, _TRI_QP, _TRI_W),
-    ElementType.TRI6: (_tri6, _TRI_QP, _TRI_W),
+_RULES: dict[ElementType, tuple[FloatArray, FloatArray]] = {
+    ElementType.LINE2: (_LINE_QP, _LINE_W),
+    ElementType.LINE3: (_LINE_QP, _LINE_W),
+    ElementType.TRI3: (_TRI_QP, _TRI_W),
+    ElementType.TRI6: (_TRI_QP, _TRI_W),
 }
 
 
@@ -146,8 +104,8 @@ def _element_forces(model: ResolvedModel, load: ResolvedLoad) -> FloatArray:
     if rule is None:
         msg = f"nodal_loads cannot integrate {load.element_type.name} elements"
         raise FespecError(msg)
-    shape, points, weights = rule
-    n, dn = shape(points)
+    points, weights = rule
+    n, dn = SHAPES[load.element_type].functions(points)
     x = model.nodes[load.connectivity]  # (m, k, 3)
     forces: FloatArray = np.zeros(load.values.shape)
     for q, w in enumerate(weights):

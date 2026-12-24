@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import ClassVar
 
 from fespec.errors import SpecError
+from fespec.kinematics import LoadComp
 from fespec.spec._checks import check_finite, check_vector, freeze_map, is_a
 from fespec.spec.names import check_name, name_problem
 from fespec.spec.selectors import Selector, Target, check_target
@@ -99,6 +100,8 @@ class Load:
         per: Measure of the values; inferred from a selector target when omitted.
         distribution: How the values vary over the target.
         frame: Name of a spec frame for ``fn ft1 ft2``; None means global axes.
+        into: Domain a pressure pushes into. Needed where the target has domain elements on
+            both sides; otherwise it is the one the target bounds.
     """
 
     target: Target
@@ -106,6 +109,7 @@ class Load:
     per: Per | None = None
     distribution: Distribution = field(default_factory=Constant)
     frame: str | None = None
+    into: str | None = None
 
     def __post_init__(self) -> None:
         check_target(self.target, what="Load.target")
@@ -136,6 +140,56 @@ class Load:
             raise SpecError(msg)
         if self.frame is not None:
             check_name(self.frame, what="Load.frame")
+        self._check_pressure()
+
+    def _check_pressure(self) -> None:
+        if LoadComp.PRESSURE not in self.components:
+            if self.into is not None:
+                msg = "Load.into is only for a load with the component 'pressure'"
+                raise SpecError(msg)
+            return
+        if self.into is not None:
+            check_name(self.into, what="Load.into")
+        if len(self.components) > 1:
+            msg = f"a pressure needs a load of its own, got components {sorted(self.components)}"
+            raise SpecError(msg)
+        if self.frame is not None:
+            msg = "a pressure follows the normal of each element; Load.frame must be None"
+            raise SpecError(msg)
+        if self.per not in {Per.LENGTH, Per.AREA}:
+            msg = f"a pressure acts per length or per area, got per={self.per!r}"
+            raise SpecError(msg)
+
+    @classmethod
+    def pressure(
+        cls,
+        target: Target,
+        value: float,
+        *,
+        into: str | None = None,
+        per: Per | None = None,
+        distribution: Distribution | None = None,
+    ) -> "Load":
+        """A load normal to a curve or surface; positive values push into the material.
+
+        Every element is loaded along its own normal, so a target may turn a corner and a
+        pressure all the way round a body is in balance. On a curve the value is a force per
+        length: for a disc, the pressure on its edge times its thickness.
+
+        Args:
+            target: Curve or surface that bounds a domain.
+            value: Pressure, at ``path_start`` for a `LinearAlongPath`.
+            into: Domain to push into, where the target has elements on both sides.
+            per: As in `Load`.
+            distribution: As in `Load`, with ``end={"pressure": ...}``.
+        """
+        return cls(
+            target=target,
+            components={LoadComp.PRESSURE: value},
+            per=per,
+            distribution=distribution or Constant(),
+            into=into,
+        )
 
     @property
     def dim(self) -> int:

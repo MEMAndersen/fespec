@@ -12,14 +12,37 @@ Load(
     frame=None,                        # name of a spec frame for fn ft1 ft2; None = global
     per="length",                      # Per enum; inferred from a Label target, required for a plain string
 )
+Load.pressure(Label("top", 1), 0.4)    # normal to the edge or surface, into the material
 ```
 
 - `components` is a dict, not a fixed `(p, mx, my)` tuple. Formulation validates accepted names.
 - `per` is redundant with target dim but stated explicitly; mismatch is an error. Catches
   "line load on a surface label".
-- `frame="n"` naming a `Normal` frame lets pressure act normal to curved boundaries.
+- `frame="n"` lets `fn ft1 ft2` act along the axes of a frame, e.g. an inclined force.
 - Planned: local moments `mn mt1 mt2` in a frame, e.g. a bending moment along a skew or curved
   plate edge as `mt1` ([local rotations](impl/local-rotations.md)).
+
+## Pressure
+
+`Load.pressure(target, value, into=None)` is a load with the component `pressure`. It pushes into
+the domain that the target bounds, along the normal of **each element**. The target may turn a
+corner, and a pressure all the way round a body is in balance.
+
+- Positive values push into the material, negative values pull.
+- On a curve the value is a force per length. For a disc, it is the pressure on the edge times the
+  thickness.
+- Where domain elements lie on both sides, `into="<domain>"` names the one to push into. Otherwise it
+  is an error (`pressure.side`), and so is a target that bounds no domain element, such as the area
+  of a plate. Use `fz` there.
+- It stands alone in its load: no other components and no `frame`.
+- `LinearAlongPath(path_start, end={"pressure": ...})` gives water pressure along an edge.
+- Resolve turns it into those of `fx fy fz` that the normals have, so a consumer needs nothing new.
+  On `LINE3` and `TRI6` the normal is that of the curved element at each node. Other element types
+  than `LINE2 LINE3 TRI3 TRI6` are an error (`pressure.element`).
+
+A `fn` in a `Normal` frame is not a pressure: the frame has one normal per node, the average of the
+elements that meet there. At a corner of 90 degrees it is 45 degrees off on both sides, and on a
+coarse circle the load is noticeably off without a warning.
 
 ## Distributions
 
@@ -76,5 +99,6 @@ Lagrange layout: a corner node maps to its vertex DOF, a midside node to its edg
 slot. Not on the resolve path.
 
 Mesh-stage checks: `load.component_missing` (a load node lies in no domain accepting the
-component for the load's measure, see `load_components_by_per`), `frame.not_covering`, `path.*` (empty, branched, closed, disconnected, degenerate,
+component for the load's measure, see `load_components_by_per`), `pressure.side`, `pressure.element`, `pressure.plane`,
+`frame.not_covering`, `path.*` (empty, branched, closed, disconnected, degenerate,
 start).
