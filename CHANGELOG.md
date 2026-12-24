@@ -12,8 +12,12 @@ All notable changes to fespec are recorded here. The format follows
   prints to standard error by default, and at level `INFO` the size of the model and the time.
 - `Load.pressure(target, value, into=None)`: a load normal to a curve or surface that pushes into the
   material, along the normal of each element. Unlike `fn` in a `Normal` frame it is right at corners
-  and on coarse curves. It resolves to `fx fy fz`, so consumers need no change. The JSON format moves
-  from 0.6 to 0.7; older documents still read.
+  and on coarse curves. It resolves to `fx fy fz`, so consumers need no change.
+- Beam sections `RectangularBeam` and `IBeam`, with their shape as rectangles (`BeamSection.parts`), and
+  the overlay `BeamBars` for a row of bars along a beam. `fespec.beams.beam_axes` gives the local axes.
+- `ResolvedOverlay.section`: the section that an overlay names.
+
+The JSON format moves from 0.6 to 0.8; older documents still read.
 
 ## [0.3.0] - 2026-12-23
 

@@ -15,3 +15,4 @@ fields; bump the major for anything an older reader would misread.
 | 0.5 | Added FESA moduli: `concrete.Hc`, `concrete.Gc`, `concrete.Hgc` and `steel.Hs`, all optional. 0.1 to 0.4 documents still read. |
 | 0.6 | Added coupling kind `embedded_bars` (ends are `"free"`, `"anchored"` or `{"coupling": name}`), material kind `bond` (`fb`) with a partial factors kind of the same name, `bar.diameter`, `bar.count` (default 1) and `bar.perimeter`; `bar.area` became optional. 0.1 to 0.5 documents still read. |
 | 0.7 | Added the load component `pressure` and the optional `Load.into`. 0.1 to 0.6 documents still read. |
+| 0.8 | Added the section kinds `rectangular_beam` and `i_beam`, and the overlay kind `beam_bars`. 0.1 to 0.7 documents still read. |

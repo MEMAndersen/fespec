@@ -9,7 +9,7 @@ from fespec.spec._checks import JsonValue, check_finite, check_positive, freeze_
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Target, check_target
 
-__all__ = ["Domain", "Overlay", "SmearedReinforcement"]
+__all__ = ["BeamBars", "Domain", "Overlay", "SmearedReinforcement"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,3 +74,44 @@ class SmearedReinforcement(Overlay):
         check_name(self.material, what="SmearedReinforcement.material")
         check_positive(self.rho, what="SmearedReinforcement.rho")
         check_finite(self.angle, what="SmearedReinforcement.angle")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BeamBars(Overlay):
+    """One row of reinforcement bars along a beam, at one height in its section.
+
+    Example, three bars 60 mm above the bottom of a 0.5 m high section::
+
+        sections = {"3d20": Bar(diameter=0.020, count=3)}
+        overlays = {"bottom": BeamBars(target="beam", material="B500", section="3d20", z=-0.19)}
+
+    Attributes:
+        material: Name of the steel material.
+        section: Name of a `Bar` section; its ``count`` is the number of bars in the row.
+        z: Height of the row from the middle of the beam section, along the local ``z`` axis.
+        y: Middle of the row along the local ``y`` axis.
+        spread: Distance from the first to the last bar of the row, along the local ``y`` axis. Only
+            bending about the local ``z`` axis depends on it.
+    """
+
+    kind: ClassVar[str] = "beam_bars"
+    material: str
+    section: str
+    z: float
+    y: float = 0.0
+    spread: float = 0.0
+
+    def __post_init__(self) -> None:
+        Overlay.__post_init__(self)
+        check_name(self.material, what="BeamBars.material")
+        check_name(self.section, what="BeamBars.section")
+        check_finite(self.z, what="BeamBars.z")
+        check_finite(self.y, what="BeamBars.y")
+        check_positive(self.spread, what="BeamBars.spread", allow_zero=True)
+
+    def positions(self, count: int) -> tuple[tuple[float, float], ...]:
+        """Local ``(y, z)`` of each of ``count`` bars, evenly spaced over ``spread``."""
+        if count == 1:
+            return ((self.y, self.z),)
+        step = self.spread / (count - 1)
+        return tuple((self.y - self.spread / 2 + i * step, self.z) for i in range(count))
