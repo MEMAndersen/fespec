@@ -16,6 +16,7 @@ from shapemesh import (
 )
 
 from fespec import (
+    Basis,
     Carrier,
     Dof,
     Domain,
@@ -282,6 +283,26 @@ def test_global_support_holds_the_normals_along_it(
     assert np.isin(un, model.supports.restrained).all() == held
     assert np.isin(un, model.supports.restrained).any() == held
     assert model.supports.projections == ()
+
+
+@pytest.mark.parametrize("frame", [None, "turned"])
+def test_support_on_a_surface_of_a_solid_holds_its_edges(
+    wedge: Mesh, regs3: Registries, frame: str | None
+):
+    # The triangles of the surface are in no domain of their own.
+    comp = "ux" if frame is None else "un"
+    spec = _solid(Label("left", 2), restrained=(comp,), frame=frame)
+    spec = spec.with_(frames={"turned": Basis(e1=(1.0, 0.0), e2=(0.0, 1.0))})
+    model = resolve(spec, wedge, registries=regs3)
+    x = np.asarray(model.nodes)
+    edges = np.flatnonzero(np.isclose(x[model.topology.edges][:, :, 0], 0.0).all(axis=1))
+    if frame is None:
+        dofs = model.dof_layout.dofs(Carrier.EDGE, edges, "ux")[:, 0]
+        assert np.isin(dofs, model.supports.restrained).all()
+        assert model.supports.projections == ()
+    else:
+        held = [p.entities for p in model.supports.projections if p.carrier is Carrier.EDGE]
+        assert np.isin(edges, np.concatenate(held)).all()
 
 
 def test_prescribed_displacement_gives_the_normal_of_the_faces(wedge: Mesh, regs3: Registries):

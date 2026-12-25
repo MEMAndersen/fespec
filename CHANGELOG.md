@@ -25,6 +25,11 @@ All notable changes to fespec are recorded here. The format follows
   directions, for example the face normals of a solid with `Support.pinned`. Before, they stayed
   free unless the support named them in a frame.
 
+### Fixed
+
+- A support on a surface of a solid also holds the displacements of the edges on it, for example the
+  midside nodes of `TET10`. Before, it held only the vertices and the faces, without a warning.
+
 The JSON format moves from 0.6 to 0.9; older documents still read.
 
 ## [0.3.0] - 2026-12-23
