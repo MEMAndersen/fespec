@@ -136,6 +136,9 @@ class Topology:
                 found.append(verts.ravel())
             elif carrier.dim == dim and carrier is not Carrier.CELL:
                 found.append(self.lookup(carrier, verts))
+            elif carrier is Carrier.EDGE and dim == 2 and cell.edges is not None:
+                # Not from the element's own entities: a surface of a solid is in no domain.
+                found.append(self.lookup(carrier, verts[:, cell.edges].reshape(-1, 2)))
             elif carrier is Carrier.CELL or (carrier.dim is not None and carrier.dim < dim):
                 ents = self.elements.get(element_type)
                 if ents is None:
