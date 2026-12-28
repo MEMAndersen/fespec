@@ -55,10 +55,22 @@ coarse circle the load is noticeably off without a warning.
 
 Callables are not allowed (not serializable). Consumers may register more distributions.
 
-## Body loads
+## Self weight
 
-`BodyLoad(target, components={"fz": -25.0})` or `SelfWeight(target, g=(0,0,-9.81))` which uses
-material `density`. Self weight is common enough to be first class.
+`Load(target=Label("wall", 2), components={"gy": -1.0})` is the weight of the target, downwards along
+`y`. The components `gx gy gz` are multiples of the self weight along each global axis. `{"gz": -1.0}`
+is the weight in a model with `z` up, and `{"gx": 0.1, "gz": -1.0}` adds a tenth of it sideways.
+
+- The target is a domain or a part of one, of the same dim. It may cover several domains, and each
+  has its own weight.
+- The size is `material.unit_weight` times what the section of the domain gives: the thickness of a
+  disc or plate, the area of a beam (`Section.volume`). A solid needs no section.
+- Resolve turns it into `fx fy fz`, one `ResolvedLoad` per domain and element type, so a consumer
+  needs nothing new.
+- It stands alone in its load: no other components, no `frame` and no distribution.
+- Reinforcement is not added. Let `unit_weight` include it, as 25 kN/m3 does for concrete.
+- Errors: `weight.material` without a `unit_weight`, `weight.section` where the domain has no
+  thickness or area, and `weight.domain` for elements outside all domains.
 
 ## Load cases
 

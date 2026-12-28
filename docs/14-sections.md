@@ -17,6 +17,7 @@ member. Solids need none.
 - `Bar(diameter=0.020, count=3)` is three round bars, e.g. side by side through the thickness of
   a disc. Another shape gives `area` and `perimeter` per bar instead of `diameter`. `total_area`
   and `total_perimeter` are for all bars. The perimeter is only needed for bond.
+- `Section.volume` is the volume per area or per length, for self weight. A consumer kind overrides it.
 - Registered types with `kind` discriminator, like materials.
 - The direction of the local axes (`BeamSection.up`) lives on the section, never on the mesh.
 - Layered sections (shell layers, smeared reinforcement as layers) list

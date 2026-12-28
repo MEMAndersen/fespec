@@ -34,8 +34,9 @@ class Dof(StrEnum):
 class LoadComp(StrEnum):
     """Core load components, conjugate to `Dof` members in the same order.
 
-    ``PRESSURE`` comes last and has no conjugate: it acts against the outward normal of each
-    loaded element, and resolves to ``fx fy fz``.
+    The last ones have no conjugate and resolve to ``fx fy fz``. ``PRESSURE`` acts against the
+    outward normal of each loaded element. ``GX GY GZ`` are the self weight of the loaded
+    elements along an axis, times the value: ``{"gy": -1.0}`` is the weight downwards in a disc.
     """
 
     FX = "fx"
@@ -48,6 +49,9 @@ class LoadComp(StrEnum):
     FT1 = "ft1"
     FT2 = "ft2"
     PRESSURE = "pressure"
+    GX = "gx"
+    GY = "gy"
+    GZ = "gz"
 
 
 CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(
@@ -56,7 +60,7 @@ CONJUGATE: MappingProxyType[Dof, LoadComp] = MappingProxyType(
 """Core `Dof` to conjugate `LoadComp`, e.g. ``CONJUGATE[Dof.UX] is LoadComp.FX``."""
 
 DOF_OF: MappingProxyType[LoadComp, Dof] = MappingProxyType({v: k for k, v in CONJUGATE.items()})
-"""Inverse of `CONJUGATE`: the `Dof` a core load component works on (none for a pressure)."""
+"""Inverse of `CONJUGATE`: the `Dof` a core load component works on, where it has one."""
 
 
 class Carrier(StrEnum):

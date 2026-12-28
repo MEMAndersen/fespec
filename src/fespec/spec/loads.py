@@ -4,6 +4,7 @@ from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
+from types import MappingProxyType
 from typing import ClassVar
 
 from fespec.errors import SpecError
@@ -13,6 +14,7 @@ from fespec.spec.names import check_name, name_problem
 from fespec.spec.selectors import Selector, Target, check_target
 
 __all__ = [
+    "WEIGHTS",
     "Combination",
     "Constant",
     "Distribution",
@@ -21,6 +23,12 @@ __all__ = [
     "LoadCase",
     "Per",
 ]
+
+
+WEIGHTS: Mapping[str, LoadComp] = MappingProxyType(
+    {LoadComp.GX: LoadComp.FX, LoadComp.GY: LoadComp.FY, LoadComp.GZ: LoadComp.FZ}
+)
+"""The components for self weight, and the force that each of them gives."""
 
 
 class Per(StrEnum):
@@ -141,6 +149,7 @@ class Load:
         if self.frame is not None:
             check_name(self.frame, what="Load.frame")
         self._check_pressure()
+        self._check_weight()
 
     def _check_pressure(self) -> None:
         if LoadComp.PRESSURE not in self.components:
@@ -158,6 +167,22 @@ class Load:
             raise SpecError(msg)
         if self.per not in {Per.LENGTH, Per.AREA}:
             msg = f"a pressure acts per length or per area, got per={self.per!r}"
+            raise SpecError(msg)
+
+    def _check_weight(self) -> None:
+        if not WEIGHTS.keys() & self.components.keys():
+            return
+        if not self.components.keys() <= WEIGHTS.keys():
+            msg = f"self weight needs a load of its own, got components {sorted(self.components)}"
+            raise SpecError(msg)
+        if self.frame is not None:
+            msg = "self weight acts along the global axes; Load.frame must be None"
+            raise SpecError(msg)
+        if self.per is Per.POINT:
+            msg = "a point has no self weight; got per='point'"
+            raise SpecError(msg)
+        if not isinstance(self.distribution, Constant):
+            msg = "self weight takes its size from the domain; Load.distribution must be Constant()"
             raise SpecError(msg)
 
     @classmethod

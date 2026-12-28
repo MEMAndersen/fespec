@@ -9,7 +9,7 @@ The plain spec is precise and verbose on purpose. Day-to-day writing should be s
 | Level | Who writes it | Purpose |
 |---|---|---|
 | 1. Plain spec | JSON, tools, tests | Exact, every field explicit |
-| 2. Helpers and defaults | users | `Support.clamped()`, `SelfWeight()`, implicit default case/analysis |
+| 2. Helpers and defaults | users | `Support.clamped()`, `Load.pressure()`, implicit default case/analysis |
 | 3. Consumer facade | solver packages | e.g. `PlateModel(...)` fills formulation and component names |
 
 All levels produce the same level-1 objects. Nothing exists only in a facade.

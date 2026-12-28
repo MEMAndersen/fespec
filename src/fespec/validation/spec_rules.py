@@ -10,7 +10,7 @@ from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.domains import BeamBars
-from fespec.spec.loads import Load, Per
+from fespec.spec.loads import WEIGHTS, Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
@@ -450,6 +450,8 @@ def _load_components(
         if comp in here or (local_ok and comp in LOCAL_COMPONENTS):
             continue
         if comp == LoadComp.PRESSURE and here & {LoadComp.FX, LoadComp.FY, LoadComp.FZ}:
+            continue
+        if WEIGHTS.get(comp) in here:
             continue
         out.error(
             "component.unknown",

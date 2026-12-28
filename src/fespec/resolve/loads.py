@@ -26,7 +26,7 @@ from fespec.resolve.paths import PathError, resolve_path
 from fespec.resolve.selection import select_rows
 from fespec.resolve.sides import Sides
 from fespec.resolve.topology import Topology
-from fespec.spec.loads import Constant, LinearAlongPath, Load, Per
+from fespec.spec.loads import WEIGHTS, Constant, LinearAlongPath, Load, Per
 from fespec.spec.model import ModelSpec
 from fespec.targets import load_selector
 from fespec.validation.collector import Collector
@@ -42,7 +42,7 @@ __all__ = ["ResolvedLoad", "ResolvedLoadCase", "resolve_load_cases"]
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
 class ResolvedLoad:
-    """One load on the elements of one type.
+    """One load on the elements of one type. Self weight has one for each domain and type.
 
     Attributes:
         name: Load name in its case.
@@ -53,7 +53,7 @@ class ResolvedLoad:
         values: ``(m, k, len(components))`` load intensity at the element nodes, in ``per``
             units and unfactored. Read only; a constant load is a broadcast view of one row.
         components: Load components, e.g. ``("fz",)``. A pressure in the spec is resolved to those
-            of ``fx fy fz`` that its normals have.
+            of ``fx fy fz`` that its normals have, and self weight to the forces it gives.
         per: Measure of ``values``.
         frame: Frame name for ``fn ft1 ft2``, or None for global axes.
     """
@@ -136,6 +136,7 @@ def resolve_load_cases(
                 ref = ("load_cases", case_name, role, name)
                 ctx = _Ctx(
                     index=index,
+                    domains=domains,
                     frames=frames,
                     nodes_with=nodes_with,
                     out=out,
@@ -194,6 +195,7 @@ def _factored(load: ResolvedLoad, factor: float) -> ResolvedLoad:
 @dataclass(frozen=True, slots=True)
 class _Ctx:
     index: MeshIndex
+    domains: tuple[ResolvedDomain, ...]
     frames: Mapping[str, ResolvedFrame]
     nodes_with: Mapping[tuple[Per, str], IntArray]
     out: Collector
@@ -210,6 +212,8 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
         return []
     if load.into is not None and load.into not in ctx.sides().names:
         return []  # the domain failed to resolve and is already reported
+    if load.components.keys() <= WEIGHTS.keys():
+        return _self_weight(ctx, name, case, load, rows)
     components = tuple(load.components)
     pressure = LoadComp.PRESSURE in components
     if ctx.check_components and not pressure:
@@ -245,6 +249,79 @@ def _resolve_load(ctx: _Ctx, name: str, case: str, load: Load) -> list[ResolvedL
             )
         )
     return resolved
+
+
+def _self_weight(
+    ctx: _Ctx, name: str, case: str, load: Load, rows: Mapping[ElementType, IntArray]
+) -> list[ResolvedLoad]:
+    """The weight of the target elements, as forces that are constant in each domain.
+
+    Reports ``weight.material``, ``weight.section`` and ``weight.domain``.
+    """
+    assert load.per is not None  # noqa: S101 - set by Load.__post_init__
+    acting = tuple(str(WEIGHTS[comp]) for comp in load.components)
+    left = dict(rows)
+    resolved: list[ResolvedLoad] = []
+    for domain in ctx.domains:
+        is_reported = False
+        size = _weight_per_measure(domain, load.per)
+        for element_type, table in domain.blocks.items():
+            if element_type not in left:
+                continue
+            mine = np.isin(left[element_type], table.rows)
+            if not np.any(mine):
+                continue
+            elements = ElementTable(source=table.source, rows=left[element_type][mine])
+            left[element_type] = left[element_type][~mine]
+            if isinstance(size, tuple):
+                if not is_reported:
+                    ctx.out.error(size[0], (*ctx.ref, "target"), size[1])
+                is_reported = True
+                continue
+            if ctx.check_components:
+                nodes = ctx.index.node_rows({element_type: elements.rows})
+                _check_components(ctx, load, acting, nodes)
+            force = size * np.array(list(load.components.values()))
+            shape = (*elements.connectivity.shape, len(acting))
+            resolved.append(
+                ResolvedLoad(
+                    name=name,
+                    case=case,
+                    factor=1.0,
+                    elements=elements,
+                    values=np.broadcast_to(force, shape),
+                    components=acting,
+                    per=load.per,
+                    frame=None,
+                )
+            )
+    count = sum(len(rest) for rest in left.values())
+    if count and ctx.check_components:
+        ctx.out.error(
+            "weight.domain",
+            (*ctx.ref, "target"),
+            f"{count} element(s) of the target lie in no domain, so they have no self weight",
+        )
+    return resolved
+
+
+def _weight_per_measure(domain: ResolvedDomain, per: Per) -> float | tuple[str, str]:
+    """Weight per length, area or volume of a domain, or the code and text of what is missing."""
+    unit_weight: float | None = getattr(domain.material, "unit_weight", None)
+    if unit_weight is None:
+        return (
+            "weight.material",
+            f"material {domain.material_name!r} of domain {domain.name!r} has no unit_weight",
+        )
+    if per is Per.VOLUME:
+        return unit_weight
+    volume = None if domain.section is None else domain.section.volume
+    if volume is None:
+        return (
+            "weight.section",
+            f"the section of domain {domain.name!r} gives no thickness or area for self weight",
+        )
+    return unit_weight * volume
 
 
 def _outward_normals(ctx: _Ctx, load: Load, elements: ElementTable) -> FloatArray | None:

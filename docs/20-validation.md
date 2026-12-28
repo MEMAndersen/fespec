@@ -98,6 +98,8 @@ S5: `dof.count_conflict` (formulations sharing an entity declare different slot 
 Pressures: `ref.dangling` covers `Load.into`; mesh stage `pressure.side` (the target bounds no domain
 element, or has them on both sides without `into`), `pressure.plane` (a curve outside the XY plane) and
 `pressure.element` (an element type without shape functions here).
+Self weight: mesh stage `weight.material` (no `unit_weight`), `weight.section` (the section gives no
+thickness or area) and `weight.domain` (elements outside all domains).
 
 Stage 2 checks components against all formulations in the spec; the per-node check needs
 the mesh (S5).

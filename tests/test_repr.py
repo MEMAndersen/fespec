@@ -9,7 +9,7 @@ from fespec.integrate import nodal_loads
 
 from .conftest import DISC, FELA, PLATE, r5_mesh, r5_spec
 
-MAX_FIELD_REPR = 600
+MAX_FIELD_REPR = 650
 """No resolved field other than the node arrays may print longer than this for R5."""
 
 

@@ -69,14 +69,22 @@ def golden_spec() -> ModelSpec:
     return ModelSpec(
         description="Golden spec: every item kind and optional field",
         materials={
-            "elastic": LinearElastic(E=210e3, nu=0.3, density=7.85e-9),
-            "yield": PlateYieldMoments(mpx=10.0, mpxn=12.0, mpy=8.0, mpyn=9.0),
+            "elastic": LinearElastic(E=210e3, nu=0.3, density=7.85e-9, unit_weight=77e-6),
+            "yield": PlateYieldMoments(mpx=10.0, mpxn=12.0, mpy=8.0, mpyn=9.0, unit_weight=24e-6),
             "C30": Concrete(
-                fc=30.0, ft=2.0, nu_eff=0.6, Ec=33e3, k=3.5, Hc=3.3e3, Gc=14e3, Hgc=1.2e3
+                fc=30.0,
+                ft=2.0,
+                nu_eff=0.6,
+                Ec=33e3,
+                k=3.5,
+                Hc=3.3e3,
+                Gc=14e3,
+                Hgc=1.2e3,
+                unit_weight=25e-6,
             ),
-            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05, Hs=2e3),
+            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05, Hs=2e3, unit_weight=78e-6),
             "C30_bond": Bond(fb=3.0),
-            "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0),
+            "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0, unit_weight=20e-6),
         },
         sections={
             "t200": Thickness(t=200.0),
@@ -154,6 +162,7 @@ def golden_spec() -> ModelSpec:
                 },
                 constant={
                     "g": Load(target="beam", components={"fy": -0.025}, per=Per.AREA),
+                    "weight": Load(target=Label("beam", 2), components={"gy": -1.0}),
                     "water": Load.pressure(Label("rim", 1), 0.4, into="beam"),
                 },
             ),

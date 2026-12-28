@@ -15,6 +15,7 @@ class Material(Protocol):   # registered types, frozen dataclasses
   as the JSON discriminator.
 - A material carries only its own parameters. Thickness, reinforcement ratio per direction
   and orientation belong to [sections](14-sections.md) or [domains](15-domains.md).
+- `unit_weight` (weight per volume) is optional on every kind but `bond`. [Self weight](16-loads.md#self-weight) needs it.
 - One material may hold data for both FELA and FESA (e.g. `fc` plus `Ec`). Formulation and
   analysis decide which fields are required; missing fields are validation errors.
 

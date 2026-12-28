@@ -61,15 +61,18 @@ class LinearElastic(Material):
     Attributes:
         E: Young's modulus.
         nu: Poisson's ratio, in (-1, 0.5).
-        density: Mass density, for self weight.
+        density: Mass density. Self weight takes ``unit_weight``.
+        unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
     """
 
     kind: ClassVar[str] = "linear_elastic"
     E: float
     nu: float
     density: float | None = None
+    unit_weight: float | None = None
 
     def __post_init__(self) -> None:
+        _optional_positive(self.unit_weight, what="LinearElastic.unit_weight")
         check_positive(self.E, what="LinearElastic.E")
         nu = check_finite(self.nu, what="LinearElastic.nu")
         if not -1.0 < nu < 0.5:
@@ -87,6 +90,7 @@ class PlateYieldMoments(Material):
         mpxn: Negative yield moment, x-direction, as a positive number.
         mpy: Positive yield moment, y direction.
         mpyn: Negative yield moment, y direction, as a positive number.
+        unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
     """
 
     kind: ClassVar[str] = "plate_yield_moments"
@@ -94,8 +98,10 @@ class PlateYieldMoments(Material):
     mpxn: float
     mpy: float
     mpyn: float
+    unit_weight: float | None = None
 
     def __post_init__(self) -> None:
+        _optional_positive(self.unit_weight, what="PlateYieldMoments.unit_weight")
         for field_name in ("mpx", "mpxn", "mpy", "mpyn"):
             check_positive(
                 getattr(self, field_name), what=f"PlateYieldMoments.{field_name}", allow_zero=True
@@ -117,6 +123,7 @@ class Concrete(Material):
         Gc: Shear elastic modulus (FESA), > 0; ``None`` means ``0.5 * Ec``.
         Hgc: Shear hardening modulus (FESA); ``None`` means ``0.5 * Hc``. The effective
             value must satisfy ``0 < Hgc < Gc`` (effective ``Gc``).
+        unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
 
     ``with_defaults()`` returns the copy with ``Gc`` and ``Hgc`` filled in where they can be
     derived; ``resolve`` uses it.
@@ -131,8 +138,10 @@ class Concrete(Material):
     Hc: float | None = None
     Gc: float | None = None
     Hgc: float | None = None
+    unit_weight: float | None = None
 
     def __post_init__(self) -> None:
+        _optional_positive(self.unit_weight, what="Concrete.unit_weight")
         check_positive(self.fc, what="Concrete.fc")
         check_positive(self.k, what="Concrete.k")
         check_positive(self.ft, what="Concrete.ft", allow_zero=True)
@@ -168,6 +177,7 @@ class Steel(Material):
         Es: Young's modulus (FESA).
         eps_u: Ultimate strain.
         Hs: Hardening modulus (FESA); needs ``Es`` and ``0 < Hs < Es``.
+        unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
     """
 
     kind: ClassVar[str] = "steel"
@@ -176,8 +186,10 @@ class Steel(Material):
     Es: float | None = None
     eps_u: float | None = None
     Hs: float | None = None
+    unit_weight: float | None = None
 
     def __post_init__(self) -> None:
+        _optional_positive(self.unit_weight, what="Steel.unit_weight")
         check_positive(self.fy, what="Steel.fy")
         if self.fyc is not None:
             check_positive(self.fyc, what="Steel.fyc", allow_zero=True)
@@ -217,14 +229,17 @@ class MohrCoulomb(Material):
         c: Cohesion, >= 0.
         phi: Friction angle in radians, in [0, pi/2).
         ft: Tension cut-off on the major principal stress, >= 0; ``None`` means no cut-off.
+        unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
     """
 
     kind: ClassVar[str] = "mohr_coulomb"
     c: float
     phi: float
     ft: float | None = None
+    unit_weight: float | None = None
 
     def __post_init__(self) -> None:
+        _optional_positive(self.unit_weight, what="MohrCoulomb.unit_weight")
         c = check_positive(self.c, what="MohrCoulomb.c", allow_zero=True)
         phi = check_positive(self.phi, what="MohrCoulomb.phi", allow_zero=True)
         if phi >= math.pi / 2:

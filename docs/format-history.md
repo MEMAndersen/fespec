@@ -17,3 +17,4 @@ fields; bump the major for anything an older reader would misread.
 | 0.7 | Added the load component `pressure` and the optional `Load.into`. 0.1 to 0.6 documents still read. |
 | 0.8 | Added the section kinds `rectangular_beam` and `i_beam`, and the overlay kind `beam_bars`. 0.1 to 0.7 documents still read. |
 | 0.9 | Added the optional `smeared_reinforcement.direction`, a unit vector instead of `angle`. 0.1 to 0.8 documents still read. |
+| 0.10 | Added the load components `gx`, `gy` and `gz` for self weight, and the optional `unit_weight` of the materials `linear_elastic`, `plate_yield_moments`, `concrete`, `steel` and `mohr_coulomb`. 0.1 to 0.9 documents still read. |

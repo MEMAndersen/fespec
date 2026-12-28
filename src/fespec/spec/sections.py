@@ -26,6 +26,14 @@ class Section(ABC):
 
     kind: ClassVar[str]
 
+    @property
+    def volume(self) -> float | None:
+        """Volume per area of a surface or per length of a line, for self weight.
+
+        None if the section does not say. Subclasses override this.
+        """
+        return None
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Thickness(Section):
@@ -40,6 +48,12 @@ class Thickness(Section):
 
     def __post_init__(self) -> None:
         check_positive(self.t, what="Thickness.t")
+
+    @property
+    @override
+    def volume(self) -> float:
+        """The thickness."""
+        return self.t
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -59,6 +73,12 @@ class Plate(Section):
         if self.t is not None:
             check_positive(self.t, what="Plate.t")
         check_finite(self.offset, what="Plate.offset")
+
+    @property
+    @override
+    def volume(self) -> float | None:
+        """The thickness, if it is given."""
+        return self.t
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -108,6 +128,12 @@ class Bar(Section):
             return self.count * math.pi * self.diameter**2 / 4.0
         assert self.area is not None  # noqa: S101 - one of the two is set
         return self.count * self.area
+
+    @property
+    @override
+    def volume(self) -> float:
+        """Cross-section area of all bars."""
+        return self.total_area
 
     @property
     def total_perimeter(self) -> float | None:
@@ -169,6 +195,12 @@ class BeamSection(Section):
     def area(self) -> float:
         """Area of the gross section."""
         return sum(p.width * p.height for p in self.parts)
+
+    @property
+    @override
+    def volume(self) -> float:
+        """Area of the gross section."""
+        return self.area
 
     def contains(self, y: float, z: float) -> bool:
         """Whether a point is in the section or on its boundary; ``z`` from the middle."""
