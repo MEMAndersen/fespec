@@ -12,7 +12,8 @@ member. Solids need none.
 | `shell` | `t`, `offset`, optional `layers` | shells |
 | `bar` | `diameter`, or `area` and optional `perimeter`; `count=1` | trusses, embedded bars |
 | `rectangular_beam` | `width`, `height`, optional `up`, `offset` | beams |
-| `i_beam` | `width`, `height`, `web`, `flange`, optional `up`, `offset` | beams |
+| `i_beam`, `t_beam` | `width`, `height`, `web`, `flange`, optional `up`, `offset` | beams |
+| `polygon_beam` | `points`, optional `holes`, `up`, `offset` | beams |
 
 - `Bar(diameter=0.020, count=3)` is three round bars, e.g. side by side through the thickness of
   a disc. Another shape gives `area` and `perimeter` per bar instead of `diameter`. `total_area`
@@ -34,13 +35,16 @@ sections={
     "3d20": Bar(diameter=0.020, count=3),
 },
 overlays={
-    "bottom": BeamBars(target="beam", material="B500", section="3d20", z=-0.19, spread=0.20),
+    "bottom": BeamBars(target="beam", material="B500", section="3d20",
+                       place=Row(face="bottom", distance=0.06, side=0.05)),
 },
 ```
 
-- A `BeamSection` gives its shape as rectangles (`parts`), not as `area, Iy, Iz`. A consumer can then
-  integrate stresses over it, and derive the constants it needs. The fillets of an `IBeam` are left
-  out. For another shape, subclass `BeamSection` and register the kind.
+- A `BeamSection` gives its shape as an `outline`, and as rectangles (`parts`) when it is made of them, not
+  as `area, Iy, Iz`. A consumer can then integrate stresses over it, and derive the constants it needs.
+  The fillets of an `IBeam` are left out. For another shape, use `PolygonBeam`, or subclass
+  `BeamSection` and register the kind.
+- Dimensions that vary along a beam are a [taper](23-reinforced-sections.md#tapers) of the domain.
 - **Local axes**, from `fespec.beams.beam_axes`: `x` along the beam, `z` along the height, and `y`
   along the width with `y = z x x`. `z` points to `up`, less its part along the beam.
 - Without `up`, `z` points to global `z`, and for a beam along that axis to global `x`. For a
@@ -50,7 +54,6 @@ overlays={
   (`section.up`).
 - The beam line lies at the middle of the section. `offset` moves the section along `z`, e.g. half the
   height for a beam below a slab. Loads and supports still act on the line.
-- `BeamBars` is one row of bars along the beam. `z` and `y` are measured from the middle of the section,
-  not from the beam line. The `count` of its `Bar` section is the number of bars, evenly spaced over
-  `spread`. Bars outside the section are an error (`overlay.position`). It is an overlay, as
+- `BeamBars` is a group of bars along the beam. The `count` of its `Bar` section is the number of bars,
+  and its `place` says [where they are](23-reinforced-sections.md#bars-placed-in-a-section). Bars outside the section are an error (`overlay.position`). It is an overlay, as
   `SmearedReinforcement` is, so the bars can stop along a beam that is drawn as several lines.

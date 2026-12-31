@@ -2,9 +2,19 @@
 
 import math
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import ClassVar, NamedTuple, override
+from collections.abc import Sequence
+from dataclasses import dataclass, fields, replace
+from typing import Any, ClassVar, NamedTuple, override
 
+from fespec._polygon import (
+    YZ,
+    Loop,
+    Outline,
+    inside,
+    is_simple,
+    reverse_to,
+    signed_area,
+)
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, check_positive, check_vector, is_a
 
@@ -13,10 +23,14 @@ __all__ = [
     "BeamSection",
     "IBeam",
     "Plate",
+    "PolygonBeam",
     "RectangularBeam",
     "Section",
     "SectionPart",
+    "TBeam",
     "Thickness",
+    "blend",
+    "same_shape",
 ]
 
 
@@ -188,13 +202,22 @@ class BeamSection(Section):
 
     @property
     @abstractmethod
+    def outline(self) -> Outline:
+        """The boundary, from the middle of the section: outer loops first, then holes.
+
+        Each loop holds its corners ``(y, z)``, counterclockwise for an outer loop and clockwise for
+        a hole. ``y`` is to the right and ``z`` up.
+        """
+
+    @property
     def parts(self) -> tuple[SectionPart, ...]:
-        """The rectangles that the section consists of. They do not overlap."""
+        """The rectangles that the section consists of, without overlaps. Empty for others."""
+        return ()
 
     @property
     def area(self) -> float:
         """Area of the gross section."""
-        return sum(p.width * p.height for p in self.parts)
+        return sum(signed_area(loop) for loop in self.outline)
 
     @property
     @override
@@ -204,10 +227,7 @@ class BeamSection(Section):
 
     def contains(self, y: float, z: float) -> bool:
         """Whether a point is in the section or on its boundary; ``z`` from the middle."""
-        return any(
-            abs(y - p.y) <= p.width / 2 * _EDGE and abs(z - p.z) <= p.height / 2 * _EDGE
-            for p in self.parts
-        )
+        return inside(self.outline, (y, z))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -231,6 +251,13 @@ class RectangularBeam(BeamSection):
         BeamSection.__post_init__(self)
         check_positive(self.width, what="RectangularBeam.width")
         check_positive(self.height, what="RectangularBeam.height")
+
+    @property
+    @override
+    def outline(self) -> Outline:
+        """The rectangle."""
+        y, z = self.width / 2, self.height / 2
+        return (((-y, -z), (y, -z), (y, z), (-y, z)),)
 
     @property
     @override
@@ -273,6 +300,17 @@ class IBeam(BeamSection):
 
     @property
     @override
+    def outline(self) -> Outline:
+        """Twelve corners from the bottom left, or four if the web is as wide as the flanges."""
+        y, w, z = self.width / 2, self.web / 2, self.height / 2
+        t = z - self.flange
+        if self.web == self.width:
+            return (((-y, -z), (y, -z), (y, z), (-y, z)),)
+        right = ((y, -z), (y, -t), (w, -t), (w, t), (y, t), (y, z))
+        return ((*right, *((-a, b) for a, b in reversed(right))),)
+
+    @property
+    @override
     def parts(self) -> tuple[SectionPart, ...]:
         """Bottom flange, web and top flange."""
         arm = (self.height - self.flange) / 2
@@ -283,5 +321,166 @@ class IBeam(BeamSection):
         )
 
 
-_EDGE = 1.0 + 1e-9
-"""Relative tolerance for points on the boundary of a section."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TBeam(BeamSection):
+    """A web with a flange on top of it.
+
+    Example::
+
+        TBeam(width=1.2, height=0.6, web=0.3, flange=0.15)
+
+    Attributes:
+        width: Width of the flange.
+        height: Total height. The middle of the section is at half of it.
+        web: Thickness of the web.
+        flange: Thickness of the flange.
+    """
+
+    kind: ClassVar[str] = "t_beam"
+    width: float
+    height: float
+    web: float
+    flange: float
+
+    def __post_init__(self) -> None:
+        BeamSection.__post_init__(self)
+        for name in ("width", "height", "web", "flange"):
+            check_positive(getattr(self, name), what=f"TBeam.{name}")
+        if self.web > self.width:
+            msg = f"TBeam.web {self.web!r} is wider than the flange {self.width!r}"
+            raise SpecError(msg)
+        if self.flange >= self.height:
+            msg = f"TBeam.flange {self.flange!r} leaves no web in the height {self.height!r}"
+            raise SpecError(msg)
+
+    @property
+    @override
+    def outline(self) -> Outline:
+        """Eight corners from the bottom of the web, or four if it is as wide as the flange."""
+        y, w, z = self.width / 2, self.web / 2, self.height / 2
+        t = z - self.flange
+        if self.web == self.width:
+            return (((-y, -z), (y, -z), (y, z), (-y, z)),)
+        right = ((w, -z), (w, t), (y, t), (y, z))
+        return ((*right, *((-a, b) for a, b in reversed(right))),)
+
+    @property
+    @override
+    def parts(self) -> tuple[SectionPart, ...]:
+        """Web and flange."""
+        web = self.height - self.flange
+        return (
+            SectionPart(self.web, web, 0.0, -self.flange / 2),
+            SectionPart(self.width, self.flange, 0.0, web / 2),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PolygonBeam(BeamSection):
+    """Any section with straight sides.
+
+    Example, a hollow box with sloping webs::
+
+        PolygonBeam(
+            points=((-0.3, 0.0), (0.3, 0.0), (0.5, 0.8), (-0.5, 0.8)),
+            holes=(((-0.2, 0.2), (0.2, 0.2), (0.3, 0.6), (-0.3, 0.6)),),
+        )
+
+    Attributes:
+        points: Corners ``(y, z)`` in order, in either direction. The origin takes the place of the
+            middle of the section: it is on the beam line, unless ``offset`` moves it.
+        holes: The corners of each hole. Holes lie inside and do not touch each other or the
+            outside.
+    """
+
+    kind: ClassVar[str] = "polygon_beam"
+    points: Sequence[YZ]
+    holes: Sequence[Sequence[YZ]] = ()
+
+    def __post_init__(self) -> None:
+        BeamSection.__post_init__(self)
+        points = _loop(self.points, what="PolygonBeam.points")
+        if not is_a(self.holes, (tuple, list)):
+            msg = f"PolygonBeam.holes must be a list of loops, got {self.holes!r}"
+            raise SpecError(msg)
+        holes = tuple(_loop(h, what=f"PolygonBeam.holes[{i}]") for i, h in enumerate(self.holes))
+        for i, hole in enumerate(holes):
+            if not all(inside((points,), p) for p in hole):
+                msg = f"PolygonBeam.holes[{i}] is not inside the section"
+                raise SpecError(msg)
+        object.__setattr__(self, "points", points)
+        object.__setattr__(self, "holes", holes)
+
+    @property
+    @override
+    def outline(self) -> Outline:
+        """The polygon and its holes."""
+        outer = reverse_to(tuple(self.points), clockwise=False)
+        return (outer, *(reverse_to(tuple(h), clockwise=True) for h in self.holes))
+
+
+def _loop(points: Sequence[YZ], *, what: str) -> Loop:
+    if not is_a(points, (tuple, list)) or len(points) < 3:
+        msg = f"{what} must be three or more corners, got {points!r}"
+        raise SpecError(msg)
+    loop: list[YZ] = []
+    for i, point in enumerate(points):
+        if not is_a(point, (tuple, list)) or len(point) != 2:
+            msg = f"{what}[{i}] must be (y, z), got {point!r}"
+            raise SpecError(msg)
+        where = f"{what}[{i}]"
+        loop.append((check_finite(point[0], what=where), check_finite(point[1], what=where)))
+    corners = tuple(loop)
+    if any(a == b for a, b in zip(corners, (*corners[1:], corners[0]), strict=True)):
+        msg = f"{what} has the same corner twice in a row (do not repeat the first at the end)"
+        raise SpecError(msg)
+    if not is_simple(corners) or signed_area(corners) == 0.0:
+        msg = f"{what}: the sides cross or touch each other"
+        raise SpecError(msg)
+    return corners
+
+
+def same_shape(a: Section, b: Section) -> str | None:
+    """Why two sections cannot be the ends of a taper, or None if they can."""
+    if type(a) is not type(b):
+        return f"{a.kind!r} and {b.kind!r} are different kinds"
+    for f in fields(a):
+        x, y = getattr(a, f.name), getattr(b, f.name)
+        if f.name == "up" and x != y:
+            return "they have a different `up`"
+        if _shape(x) != _shape(y):
+            return f"their {f.name!r} do not match"
+    return None
+
+
+def blend[T: Section](a: T, b: T, t: float) -> T:
+    """The section at the part ``t`` of the way from ``a`` to ``b``: every number varies linearly.
+
+    Raises:
+        ValueError: If the sections do not match (`same_shape`).
+    """
+    problem = same_shape(a, b)
+    if problem is not None:
+        msg = f"cannot go from one section to the other: {problem}"
+        raise ValueError(msg)
+    if t in (0.0, 1.0) or a == b:
+        return b if t == 1.0 else a
+    changes = {
+        f.name: _blend(getattr(a, f.name), getattr(b, f.name), t)
+        for f in fields(a)
+        if f.name not in {"up", "count"}
+    }
+    return replace(a, **changes)
+
+
+def _shape(value: Any) -> object:
+    """The structure of a value of a field, without its numbers."""
+    if isinstance(value, tuple):
+        return tuple(_shape(v) for v in value)  # pyright: ignore[reportUnknownVariableType]
+    return "number" if isinstance(value, float | int) else value
+
+
+def _blend(a: Any, b: Any, t: float) -> Any:
+    if isinstance(a, tuple):
+        return tuple(_blend(x, y, t) for x, y in zip(a, b, strict=True))  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+    return a if a is None else a + t * (b - a)

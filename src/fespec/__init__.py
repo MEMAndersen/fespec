@@ -1,6 +1,7 @@
 """fespec: a plain-data model specification for finite element models."""
 
 from fespec import registries
+from fespec.cuts import CutBar, PlateLayer, SectionCut, layers_at, section_at, strip_at
 from fespec.errors import FespecError, RegistryError, SpecError, ValidationError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp, Slots
 from fespec.registries import Registries, formulations
@@ -12,11 +13,13 @@ from fespec.resolve.embedded import BarHosts, ResolvedEmbeddedBars
 from fespec.resolve.frames import ResolvedFrame
 from fespec.resolve.loads import ResolvedLoad, ResolvedLoadCase
 from fespec.resolve.model import ResolvedModel, design_materials, resolve
+from fespec.resolve.section_bars import ResolvedSectionBars
 from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.couplings import BarEnd, Continued, Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars, Domain, Overlay, PlateBars, SmearedReinforcement
+from fespec.spec.curves import Curve, ParabolaRectangle, StressStrain
+from fespec.spec.domains import BeamBars, Domain, Overlay, PlateBars, SmearedReinforcement, Taper
 from fespec.spec.factors import (
     BondPartialFactors,
     ConcretePartialFactors,
@@ -45,14 +48,17 @@ from fespec.spec.materials import (
     Steel,
 )
 from fespec.spec.model import ModelSpec
+from fespec.spec.placement import Around, At, Between, Placement, Row
 from fespec.spec.sections import (
     Bar,
     BeamSection,
     IBeam,
     Plate,
+    PolygonBeam,
     RectangularBeam,
     Section,
     SectionPart,
+    TBeam,
     Thickness,
 )
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector
@@ -69,12 +75,15 @@ __all__ = [
     "Analysis",
     "AnalysisKind",
     "AnyOf",
+    "Around",
+    "At",
     "Bar",
     "BarEnd",
     "BarHosts",
     "Basis",
     "BeamBars",
     "BeamSection",
+    "Between",
     "Bond",
     "BondPartialFactors",
     "Carrier",
@@ -85,6 +94,8 @@ __all__ = [
     "Constant",
     "Continued",
     "Coupling",
+    "Curve",
+    "CutBar",
     "Distribution",
     "Dof",
     "DofLayout",
@@ -111,12 +122,16 @@ __all__ = [
     "MohrCoulombPartialFactors",
     "Normal",
     "Overlay",
+    "ParabolaRectangle",
     "PartialFactorSet",
     "PartialFactors",
     "Per",
+    "Placement",
     "Plate",
     "PlateBars",
+    "PlateLayer",
     "PlateYieldMoments",
+    "PolygonBeam",
     "Projection",
     "RectangularBeam",
     "Registries",
@@ -131,8 +146,11 @@ __all__ = [
     "ResolvedLoadCase",
     "ResolvedModel",
     "ResolvedOverlay",
+    "ResolvedSectionBars",
     "ResolvedSupports",
+    "Row",
     "Section",
+    "SectionCut",
     "SectionPart",
     "Selector",
     "Severity",
@@ -141,7 +159,10 @@ __all__ = [
     "SpecError",
     "Steel",
     "SteelPartialFactors",
+    "StressStrain",
     "Support",
+    "TBeam",
+    "Taper",
     "Thickness",
     "Topology",
     "ValidationError",
@@ -149,7 +170,10 @@ __all__ = [
     "__version__",
     "design_materials",
     "formulations",
+    "layers_at",
     "registries",
     "resolve",
+    "section_at",
+    "strip_at",
     "validate",
 ]

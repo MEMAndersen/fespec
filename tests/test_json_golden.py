@@ -18,10 +18,13 @@ from fespec import (
     AllOf,
     Analysis,
     AnyOf,
+    Around,
+    At,
     Bar,
     BarEnd,
     Basis,
     BeamBars,
+    Between,
     Bond,
     BondPartialFactors,
     Combination,
@@ -42,17 +45,23 @@ from fespec import (
     MohrCoulomb,
     MohrCoulombPartialFactors,
     Normal,
+    ParabolaRectangle,
     PartialFactorSet,
     Per,
     Plate,
     PlateBars,
     PlateYieldMoments,
+    PolygonBeam,
     RectangularBeam,
     Registries,
+    Row,
     SmearedReinforcement,
     Steel,
     SteelPartialFactors,
+    StressStrain,
     Support,
+    Taper,
+    TBeam,
     Thickness,
 )
 from fespec.io import FORMAT_VERSION, load_spec, save_spec, spec_from_dict, spec_to_dict
@@ -82,8 +91,21 @@ def golden_spec() -> ModelSpec:
                 Gc=14e3,
                 Hgc=1.2e3,
                 unit_weight=25e-6,
+                curve=ParabolaRectangle(peak=0.0022, ultimate=0.0031, exponent=1.6),
             ),
-            "B500": Steel(fy=500.0, fyc=450.0, Es=200e3, eps_u=0.05, Hs=2e3, unit_weight=78e-6),
+            "B500": Steel(
+                fy=500.0,
+                fyc=450.0,
+                Es=200e3,
+                eps_u=0.05,
+                Hs=2e3,
+                unit_weight=78e-6,
+                curve=StressStrain(
+                    points=((-0.0025, -500.0), (0.0, 0.0), (0.0025, 500.0), (0.05, 540.0)),
+                    compression=0.02,
+                    tension=0.05,
+                ),
+            ),
             "C30_bond": Bond(fb=3.0),
             "clay": MohrCoulomb(c=20.0, phi=0.5, ft=1.0, unit_weight=20e-6),
         },
@@ -93,6 +115,28 @@ def golden_spec() -> ModelSpec:
             "bar": Bar(area=314.0, perimeter=63.0),
             "3d20": Bar(diameter=20.0, count=3),
             "b300": RectangularBeam(width=300.0, height=500.0, up=(0.0, 1.0, 0.0), offset=-50.0),
+            "tee": TBeam(
+                width=1200.0,
+                height=600.0,
+                web=300.0,
+                flange=150.0,
+                up=(0.0, 0.0, 1.0),
+                offset=-300.0,
+            ),
+            "tee_low": TBeam(
+                width=1200.0,
+                height=400.0,
+                web=300.0,
+                flange=150.0,
+                up=(0.0, 0.0, 1.0),
+                offset=-200.0,
+            ),
+            "box": PolygonBeam(
+                points=((-300.0, 0.0), (300.0, 0.0), (500.0, 800.0), (-500.0, 800.0)),
+                holes=(((-200.0, 200.0), (200.0, 200.0), (300.0, 600.0), (-300.0, 600.0)),),
+                up=(0.0, 1.0, 0.0),
+                offset=20.0,
+            ),
             "heb200": IBeam(
                 width=200.0, height=200.0, web=9.0, flange=15.0, up=(0.0, 0.0, 1.0), offset=100.0
             ),
@@ -110,6 +154,12 @@ def golden_spec() -> ModelSpec:
                 formulation="consumer.plate",
                 material="yield",
             ),
+            "haunch": Domain(
+                target=Label("haunch", 1),
+                formulation="consumer.beam",
+                material="C30",
+                section=Taper((((0.0, 0.0), "tee"), ((2000.0, 0.0, 0.0), "tee_low"))),
+            ),
         },
         overlays={
             "rebar": SmearedReinforcement(target="beam", material="B500", rho=0.01, angle=30.0),
@@ -120,9 +170,25 @@ def golden_spec() -> ModelSpec:
                 target=Label("girder", 1),
                 material="B500",
                 section="3d20",
-                z=-190.0,
-                y=5.0,
-                spread=200.0,
+                place=Row(face="bottom", distance=60.0, side=50.0),
+            ),
+            "cage": BeamBars(
+                target=Label("girder", 1),
+                material="B500",
+                section="3d20",
+                place=Around(distance=50.0),
+            ),
+            "skin": BeamBars(
+                target=Label("girder", 1),
+                material="B500",
+                section="3d20",
+                place=Between(start=(-100.0, -50.0), end=(-100.0, 50.0)),
+            ),
+            "extra": BeamBars(
+                target=Label("girder", 1),
+                material="B500",
+                section="3d20",
+                place=At(points=((0.0, 0.0), (10.0, 0.0), (20.0, 5.0))),
             ),
             "mesh": PlateBars(
                 target=Label("deck", 2),
@@ -193,6 +259,7 @@ def golden_spec() -> ModelSpec:
                 section="bar",
                 start=BarEnd.ANCHORED,
                 end=Continued("joint"),
+                averaging_width=1000.0,
             ),
         },
         combinations={"ULS": Combination(factors={"LC1": 1.5, "LC2": 1.2})},
@@ -230,6 +297,12 @@ def test_golden_file_still_reads(path: Path):
     """Every golden document loads with today's reader and keeps all its content."""
     spec = load_spec(path, registries=Registries.with_builtins())
     stored = json.loads(path.read_text(encoding="utf-8"))
+    for item in stored.get("overlays", {}).values():
+        if item["kind"] == "beam_bars" and "z" in item:
+            # Before 0.12 a row had its height, middle and spread: y = 5, spread = 200.
+            z = item.pop("z")
+            assert (item.pop("y"), item.pop("spread")) == (5.0, 200.0)
+            item["place"] = {"kind": "between", "start": [-95.0, z], "end": [105.0, z]}
     assert _items(spec_to_dict(spec)) == _items(stored)
 
 
@@ -290,6 +363,13 @@ def test_golden_spec_covers_everything():
         Combination,
         Analysis,
         PartialFactorSet,
+        Taper,
+        Around,
+        At,
+        Between,
+        Row,
+        ParabolaRectangle,
+        StressStrain,
         Label,
         AnyOf,
         AllOf,

@@ -131,6 +131,10 @@ class Formulation:
             A subset of ``material_kinds``.
         material_kinds: Accepted material kinds.
         overlay_kinds: Accepted overlay kinds, e.g. ``"smeared_reinforcement"``.
+        tapers: Whether a domain may have a `Taper` as its section. A consumer that sets this must
+            read the section with `ResolvedDomain.section_at`.
+        bars_in_section: Whether `EmbeddedBars` may lie in its beams or plates. A consumer that sets
+            this must read them with `fespec.cuts`.
         plane: ``"xy"`` if host elements must lie in the XY plane.
         params: Optional per-domain options dataclass.
     """
@@ -147,6 +151,8 @@ class Formulation:
     section_optional_for: frozenset[str] = frozenset()
     material_kinds: frozenset[str] = frozenset()
     overlay_kinds: frozenset[str] = frozenset()
+    tapers: bool = False
+    bars_in_section: bool = False
     plane: Literal["xy", "any"] = "any"
     params: type | None = None
 

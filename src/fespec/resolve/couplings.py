@@ -8,6 +8,11 @@ from fespec._repr import compact_repr
 from fespec.resolve.domains import MAX_TAGS, ResolvedDomain
 from fespec.resolve.embedded import ResolvedEmbeddedBars, resolve_embedded_bars
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, frozen
+from fespec.resolve.section_bars import (
+    ResolvedSectionBars,
+    is_section_host,
+    resolve_section_bars,
+)
 from fespec.resolve.selection import select_rows
 from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
 from fespec.spec.materials import Material
@@ -49,7 +54,7 @@ class ResolvedKinematicCoupling:
         return compact_repr(self)
 
 
-type ResolvedCoupling = ResolvedKinematicCoupling | ResolvedEmbeddedBars
+type ResolvedCoupling = ResolvedKinematicCoupling | ResolvedEmbeddedBars | ResolvedSectionBars
 
 
 def resolve_couplings(
@@ -72,6 +77,12 @@ def resolve_couplings(
             item = _kinematic(name, coupling, index, out, ref)
             if item is not None:
                 resolved.append(item)
+        elif isinstance(coupling, EmbeddedBars) and _in_sections(coupling, domains):
+            bars = resolve_section_bars(
+                name, coupling, spec, index, out, domains=domains, materials=materials
+            )
+            if bars is not None:
+                resolved.append(bars)
         elif isinstance(coupling, EmbeddedBars):
             group = resolve_embedded_bars(
                 name, coupling, spec, index, out, domains=domains, materials=materials
@@ -81,6 +92,10 @@ def resolve_couplings(
         else:
             _unresolved(coupling, out, ref)
     return tuple(resolved)
+
+
+def _in_sections(group: EmbeddedBars, domains: tuple[ResolvedDomain, ...]) -> bool:
+    return any(is_section_host(d) for d in domains if d.name in group.hosts)
 
 
 def _unresolved(coupling: Coupling, out: Collector, ref: Ref) -> None:

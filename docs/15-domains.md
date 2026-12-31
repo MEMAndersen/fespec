@@ -14,6 +14,8 @@ Domain(
 )
 ```
 
+`section` is a name, or a [`Taper`](23-reinforced-sections.md#tapers) between named sections.
+
 ## Rules
 
 - **Exclusive coverage in the highest dim.** Every element of the highest dim used by any
@@ -44,8 +46,8 @@ Overlay(
   global vector of any length, instead of `angle`; in the XY plane it may take either.
   `SmearedReinforcement.axis` is the unit vector along the bars in both cases. A layer in a solid
   without a direction, or one that leaves the XY plane, is an error (`overlay.direction`).
-- `BeamBars(target, material, section, z, y, spread)` is a row of bars along a beam
-  ([sections](14-sections.md#beams)). Its `section` is resolved to `ResolvedOverlay.section`.
+- `BeamBars(target, material, section, place)` is a group of bars along a beam
+  ([reinforced sections](23-reinforced-sections.md#bars-placed-in-a-section)). Its `section` is resolved to `ResolvedOverlay.section`.
 - `PlateBars(target, material, diameter, spacing, face, distance, angle)` is one layer of evenly spaced
   bars in a plate. `distance` runs from the `face`, `"bottom"` or `"top"`, to the middle of the bars, and
   the top is the side of the plate's normal. `area` is the area of the bars per width, and
@@ -57,5 +59,5 @@ Overlay(
 
 ## Embedded line domains
 
-Discrete bars lie inside a 2D/3D host domain. They are an `embedded_bars`
+Discrete bars lie inside a host domain. They are an `embedded_bars`
 [coupling](18-couplings.md) to their hosts, not an overlay.

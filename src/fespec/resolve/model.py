@@ -32,6 +32,7 @@ from fespec.resolve.embedded import ResolvedEmbeddedBars, warn_free_ends
 from fespec.resolve.frames import ResolvedFrame, resolve_frames
 from fespec.resolve.loads import ResolvedLoadCase, resolve_load_cases
 from fespec.resolve.mesh_index import BoolArray, FloatArray, IntArray, MeshIndex
+from fespec.resolve.section_bars import ResolvedSectionBars
 from fespec.resolve.selection import entities
 from fespec.resolve.supports import ResolvedSupports, resolve_supports
 from fespec.resolve.topology import Topology, build_topology
@@ -214,7 +215,9 @@ class ResolvedModel:
             for o in self.overlays
         )
         couplings = tuple(
-            c.with_materials(materials) if isinstance(c, ResolvedEmbeddedBars) else c
+            c.with_materials(materials)
+            if isinstance(c, ResolvedEmbeddedBars | ResolvedSectionBars)
+            else c
             for c in self.couplings
         )
         return replace(
@@ -233,8 +236,13 @@ class ResolvedModel:
 
     @property
     def embedded_bars(self) -> tuple[ResolvedEmbeddedBars, ...]:
-        """The groups of embedded bars among ``couplings``, in spec order."""
+        """The groups of embedded bars in discs and solids, in spec order."""
         return tuple(c for c in self.couplings if isinstance(c, ResolvedEmbeddedBars))
+
+    @property
+    def section_bars(self) -> tuple[ResolvedSectionBars, ...]:
+        """The groups of embedded bars in beams and plates, in spec order. See `fespec.cuts`."""
+        return tuple(c for c in self.couplings if isinstance(c, ResolvedSectionBars))
 
     def domain(self, name: str) -> ResolvedDomain:
         """The resolved domain called ``name``."""

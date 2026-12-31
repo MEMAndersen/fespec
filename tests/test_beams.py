@@ -9,8 +9,10 @@ from numpy.testing import assert_allclose
 from shapemesh import ElementType, Line, Mesh, MeshSettings, Vec3, build
 
 from fespec import (
+    At,
     Bar,
     BeamBars,
+    Between,
     Carrier,
     Concrete,
     Dof,
@@ -19,8 +21,10 @@ from fespec import (
     IBeam,
     Label,
     ModelSpec,
+    Placement,
     RectangularBeam,
     Registries,
+    Row,
     Section,
     Slots,
     SpecError,
@@ -76,7 +80,8 @@ def _spec(section: Section = RECTANGLE, **bars: BeamBars) -> ModelSpec:
 
 
 def _row(**changes: object) -> BeamBars:
-    values: dict[str, object] = {"target": "beam", "material": "B500", "section": "3d20", "z": -0.2}
+    place = Row(face="bottom", distance=0.05, side=0.05)
+    values = {"target": "beam", "material": "B500", "section": "3d20", "place": place}
     return BeamBars(**(values | changes))  # pyright: ignore[reportArgumentType]
 
 
@@ -111,19 +116,13 @@ def test_contains():
         lambda: RectangularBeam(width=0.3, height=0.5, offset=math.inf),
         lambda: IBeam(width=0.2, height=0.2, web=0.3, flange=0.015),
         lambda: IBeam(width=0.2, height=0.2, web=0.009, flange=0.1),
-        lambda: _row(spread=-0.1),
+        lambda: _row(place=(0.0, -0.2)),
         lambda: _row(section=""),
     ],
 )
 def test_bad_values_are_rejected(make: Callable[[], object]):
     with pytest.raises(SpecError):
         make()
-
-
-def test_positions_of_the_bars():
-    row = _row(y=0.05, spread=0.2)
-    assert_allclose(row.positions(3), [(-0.05, -0.2), (0.05, -0.2), (0.15, -0.2)], atol=ATOL)
-    assert row.positions(1) == ((0.05, -0.2),)
 
 
 @pytest.mark.parametrize("plane", ["xy", "any"])
@@ -156,7 +155,7 @@ def test_up_loses_its_part_along_the_beam():
 
 
 def test_resolved_bars_carry_their_section(corner: Mesh, beam_regs: Registries):
-    spec = _spec(bottom=_row(spread=0.2), column=_row(target="column"))
+    spec = _spec(bottom=_row(), column=_row(target="column"))
     model = resolve(spec, corner, registries=beam_regs)
     bottom, column = model.overlays
     assert bottom.section == spec.sections["3d20"]
@@ -174,11 +173,21 @@ def test_up_along_a_beam_is_an_error(corner: Mesh, beam_regs: Registries):
         beam_axes(_line((0, 0, 0), (0, 2, 0)), section)
 
 
-@pytest.mark.parametrize("row", [_row(z=-0.26), _row(spread=0.4), _row(y=0.2)])
-def test_bars_outside_the_section_are_an_error(corner: Mesh, beam_regs: Registries, row: BeamBars):
-    report = validate(_spec(bottom=row), corner, registries=beam_regs)
+@pytest.mark.parametrize(
+    "place",
+    [
+        At(points=((0.0, 0.0), (0.0, 0.1), (0.0, -0.26))),
+        Row(face="top", distance=0.6, side=0.05),
+        Row(face="top", distance=0.05, side=0.16),
+        Between(start=(-0.2, 0.0), end=(0.1, 0.0)),
+    ],
+)
+def test_bars_outside_the_section_are_an_error(
+    corner: Mesh, beam_regs: Registries, place: Placement
+):
+    report = validate(_spec(bottom=_row(place=place)), corner, registries=beam_regs)
     (issue,) = report.errors
-    assert (issue.code, issue.ref) == ("overlay.position", ("overlays", "bottom"))
+    assert (issue.code, issue.ref) == ("overlay.position", ("overlays", "bottom", "place"))
 
 
 @pytest.mark.parametrize(("section", "code"), [("missing", "ref.dangling"), ("s", "section.kind")])

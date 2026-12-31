@@ -17,8 +17,8 @@ ResolvedModel
   dof_layout: DofLayout           # per carrier: components, counts, table; dof(carrier, row, comp, slot)
   domains: tuple[ResolvedDomain]
   overlays: tuple[ResolvedOverlay]
-  couplings: tuple[ResolvedKinematicCoupling | ResolvedEmbeddedBars]   # fespec kinds only
-  kinematic_couplings, embedded_bars            # the couplings of one kind
+  couplings: tuple[ResolvedKinematicCoupling | ResolvedEmbeddedBars | ResolvedSectionBars]
+  kinematic_couplings, embedded_bars, section_bars   # the couplings of one kind
   supports: ResolvedSupports      # dof indices restrained, prescribed (idx, value)
   load_cases: dict[name, ResolvedLoadCase]
   combinations: dict[name, ResolvedLoadCase]   # loads carry term factors
@@ -34,6 +34,8 @@ ResolvedDomain
   name, formulation: Formulation, material, material_name, section, options   # material as in model.materials
   blocks: dict[ElementType, ElementTable]
   count                # elements over all types
+  taper                # None, or the Taper; section is then that of its first station
+  section_at(point)    # the section at a point, for any domain
 
 ElementTable           # stores only source + rows; the rest is gathered on first use, cached
   source: TypeTable    # shared mesh-wide table of this type (index.tables[t]), never copied
@@ -67,6 +69,10 @@ ResolvedEmbeddedBars    # see 18-couplings.md
   offsets (n_bars + 1,), bars (s,)             # segments of each bar, bar of each segment
   points (s, 2, 3), lengths (s,), stations (s, 2), pieces (s,)
   blocks: dict[host domain name, dict[ElementType, BarHosts(segments, elements, xi, primary)]]
+
+ResolvedSectionBars     # bars in beams and plates, see 23-reinforced-sections.md
+  name, coupling, material, section, bonds
+  lines: tuple[(n, 3) float], stations: tuple[(n,) float]   # points and distances along each bar
 
 ResolvedLoadCase
   name, scaled, constant: tuple[ResolvedLoad]

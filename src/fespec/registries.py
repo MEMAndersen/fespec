@@ -31,7 +31,16 @@ from fespec.spec.materials import (
     PlateYieldMoments,
     Steel,
 )
-from fespec.spec.sections import Bar, IBeam, Plate, RectangularBeam, Section, Thickness
+from fespec.spec.sections import (
+    Bar,
+    IBeam,
+    Plate,
+    PolygonBeam,
+    RectangularBeam,
+    Section,
+    TBeam,
+    Thickness,
+)
 
 __all__ = [
     "Registries",
@@ -117,7 +126,7 @@ class Registries:
         regs = cls()
         for material in (LinearElastic, PlateYieldMoments, Concrete, Steel, Bond, MohrCoulomb):
             regs.materials.register(material)
-        for section in (Thickness, Plate, Bar, RectangularBeam, IBeam):
+        for section in (Thickness, Plate, Bar, RectangularBeam, IBeam, TBeam, PolygonBeam):
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.overlays.register(BeamBars)

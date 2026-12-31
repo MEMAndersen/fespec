@@ -79,15 +79,20 @@ Smeared reinforcement: mesh stage `overlay.direction` (a layer in a solid withou
 one that leaves the XY plane of its domain).
 
 Beams: `ref.dangling` and `section.kind` for the `Bar` section of `BeamBars`; mesh stage `section.up`
-(the section's `up` runs along a beam) and `overlay.position` (bars outside the beam section).
+(the section's `up` runs along a beam) and `overlay.position` (bars that lie outside
+the beam section or do not fit in it, also along a taper).
+
+Reinforced sections: stage 2 `section.taper` (a formulation without tapers, or sections of different
+shapes) and `coupling.averaging_width` (missing for bars in a plate, or given without one). Mesh stage
+warning `coupling.averaging_width` (bars further apart than a third of it).
 
 Plates: mesh stage `overlay.position` for `PlateBars` in a plate without a thickness, or outside it.
 `section.missing` is left out for the material kinds in `Formulation.section_optional_for`.
 
 S9 (embedded bars): `ref.dangling` covers hosts and their bonds, material and section; stage 2
 `material.kind` and `section.kind` when they are of the wrong kind, `section.perimeter` (a bond
-strength on a section without a perimeter), `coupling.host_dim` (a host that is not of dim 2 or
-3), `coupling.continued` (a bar continues into something that is not a kinematic coupling, or
+strength on a section without a perimeter), `coupling.host_dim` (a beam or
+plate whose formulation takes no bars in its section, or hosts of both sorts), `coupling.continued` (a bar continues into something that is not a kinematic coupling, or
 that does not carry its force); mesh stage `coupling.outside` (part of a bar lies in no host,
 with the line and coordinates) and `coupling.host_type` (element types that bars cannot be split by, e.g.
 prisms), warning `coupling.free_end` (a free end where a support or coupling holds the host along

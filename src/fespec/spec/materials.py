@@ -11,6 +11,7 @@ from typing import ClassVar, Self, override
 
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, check_positive
+from fespec.spec.curves import CURVES, Curve
 
 __all__ = [
     "Bond",
@@ -36,6 +37,12 @@ class Material(ABC):
         derived defaults override this; the base returns ``self``.
         """
         return self
+
+
+def _check_curve(value: object, *, what: str) -> None:
+    if value is not None and not isinstance(value, tuple(CURVES.values())):
+        msg = f"{what} must be ParabolaRectangle or StressStrain, got {value!r}"
+        raise SpecError(msg)
 
 
 def _optional_positive(value: float | None, *, what: str) -> None:
@@ -124,6 +131,7 @@ class Concrete(Material):
         Hgc: Shear hardening modulus (FESA); ``None`` means ``0.5 * Hc``. The effective
             value must satisfy ``0 < Hgc < Gc`` (effective ``Gc``).
         unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
+        curve: Stress-strain curve, only for section analysis.
 
     ``with_defaults()`` returns the copy with ``Gc`` and ``Hgc`` filled in where they can be
     derived; ``resolve`` uses it.
@@ -139,9 +147,11 @@ class Concrete(Material):
     Gc: float | None = None
     Hgc: float | None = None
     unit_weight: float | None = None
+    curve: Curve | None = None
 
     def __post_init__(self) -> None:
         _optional_positive(self.unit_weight, what="Concrete.unit_weight")
+        _check_curve(self.curve, what="Concrete.curve")
         check_positive(self.fc, what="Concrete.fc")
         check_positive(self.k, what="Concrete.k")
         check_positive(self.ft, what="Concrete.ft", allow_zero=True)
@@ -178,6 +188,7 @@ class Steel(Material):
         eps_u: Ultimate strain.
         Hs: Hardening modulus (FESA); needs ``Es`` and ``0 < Hs < Es``.
         unit_weight: Weight per volume, for self weight (`LoadComp.GX`).
+        curve: Stress-strain curve, only for section analysis.
     """
 
     kind: ClassVar[str] = "steel"
@@ -187,9 +198,11 @@ class Steel(Material):
     eps_u: float | None = None
     Hs: float | None = None
     unit_weight: float | None = None
+    curve: Curve | None = None
 
     def __post_init__(self) -> None:
         _optional_positive(self.unit_weight, what="Steel.unit_weight")
+        _check_curve(self.curve, what="Steel.curve")
         check_positive(self.fy, what="Steel.fy")
         if self.fyc is not None:
             check_positive(self.fyc, what="Steel.fyc", allow_zero=True)

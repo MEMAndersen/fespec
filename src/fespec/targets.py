@@ -7,13 +7,15 @@ The dim always comes from the spec and the registries, never from the mesh
 
 from fespec.registries import Registries
 from fespec.spec.couplings import KinematicCoupling
-from fespec.spec.domains import Domain, Overlay
+from fespec.spec.domains import Domain, Overlay, Taper
 from fespec.spec.loads import Load
 from fespec.spec.model import ModelSpec
+from fespec.spec.sections import Plate
 from fespec.spec.selectors import Selector, as_selector
 
 __all__ = [
     "domain_selector",
+    "holds_section_bars",
     "load_selector",
     "overlay_dims",
     "overlay_selector",
@@ -28,6 +30,19 @@ def domain_selector(domain: Domain, registries: Registries) -> Selector | None:
     if domain.formulation not in registries.formulations:
         return None
     return as_selector(domain.target, registries.formulations.get(domain.formulation).dim)
+
+
+def holds_section_bars(domain: Domain, spec: ModelSpec, registries: Registries) -> bool:
+    """Whether the bars in a domain belong to its section: it is a beam or a plate.
+
+    False for discs and solids, whose elements are the hosts of the bars.
+    """
+    if domain.formulation not in registries.formulations:
+        return False
+    if registries.formulations.get(domain.formulation).dim == 1:
+        return True
+    name = domain.section.sections[0] if isinstance(domain.section, Taper) else domain.section
+    return name is not None and isinstance(spec.sections.get(name), Plate)
 
 
 def overlay_dims(overlay: Overlay, spec: ModelSpec, registries: Registries) -> set[int]:

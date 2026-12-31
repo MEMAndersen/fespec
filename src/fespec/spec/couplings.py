@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import ClassVar
 
 from fespec.errors import SpecError
-from fespec.spec._checks import check_names, check_vector, freeze_map, is_a
+from fespec.spec._checks import check_names, check_positive, check_vector, freeze_map, is_a
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Selector, Target, check_target
 
@@ -111,12 +111,15 @@ class EmbeddedBars(Coupling):
     Attributes:
         lines: One polyline per bar, each of two or more points (2D input gets z = 0). Stored as
             tuples.
-        hosts: Name of each domain the bars lie in, to the name of the `Bond` material it offers
-            them, or None for a bond without limit. A bar may cross from one host to another.
+        hosts: Name of each domain the bars lie in (discs and solids, or beams and plates), to the
+            name of the `Bond` material it offers them, or None for a bond without limit. A bar may
+            cross from one host to another.
         material: Name of the material of the bars in the spec, e.g. a `Steel`.
         section: Name of a `Bar` section in the spec, for each line.
         start: What holds each bar at its first point: a `BarEnd` or `Continued`.
         end: What holds each bar at its last point.
+        averaging_width: Width over which the bars are averaged in plates, across their direction
+            (docs/23-reinforced-sections.md). Needed if a host is a plate, and only then.
     """
 
     kind: ClassVar[str] = "embedded_bars"
@@ -126,6 +129,7 @@ class EmbeddedBars(Coupling):
     section: str
     start: BarEnd | Continued = BarEnd.FREE
     end: BarEnd | Continued = BarEnd.FREE
+    averaging_width: float | None = None
 
     def __post_init__(self) -> None:
         if not is_a(self.lines, (tuple, list)) or not self.lines:
@@ -148,6 +152,8 @@ class EmbeddedBars(Coupling):
         check_name(self.section, what="EmbeddedBars.section")
         object.__setattr__(self, "start", _bar_end(self.start, what="EmbeddedBars.start"))
         object.__setattr__(self, "end", _bar_end(self.end, what="EmbeddedBars.end"))
+        if self.averaging_width is not None:
+            check_positive(self.averaging_width, what="EmbeddedBars.averaging_width")
 
 
 def _polyline(points: Sequence[Sequence[float]], *, what: str) -> tuple[tuple[float, ...], ...]:

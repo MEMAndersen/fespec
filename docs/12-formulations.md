@@ -18,6 +18,8 @@ class Formulation:
     load_components_by_per: Mapping[Per, tuple[str, ...]] = {}   # narrower lists per measure
     section_kinds: frozenset[str]      # accepted section kinds, empty = none needed
     section_optional_for: frozenset[str] = frozenset()   # material kinds that may go without a section
+    tapers: bool = False            # reads ResolvedDomain.section_at, so a section may vary
+    bars_in_section: bool = False   # reads ResolvedModel.section_bars (beams and plates)
     material_kinds: frozenset[str]     # accepted material kinds
     overlay_kinds: frozenset[str]      # accepted overlay kinds, e.g. smeared_reinforcement
     plane: Literal["xy", "any"] = "any"   # geometric requirement checked at resolve
