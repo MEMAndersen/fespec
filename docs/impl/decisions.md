@@ -89,3 +89,5 @@ One line per settled decision. Newest last. Link the PR or thread where it was m
 | 2026-12-24 | Beam sections give their shape as rectangles instead of `area, Iy, Iz, J`; bars in beams are an overlay with positions from the middle of the section; one deterministic rule for the local axes (`fespec.beams`) | beams |
 | 2026-12-24 | `SmearedReinforcement` takes a global vector `direction` as an alternative to `angle`, needed in a solid, rather than a second overlay kind for solids | solids |
 | 2026-12-28 | Self weight is a load with the components `gx gy gz`, multiples of the weight along an axis, resolved to `fx fy fz` per domain. It takes `unit_weight` (weight, not mass, so no `g` and no unit system is needed) from the material and `Section.volume` from the section | self weight (Mads) |
+| 2026-12-31 | A section that varies is a `Taper` on the domain between named sections, not a varying number in the section; bars stay overlays, placed from a face ([plan](../23-reinforced-sections.md)) | sections plan |
+| 2026-12-31 | Bars in space in beams are `EmbeddedBars` with beams as hosts, not a new kind | sections plan |

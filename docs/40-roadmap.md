@@ -13,6 +13,7 @@
 | M6 | Solids and self weight | R6 |
 | M7 | Port the RC solver onto the library | its examples run |
 | M8 | Shells, mixed models | R7, R8 |
+| M9 | [Reinforced sections](23-reinforced-sections.md): plate bars, placement rules, tapers, other shapes, bars in space in beams and plates | the order in the plan |
 | Later | Non-conforming embedding, ties, interfaces, springs, staged analyses, result package |
 
 Stages, pause points and naming: [implementation plan](impl/README.md).

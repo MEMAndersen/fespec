@@ -1,6 +1,6 @@
 # 30 Reference cases
 
-[Index](../README.md) | Prev: [serialization](22-serialization.md) | Next: [roadmap](40-roadmap.md)
+[Index](../README.md) | Prev: [reinforced-sections](23-reinforced-sections.md) | Next: [roadmap](40-roadmap.md)
 
 The design is done when each case can be written as a spec without hacks. Each becomes an
 integration test (spec -> mesh -> resolve -> assert tables).

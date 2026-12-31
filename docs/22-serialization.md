@@ -1,6 +1,6 @@
 # 22 Serialization
 
-[Index](../README.md) | Prev: [resolved-model](21-resolved-model.md) | Next: [reference-cases](30-reference-cases.md)
+[Index](../README.md) | Prev: [resolved-model](21-resolved-model.md) | Next: [reinforced-sections](23-reinforced-sections.md)
 
 - Free functions in `fespec.io` (N19, shapemesh style): `save_spec(spec, path)`,
   `load_spec(path)`, `spec_to_dict(spec)`, `spec_from_dict(data)`. Only the spec is
