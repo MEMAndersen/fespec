@@ -95,7 +95,8 @@ coordinates, with bond and ends. Beams and plates can be their hosts, for exampl
 - A part of a bar outside the outline of a beam or the thickness of a plate is an error
   (`coupling.outside`). It is checked at a few points of each piece of a bar.
 - Bond: a bar can carry `bond_stress = fb * perimeter * distance / area` at a distance from its nearest
-  free end. It has no limit when both ends are anchored, or when the host has no bond. A consumer takes the lower of this and the yield stress.
+  free end. It has no limit when both ends are anchored, or when the host has no bond. A consumer takes
+  the lower of this and the yield stress.
 - A bar across a beam or plate at a slant acts along the member with its `inclination`, the cosine of the
   angle. The rest of its force is a shear force, which is not part of the cut.
 

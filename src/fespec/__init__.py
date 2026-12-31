@@ -1,7 +1,7 @@
 """fespec: a plain-data model specification for finite element models."""
 
 from fespec import registries
-from fespec.cuts import CutBar, PlateLayer, SectionCut, layers_at, section_at, strip_at
+from fespec.cuts import CutBar, PlateLayer, SectionCut, beam_cut, layers_at, section_at, strip_at
 from fespec.errors import FespecError, RegistryError, SpecError, ValidationError
 from fespec.kinematics import CONJUGATE, Carrier, Dof, LoadComp, Slots
 from fespec.registries import Registries, formulations
@@ -168,6 +168,7 @@ __all__ = [
     "ValidationError",
     "ValidationReport",
     "__version__",
+    "beam_cut",
     "design_materials",
     "formulations",
     "layers_at",
