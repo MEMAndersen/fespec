@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Overlay, PlateBars, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
     ConcretePartialFactors,
@@ -121,6 +121,7 @@ class Registries:
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.overlays.register(BeamBars)
+        regs.overlays.register(PlateBars)
         regs.couplings.register(KinematicCoupling)
         regs.couplings.register(EmbeddedBars)
         regs.frames.register(Basis)

@@ -16,7 +16,7 @@ from fespec.resolve.supports import Projection, ResolvedSupports
 from fespec.resolve.topology import ElementEntities, Topology
 from fespec.spec.analysis import LOAD_FACTOR, LOAD_FACTORS, Analysis
 from fespec.spec.couplings import BarEnd, Continued, Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars, Domain, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Domain, Overlay, PlateBars, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
     ConcretePartialFactors,
@@ -115,6 +115,7 @@ __all__ = [
     "PartialFactors",
     "Per",
     "Plate",
+    "PlateBars",
     "PlateYieldMoments",
     "Projection",
     "RectangularBeam",

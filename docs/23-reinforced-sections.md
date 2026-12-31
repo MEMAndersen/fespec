@@ -2,7 +2,7 @@
 
 [Index](../README.md) | Prev: [serialization](22-serialization.md) | Next: [reference-cases](30-reference-cases.md)
 
-Nothing here is implemented. It is the plan for giving a model its reinforced sections, so that a
+Implemented so far: `PlateBars` ([domains](15-domains.md#overlays-additive)). The rest is the plan for giving a model its reinforced sections, so that a
 solver can calculate strengths that are typed in by hand today, such as the yield moments of a plate.
 fespec describes the section and where its bars are. The solver calculates.
 
@@ -67,7 +67,7 @@ Rows of bars stay overlays, so they can stop along a beam or change across a sla
 - A bar outside the outline is an error (`overlay.position`), also anywhere along a taper.
 
 `PlateBars(target, material, diameter, spacing, face, distance, angle)` is one layer of evenly spaced
-bars in a plate, with the exact area per width.
+bars in a plate, with the exact area per width (done).
 
 ## Bars in space (agreed for beams, proposed for plates)
 
@@ -134,7 +134,7 @@ a model or a mesh. It is the input of a section tool.
 
 ## Order
 
-1. `PlateBars`; `BeamBars.place` with `Row` and `At`; `section_at`.
+1. `PlateBars` (done); `BeamBars.place` with `Row` and `At`; `section_at`.
 2. `Taper`.
 3. `outline`, `TBeam`, `PolygonBeam`; `Around` and `Between`.
 4. `EmbeddedBars` in beams, then in plates with the averaging width.

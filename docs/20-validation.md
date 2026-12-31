@@ -81,6 +81,9 @@ one that leaves the XY plane of its domain).
 Beams: `ref.dangling` and `section.kind` for the `Bar` section of `BeamBars`; mesh stage `section.up`
 (the section's `up` runs along a beam) and `overlay.position` (bars outside the beam section).
 
+Plates: mesh stage `overlay.position` for `PlateBars` in a plate without a thickness, or outside it.
+`section.missing` is left out for the material kinds in `Formulation.section_optional_for`.
+
 S9 (embedded bars): `ref.dangling` covers hosts and their bonds, material and section; stage 2
 `material.kind` and `section.kind` when they are of the wrong kind, `section.perimeter` (a bond
 strength on a section without a perimeter), `coupling.host_dim` (a host that is not of dim 2 or

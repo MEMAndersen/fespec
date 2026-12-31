@@ -9,7 +9,7 @@ from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars
+from fespec.spec.domains import BeamBars, Domain
 from fespec.spec.loads import WEIGHTS, Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
@@ -232,7 +232,7 @@ def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulat
                 f"formulation {formulation.name!r} accepts material kinds "
                 f"{sorted(formulation.material_kinds)}, got {material.kind!r}",
             )
-        _section(spec, formulation, domain.section, (*ref, "section"), out)
+        _section(spec, formulation, domain, (*ref, "section"), out)
         _options(formulation.params, domain.options, (*ref, "options"), out)
     return used
 
@@ -240,16 +240,18 @@ def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulat
 def _section(
     spec: ModelSpec,
     formulation: Formulation,
-    section_name: str | None,
+    domain: Domain,
     ref: tuple[str | int, ...],
     out: Collector,
 ) -> None:
     kinds = formulation.section_kinds
-    if section_name is None:
-        if kinds:
+    if domain.section is None:
+        material = spec.materials.get(domain.material)
+        optional = material is not None and material.kind in formulation.section_optional_for
+        if kinds and not optional:
             out.error("section.missing", ref, f"formulation needs a section of {sorted(kinds)}")
         return
-    section = spec.sections.get(section_name)
+    section = spec.sections.get(domain.section)
     if section is None:
         return
     if not kinds:

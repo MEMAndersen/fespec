@@ -45,6 +45,7 @@ from fespec import (
     PartialFactorSet,
     Per,
     Plate,
+    PlateBars,
     PlateYieldMoments,
     RectangularBeam,
     Registries,
@@ -122,6 +123,15 @@ def golden_spec() -> ModelSpec:
                 z=-190.0,
                 y=5.0,
                 spread=200.0,
+            ),
+            "mesh": PlateBars(
+                target=Label("deck", 2),
+                material="B500",
+                diameter=12.0,
+                spacing=150.0,
+                face="top",
+                distance=35.0,
+                angle=90.0,
             ),
         },
         frames={

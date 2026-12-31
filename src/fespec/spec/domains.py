@@ -4,7 +4,7 @@ import math
 from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from fespec.errors import SpecError
 from fespec.spec._checks import (
@@ -17,7 +17,7 @@ from fespec.spec._checks import (
 from fespec.spec.names import check_name
 from fespec.spec.selectors import Target, check_target
 
-__all__ = ["BeamBars", "Domain", "Overlay", "SmearedReinforcement"]
+__all__ = ["BeamBars", "Domain", "Overlay", "PlateBars", "SmearedReinforcement"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -147,3 +147,60 @@ class BeamBars(Overlay):
             return ((self.y, self.z),)
         step = self.spread / (count - 1)
         return tuple((self.y - self.spread / 2 + i * step, self.z) for i in range(count))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlateBars(Overlay):
+    """One layer of evenly spaced reinforcement bars in a plate, near its top or bottom.
+
+    Example, bars of 12 mm every 150 mm along global x, 35 mm from the bottom to their middle::
+
+        PlateBars(
+            target="slab",
+            material="B500",
+            diameter=0.012,
+            spacing=0.15,
+            face="bottom",
+            distance=0.035,
+        )
+
+    Attributes:
+        material: Name of the steel material.
+        diameter: Diameter of one bar, positive.
+        spacing: Distance between the middles of neighbouring bars, positive.
+        face: The face of the plate that ``distance`` is measured from. The top is the side of the
+            plate's normal, global z for a plate in the XY plane.
+        distance: Distance from that face to the middle of the bars, positive.
+        angle: Bar direction in degrees from the global x axis, in the plane of the plate.
+    """
+
+    kind: ClassVar[str] = "plate_bars"
+    material: str
+    diameter: float
+    spacing: float
+    face: Literal["bottom", "top"]
+    distance: float
+    angle: float = 0.0
+
+    def __post_init__(self) -> None:
+        Overlay.__post_init__(self)
+        check_name(self.material, what="PlateBars.material")
+        for name in ("diameter", "spacing", "distance"):
+            check_positive(getattr(self, name), what=f"PlateBars.{name}")
+        if self.diameter > self.spacing:
+            msg = f"PlateBars.diameter {self.diameter!r} is larger than spacing {self.spacing!r}"
+            raise SpecError(msg)
+        if self.face not in ("bottom", "top"):
+            msg = f"PlateBars.face must be 'bottom' or 'top', got {self.face!r}"
+            raise SpecError(msg)
+        check_finite(self.angle, what="PlateBars.angle")
+
+    @property
+    def area(self) -> float:
+        """Area of the bars per width across them."""
+        return math.pi * self.diameter**2 / 4.0 / self.spacing
+
+    def height(self, thickness: float) -> float:
+        """Height of the middle of the bars above the middle of a plate of this thickness."""
+        above = thickness / 2.0 - self.distance
+        return above if self.face == "top" else -above

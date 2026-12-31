@@ -18,6 +18,9 @@ All notable changes to fespec are recorded here. The format follows
 - `ResolvedOverlay.section`: the section that an overlay names.
 - `SmearedReinforcement.direction`: the bars as a global vector instead of an angle, for solids, and
   `SmearedReinforcement.axis`, the unit vector along the bars.
+- The overlay `PlateBars`: a layer of evenly spaced bars near the top or bottom of a plate.
+- `Formulation.section_optional_for`: material kinds that may go without a section although the
+  formulation takes one, such as a plate whose material gives its yield moments.
 
 ### Changed
 

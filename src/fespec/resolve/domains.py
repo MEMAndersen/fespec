@@ -16,10 +16,10 @@ from fespec.registry import Formulation
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
 from fespec.resolve.selection import select_rows
 from fespec.spec._checks import JsonValue
-from fespec.spec.domains import BeamBars, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Overlay, PlateBars, SmearedReinforcement
 from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
-from fespec.spec.sections import Bar, BeamSection, Section
+from fespec.spec.sections import Bar, BeamSection, Plate, Section
 from fespec.targets import domain_selector, overlay_selector
 from fespec.validation.collector import Collector
 
@@ -289,6 +289,22 @@ def _check_axes(
             )
 
 
+def _check_overlay(
+    name: str,
+    overlay: Overlay,
+    section: Section | None,
+    hosts: list[ResolvedDomain],
+    out: Collector,
+) -> None:
+    """Reinforcement must fit in the domains that it lies in."""
+    if isinstance(overlay, BeamBars) and isinstance(section, Bar):
+        _check_bars(name, overlay, section, hosts, out)
+    elif isinstance(overlay, PlateBars):
+        _check_plate_bars(name, overlay, hosts, out)
+    elif isinstance(overlay, SmearedReinforcement):
+        _check_direction(name, overlay, hosts, out)
+
+
 def _check_bars(
     name: str, bars: BeamBars, bar: Bar, hosts: list[ResolvedDomain], out: Collector
 ) -> None:
@@ -305,6 +321,24 @@ def _check_bars(
                 f"{len(outside)} of {bar.count} bar(s) lie outside the section of domain "
                 f"{host.name!r}, the first at y = {y:g}, z = {z:g} from its middle",
             )
+
+
+def _check_plate_bars(
+    name: str, bars: PlateBars, hosts: list[ResolvedDomain], out: Collector
+) -> None:
+    """The bars must lie in the thickness of every plate they are in."""
+    for host in hosts:
+        thickness = host.section.t if isinstance(host.section, Plate) else None
+        if thickness is None:
+            msg = f"domain {host.name!r} has no plate section with a thickness to place the bars in"
+        elif bars.distance >= thickness:
+            msg = (
+                f"the bars lie outside domain {host.name!r}: {bars.distance:g} from the "
+                f"{bars.face}, and the plate is {thickness:g} thick"
+            )
+        else:
+            continue
+        out.error("overlay.position", ("overlays", name, "distance"), msg)
 
 
 def _check_direction(
@@ -406,10 +440,7 @@ def resolve_overlays(
         section_name: object = getattr(overlay, "section", None)
         section = spec.sections.get(section_name) if isinstance(section_name, str) else None
         hosts = [d for d in domains if d.name in blocks]
-        if isinstance(overlay, BeamBars) and isinstance(section, Bar):
-            _check_bars(name, overlay, section, hosts, out)
-        if isinstance(overlay, SmearedReinforcement):
-            _check_direction(name, overlay, hosts, out)
+        _check_overlay(name, overlay, section, hosts, out)
         resolved.append(
             ResolvedOverlay(
                 name=name,

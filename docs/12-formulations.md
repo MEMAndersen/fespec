@@ -17,6 +17,7 @@ class Formulation:
     load_components: tuple[str, ...]   # accepted conjugate loads (usually from dofs)
     load_components_by_per: Mapping[Per, tuple[str, ...]] = {}   # narrower lists per measure
     section_kinds: frozenset[str]      # accepted section kinds, empty = none needed
+    section_optional_for: frozenset[str] = frozenset()   # material kinds that may go without a section
     material_kinds: frozenset[str]     # accepted material kinds
     overlay_kinds: frozenset[str]      # accepted overlay kinds, e.g. smeared_reinforcement
     plane: Literal["xy", "any"] = "any"   # geometric requirement checked at resolve

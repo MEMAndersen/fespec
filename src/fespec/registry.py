@@ -126,6 +126,9 @@ class Formulation:
             ``{Per.AREA: ("fz",)}``. A measure not listed accepts all ``load_components``.
             Each list must be a subset of ``load_components``.
         section_kinds: Accepted section kinds; empty means no section.
+        section_optional_for: Material kinds that may go without a section although
+            ``section_kinds`` is not empty, e.g. a plate whose material gives its yield moments.
+            A subset of ``material_kinds``.
         material_kinds: Accepted material kinds.
         overlay_kinds: Accepted overlay kinds, e.g. ``"smeared_reinforcement"``.
         plane: ``"xy"`` if host elements must lie in the XY plane.
@@ -141,6 +144,7 @@ class Formulation:
         default_factory=dict[Per, tuple[str, ...]], hash=False
     )
     section_kinds: frozenset[str] = frozenset()
+    section_optional_for: frozenset[str] = frozenset()
     material_kinds: frozenset[str] = frozenset()
     overlay_kinds: frozenset[str] = frozenset()
     plane: Literal["xy", "any"] = "any"
@@ -164,6 +168,10 @@ class Formulation:
         )
         _check_names(self.section_kinds, what=f"{where}: section_kinds")
         _check_names(self.material_kinds, what=f"{where}: material_kinds")
+        if not self.section_optional_for <= self.material_kinds:
+            unknown = sorted(self.section_optional_for - self.material_kinds)
+            msg = f"{where}: section_optional_for has {unknown}, which are not in material_kinds"
+            raise SpecError(msg)
         _check_names(self.overlay_kinds, what=f"{where}: overlay_kinds")
         if self.plane not in {"xy", "any"}:
             msg = f"{where}: plane must be 'xy' or 'any', got {self.plane!r}"

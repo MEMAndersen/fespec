@@ -46,6 +46,11 @@ Overlay(
   without a direction, or one that leaves the XY plane, is an error (`overlay.direction`).
 - `BeamBars(target, material, section, z, y, spread)` is a row of bars along a beam
   ([sections](14-sections.md#beams)). Its `section` is resolved to `ResolvedOverlay.section`.
+- `PlateBars(target, material, diameter, spacing, face, distance, angle)` is one layer of evenly spaced
+  bars in a plate. `distance` runs from the `face`, `"bottom"` or `"top"`, to the middle of the bars, and
+  the top is the side of the plate's normal. `area` is the area of the bars per width, and
+  `height(t)` their height above the middle of the plate. The plate needs a `Plate` section with a
+  thickness, and bars outside it are an error (`overlay.position`).
 - Overlays require the target to be inside an exclusive domain whose formulation accepts that
   overlay kind.
 - Multiple overlays accumulate, in deterministic order (spec list order).
