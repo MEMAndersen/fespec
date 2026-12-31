@@ -1,6 +1,6 @@
 """Resolve domains and overlays to element tables (docs/15-domains.md)."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import cast, override
@@ -11,15 +11,16 @@ from shapemesh import ElementType
 
 from fespec._repr import compact_repr, value_repr
 from fespec.beams import parallel_to_up
+from fespec.errors import SpecError
 from fespec.registries import Registries
 from fespec.registry import Formulation
 from fespec.resolve.mesh_index import FloatArray, IntArray, MeshIndex, TypeTable, frozen
 from fespec.resolve.selection import select_rows
 from fespec.spec._checks import JsonValue
-from fespec.spec.domains import BeamBars, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Overlay, PlateBars, SmearedReinforcement, Taper
 from fespec.spec.materials import Material
 from fespec.spec.model import ModelSpec
-from fespec.spec.sections import Bar, BeamSection, Section
+from fespec.spec.sections import Bar, BeamSection, Plate, Section, blend
 from fespec.targets import domain_selector, overlay_selector
 from fespec.validation.collector import Collector
 
@@ -116,7 +117,9 @@ class ResolvedDomain:
 
     ``material`` is the characteristic material, or the design material in a view from
     `ResolvedModel.for_analysis`; ``material_name`` is its key in ``spec.materials`` either
-    way. Its repr names the formulation instead of printing it, and gives each table as a count.
+    way. ``section`` is the first one of a `Taper`, which has the same kind and ``up`` all along;
+    its dimensions come from `section_at`. The repr names the formulation instead of printing it,
+    and gives each table as a count.
     """
 
     name: str
@@ -126,6 +129,15 @@ class ResolvedDomain:
     section: Section | None
     options: Mapping[str, JsonValue]
     blocks: Mapping[ElementType, ElementTable]
+    taper: Taper | None = None
+    taper_sections: tuple[Section, ...] = ()
+
+    def section_at(self, point: Sequence[float] | FloatArray) -> Section | None:
+        """The section at a point of the domain, also for one that varies."""
+        if self.taper is None:
+            return self.section
+        i, t = self.taper.locate([float(x) for x in point])
+        return blend(self.taper_sections[i], self.taper_sections[i + 1], t)
 
     @override
     def __repr__(self) -> str:
@@ -133,7 +145,8 @@ class ResolvedDomain:
         return (
             f"ResolvedDomain(name={self.name!r}, formulation={self.formulation.name!r}, "
             f"material={self.material!r}, section={self.section!r}, "
-            f"options={value_repr(self.options)}, blocks={counts})"
+            f"options={value_repr(self.options)}, blocks={counts}"
+            + (")" if self.taper is None else f", taper={self.taper!r})")
         )
 
     @property
@@ -198,7 +211,12 @@ def resolve_domains(
         if selector is None or material is None:
             continue  # reported by spec rules
         formulation = regs.formulations.get(domain.formulation)
-        section = spec.sections.get(domain.section) if domain.section else None
+        taper = domain.section if isinstance(domain.section, Taper) else None
+        names = (domain.section,) if taper is None else taper.sections
+        sections = tuple(
+            s for n in names if n is not None for s in [spec.sections.get(str(n))] if s
+        )
+        section = sections[0] if sections else None
         rows = select_rows(selector, index, out, (*ref, "target"))
         if rows is None:
             continue
@@ -230,6 +248,8 @@ def resolve_domains(
                 section=section,
                 options=domain.options,
                 blocks=MappingProxyType(blocks),
+                taper=taper,
+                taper_sections=() if taper is None else sections,
             )
         )
     _check_gaps(resolved, owners, index, out)
@@ -289,22 +309,76 @@ def _check_axes(
             )
 
 
-def _check_bars(
-    name: str, bars: BeamBars, bar: Bar, hosts: list[ResolvedDomain], out: Collector
+type _Hosts = Sequence[tuple[ResolvedDomain, Mapping[ElementType, ElementTable]]]
+"""Domains with the elements of an overlay in them."""
+
+
+def _check_overlay(
+    name: str,
+    overlay: Overlay,
+    section: Section | None,
+    hosts: _Hosts,
+    out: Collector,
 ) -> None:
-    """The bars must lie in the section of every beam they are in."""
-    for host in hosts:
-        if not isinstance(host.section, BeamSection):
-            continue
-        outside = [p for p in bars.positions(bar.count) if not host.section.contains(*p)]
-        if outside:
-            y, z = outside[0]
-            out.error(
-                "overlay.position",
-                ("overlays", name),
-                f"{len(outside)} of {bar.count} bar(s) lie outside the section of domain "
-                f"{host.name!r}, the first at y = {y:g}, z = {z:g} from its middle",
+    """Reinforcement must fit in the domains that it lies in."""
+    if isinstance(overlay, BeamBars) and isinstance(section, Bar):
+        _check_bars(name, overlay, section, hosts, out)
+    elif isinstance(overlay, PlateBars):
+        _check_plate_bars(name, overlay, hosts, out)
+    elif isinstance(overlay, SmearedReinforcement):
+        _check_direction(name, overlay, [domain for domain, _ in hosts], out)
+
+
+def _sections(
+    domain: ResolvedDomain, blocks: Mapping[ElementType, ElementTable]
+) -> Iterable[Section | None]:
+    """The sections at the nodes of some elements of a domain; one if it does not vary."""
+    if domain.taper is None:
+        return [domain.section]
+    coordinates = [t.coordinates.reshape(-1, 3) for t in blocks.values()]
+    points: FloatArray = np.unique(np.concatenate(coordinates), axis=0)
+    return dict.fromkeys(domain.section_at(p) for p in points)
+
+
+def _check_bars(name: str, bars: BeamBars, bar: Bar, hosts: _Hosts, out: Collector) -> None:
+    """The bars must lie in the section of every beam they are in, all along it."""
+    for host, blocks in hosts:
+        for section in _sections(host, blocks):
+            if not isinstance(section, BeamSection):
+                continue
+            try:
+                points = bars.place.positions(section, bar.count)
+            except SpecError as exc:
+                msg = f"domain {host.name!r}: {exc}"
+                out.error("overlay.position", ("overlays", name, "place"), msg)
+                break
+            outside = [p for p in points if not section.contains(*p)]
+            if outside:
+                y, z = outside[0]
+                out.error(
+                    "overlay.position",
+                    ("overlays", name, "place"),
+                    f"{len(outside)} of {bar.count} bar(s) lie outside the section of domain "
+                    f"{host.name!r}, the first at y = {y:g}, z = {z:g} from its middle",
+                )
+                break
+
+
+def _check_plate_bars(name: str, bars: PlateBars, hosts: _Hosts, out: Collector) -> None:
+    """The bars must lie in the thickness of every plate they are in."""
+    for host, blocks in hosts:
+        sizes = [s.t if isinstance(s, Plate) else None for s in _sections(host, blocks)]
+        thickness = min((t for t in sizes if t is not None), default=None)
+        if thickness is None:
+            msg = f"domain {host.name!r} has no plate section with a thickness to place the bars in"
+        elif bars.distance >= thickness:
+            msg = (
+                f"the bars lie outside domain {host.name!r}: {bars.distance:g} from the "
+                f"{bars.face}, and the plate is {thickness:g} thick"
             )
+        else:
+            continue
+        out.error("overlay.position", ("overlays", name, "distance"), msg)
 
 
 def _check_direction(
@@ -405,11 +479,8 @@ def resolve_overlays(
         material = materials.get(material_name) if isinstance(material_name, str) else None
         section_name: object = getattr(overlay, "section", None)
         section = spec.sections.get(section_name) if isinstance(section_name, str) else None
-        hosts = [d for d in domains if d.name in blocks]
-        if isinstance(overlay, BeamBars) and isinstance(section, Bar):
-            _check_bars(name, overlay, section, hosts, out)
-        if isinstance(overlay, SmearedReinforcement):
-            _check_direction(name, overlay, hosts, out)
+        hosts = [(d, blocks[d.name]) for d in domains if d.name in blocks]
+        _check_overlay(name, overlay, section, hosts, out)
         resolved.append(
             ResolvedOverlay(
                 name=name,

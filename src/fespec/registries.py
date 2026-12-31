@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from fespec.registry import AnalysisKind, Formulation, Registry
 from fespec.spec.couplings import Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars, Overlay, SmearedReinforcement
+from fespec.spec.domains import BeamBars, Overlay, PlateBars, SmearedReinforcement
 from fespec.spec.factors import (
     BondPartialFactors,
     ConcretePartialFactors,
@@ -31,7 +31,16 @@ from fespec.spec.materials import (
     PlateYieldMoments,
     Steel,
 )
-from fespec.spec.sections import Bar, IBeam, Plate, RectangularBeam, Section, Thickness
+from fespec.spec.sections import (
+    Bar,
+    IBeam,
+    Plate,
+    PolygonBeam,
+    RectangularBeam,
+    Section,
+    TBeam,
+    Thickness,
+)
 
 __all__ = [
     "Registries",
@@ -117,10 +126,11 @@ class Registries:
         regs = cls()
         for material in (LinearElastic, PlateYieldMoments, Concrete, Steel, Bond, MohrCoulomb):
             regs.materials.register(material)
-        for section in (Thickness, Plate, Bar, RectangularBeam, IBeam):
+        for section in (Thickness, Plate, Bar, RectangularBeam, IBeam, TBeam, PolygonBeam):
             regs.sections.register(section)
         regs.overlays.register(SmearedReinforcement)
         regs.overlays.register(BeamBars)
+        regs.overlays.register(PlateBars)
         regs.couplings.register(KinematicCoupling)
         regs.couplings.register(EmbeddedBars)
         regs.frames.register(Basis)

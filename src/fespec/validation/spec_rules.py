@@ -9,14 +9,14 @@ from fespec.registries import Registries
 from fespec.registry import Formulation, Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.couplings import Continued, Coupling, EmbeddedBars, KinematicCoupling
-from fespec.spec.domains import BeamBars
+from fespec.spec.domains import BeamBars, Domain, Taper
 from fespec.spec.loads import WEIGHTS, Load, Per
 from fespec.spec.materials import Bond
 from fespec.spec.model import COLLECTIONS, ModelSpec
 from fespec.spec.names import name_problem
-from fespec.spec.sections import Bar
+from fespec.spec.sections import Bar, Section, same_shape
 from fespec.spec.selectors import Selector
-from fespec.targets import overlay_dims
+from fespec.targets import holds_section_bars, overlay_dims
 from fespec.validation.collector import Collector
 
 __all__ = ["LOCAL_COMPONENTS", "check_spec"]
@@ -67,7 +67,9 @@ def _ref(
 def _references(spec: ModelSpec, out: Collector) -> None:
     for name, domain in spec.domains.items():
         _ref(out, ("domains", name, "material"), domain.material, spec.materials)
-        _ref(out, ("domains", name, "section"), domain.section, spec.sections)
+        section = domain.section
+        for each in section.sections if isinstance(section, Taper) else (section,):
+            _ref(out, ("domains", name, "section"), each, spec.sections)
     for name, overlay in spec.overlays.items():
         material: object = getattr(overlay, "material", None)
         if isinstance(material, str):
@@ -83,6 +85,10 @@ def _references(spec: ModelSpec, out: Collector) -> None:
         _ref(out, ("supports", name, "frame"), support.frame, spec.frames)
         comps = (*support.restrained, *support.prescribed)
         _need_frame(out, ("supports", name), comps, support.frame)
+    _loading_references(spec, out)
+
+
+def _loading_references(spec: ModelSpec, out: Collector) -> None:
     for name, combination in spec.combinations.items():
         for case in combination.factors:
             _ref(out, ("combinations", name, "factors", case), case, spec.load_cases)
@@ -232,7 +238,7 @@ def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulat
                 f"formulation {formulation.name!r} accepts material kinds "
                 f"{sorted(formulation.material_kinds)}, got {material.kind!r}",
             )
-        _section(spec, formulation, domain.section, (*ref, "section"), out)
+        _section(spec, formulation, domain, (*ref, "section"), out)
         _options(formulation.params, domain.options, (*ref, "options"), out)
     return used
 
@@ -240,22 +246,48 @@ def _domains(spec: ModelSpec, regs: Registries, out: Collector) -> list[Formulat
 def _section(
     spec: ModelSpec,
     formulation: Formulation,
-    section_name: str | None,
+    domain: Domain,
     ref: tuple[str | int, ...],
     out: Collector,
 ) -> None:
     kinds = formulation.section_kinds
-    if section_name is None:
-        if kinds:
+    if domain.section is None:
+        material = spec.materials.get(domain.material)
+        optional = material is not None and material.kind in formulation.section_optional_for
+        if kinds and not optional:
             out.error("section.missing", ref, f"formulation needs a section of {sorted(kinds)}")
         return
-    section = spec.sections.get(section_name)
+    section = _first_section(spec, formulation, domain, ref, out)
     if section is None:
         return
     if not kinds:
         out.error("section.unexpected", ref, f"formulation {formulation.name!r} takes no section")
     elif section.kind not in kinds:
         out.error("section.kind", ref, f"expected one of {sorted(kinds)}, got {section.kind!r}")
+
+
+def _first_section(
+    spec: ModelSpec,
+    formulation: Formulation,
+    domain: Domain,
+    ref: tuple[str | int, ...],
+    out: Collector,
+) -> Section | None:
+    """The section of a domain, or the first of a taper; reports ``section.taper``."""
+    if not isinstance(domain.section, Taper):
+        return None if domain.section is None else spec.sections.get(domain.section)
+    names = domain.section.sections
+    sections = [spec.sections[name] for name in names if name in spec.sections]
+    if len(sections) < len(names):
+        return None
+    if formulation.section_kinds and not formulation.tapers:
+        msg = f"formulation {formulation.name!r} takes no section that varies"
+        out.error("section.taper", ref, msg)
+    for name, other in zip(names[1:], sections[1:], strict=True):
+        problem = same_shape(sections[0], other)
+        if problem is not None:
+            out.error("section.taper", ref, f"{names[0]!r} and {name!r}: {problem}")
+    return sections[0]
 
 
 def _options(
@@ -390,13 +422,62 @@ def _embedded_bars(
         domain = spec.domains.get(host)
         if domain is None or domain.formulation not in regs.formulations:
             continue
-        dim = regs.formulations.get(domain.formulation).dim
-        if dim < 2:
+    _section_hosts(group, spec, regs, ref, out)
+
+
+def _section_hosts(
+    group: EmbeddedBars,
+    spec: ModelSpec,
+    regs: Registries,
+    ref: tuple[str | int, ...],
+    out: Collector,
+) -> None:
+    """Bars lie in discs and solids, or in the sections of beams and plates."""
+    hosts = {h: spec.domains[h] for h in group.hosts if h in spec.domains}
+    in_section = {
+        h: holds_section_bars(d, spec, regs)
+        for h, d in hosts.items()
+        if d.formulation in regs.formulations
+    }
+    for host, is_member in in_section.items():
+        formulation = regs.formulations.get(hosts[host].formulation)
+        if is_member and not formulation.bars_in_section:
             out.error(
                 "coupling.host_dim",
                 (*ref, "hosts"),
-                f"bars can be embedded in domains of dim 2 or 3; {host!r} has dim {dim}",
+                f"formulation {formulation.name!r} of {host!r} takes no bars in space",
             )
+    if len(set(in_section.values())) > 1:
+        out.error(
+            "coupling.host_dim",
+            (*ref, "hosts"),
+            "a group of bars cannot lie in both a disc or solid and a beam or plate",
+        )
+    plates = [h for h, member in in_section.items() if member and _dim(hosts[h], regs) == 2]
+    if plates and group.averaging_width is None:
+        out.error(
+            "coupling.averaging_width",
+            (*ref, "averaging_width"),
+            f"bars in the plate {plates[0]!r} need a width to average them over, e.g. 1 m",
+        )
+    if in_section and not plates and group.averaging_width is not None:
+        out.error(
+            "coupling.averaging_width",
+            (*ref, "averaging_width"),
+            "only bars in plates are averaged, and no host is a plate",
+        )
+    if any(in_section.values()):
+        for side, end in (("start", group.start), ("end", group.end)):
+            if isinstance(end, Continued):
+                out.error(
+                    "coupling.continued",
+                    (*ref, side),
+                    "bars in beams and plates cannot continue into a coupling yet",
+                )
+
+
+def _dim(domain: Domain, regs: Registries) -> int:
+    return regs.formulations.get(domain.formulation).dim
 
 
 def _point_components(spec: ModelSpec) -> set[str]:

@@ -13,11 +13,20 @@ All notable changes to fespec are recorded here. The format follows
 - `Load.pressure(target, value, into=None)`: a load normal to a curve or surface that pushes into the
   material, along the normal of each element. Unlike `fn` in a `Normal` frame it is right at corners
   and on coarse curves. It resolves to `fx fy fz`, so consumers need no change.
-- Beam sections `RectangularBeam` and `IBeam`, with their shape as rectangles (`BeamSection.parts`), and
-  the overlay `BeamBars` for a row of bars along a beam. `fespec.beams.beam_axes` gives the local axes.
+- Beam sections `RectangularBeam`, `IBeam`, `TBeam` and `PolygonBeam` (with holes), with their shape as an
+  `outline`, and the overlay `BeamBars` for bars along a beam, placed by `Row`, `Around`, `Between` or `At`. `fespec.beams.beam_axes` gives the local axes.
 - `ResolvedOverlay.section`: the section that an overlay names.
 - `SmearedReinforcement.direction`: the bars as a global vector instead of an angle, for solids, and
   `SmearedReinforcement.axis`, the unit vector along the bars.
+- The overlay `PlateBars`: a layer of evenly spaced bars near the top or bottom of a plate.
+- `Taper`: the section of a domain varies between named sections, for beams, plates and discs whose
+  formulation declares `tapers`.
+- `EmbeddedBars` in beams and plates, for formulations that declare `bars_in_section`. Plates need an
+  `averaging_width`.
+- `section_at`, `strip_at` and `layers_at`: the outline and bars of a cut through a beam or plate.
+- `Concrete.curve` and `Steel.curve`: a `ParabolaRectangle` or `StressStrain` curve for section analysis.
+- `Formulation.section_optional_for`: material kinds that may go without a section although the
+  formulation takes one, such as a plate whose material gives its yield moments.
 
 ### Changed
 
@@ -30,7 +39,7 @@ All notable changes to fespec are recorded here. The format follows
 - A support on a surface of a solid also holds the displacements of the edges on it, for example the
   midside nodes of `TET10`. Before, it held only the vertices and the faces, without a warning.
 
-The JSON format moves from 0.6 to 0.9; older documents still read.
+The JSON format moves from 0.6 to 0.12; older documents still read.
 
 ## [0.3.0] - 2026-12-23
 

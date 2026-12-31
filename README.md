@@ -119,6 +119,7 @@ concept.
 | 20 | [validation](https://github.com/MEMAndersen/fespec/blob/main/docs/20-validation.md) | Rules and error reporting |
 | 21 | [resolved-model](https://github.com/MEMAndersen/fespec/blob/main/docs/21-resolved-model.md) | Output of `resolve()` |
 | 22 | [serialization](https://github.com/MEMAndersen/fespec/blob/main/docs/22-serialization.md) | JSON, versioning |
+| 23 | [reinforced-sections](https://github.com/MEMAndersen/fespec/blob/main/docs/23-reinforced-sections.md) | Shapes, tapers, bars in beams and plates, curves, cuts |
 | - | [format history](https://github.com/MEMAndersen/fespec/blob/main/docs/format-history.md) | JSON format versions |
 | 30 | [reference-cases](https://github.com/MEMAndersen/fespec/blob/main/docs/30-reference-cases.md) | Models the design must express |
 | 40 | [roadmap](https://github.com/MEMAndersen/fespec/blob/main/docs/40-roadmap.md) | Milestones |

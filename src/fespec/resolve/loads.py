@@ -281,7 +281,8 @@ def _self_weight(
             if ctx.check_components:
                 nodes = ctx.index.node_rows({element_type: elements.rows})
                 _check_components(ctx, load, acting, nodes)
-            force = size * np.array(list(load.components.values()))
+            weights = _node_weights(domain, elements, size, load.per)
+            force = weights[..., None] * np.array(list(load.components.values()))
             shape = (*elements.connectivity.shape, len(acting))
             resolved.append(
                 ResolvedLoad(
@@ -303,6 +304,22 @@ def _self_weight(
             f"{count} element(s) of the target lie in no domain, so they have no self weight",
         )
     return resolved
+
+
+def _node_weights(
+    domain: ResolvedDomain, elements: ElementTable, size: float, per: Per
+) -> FloatArray:
+    """Weight per measure at the nodes ``(m, k)``, or ``(1, 1)`` when it is the same everywhere.
+
+    With a taper it is exact at the nodes and linear between them.
+    """
+    first = None if domain.section is None else domain.section.volume
+    if domain.taper is None or per is Per.VOLUME or not first:
+        return np.full((1, 1), size)
+    points = elements.coordinates.reshape(-1, 3)
+    sections = [domain.section_at(p) for p in points]
+    volumes = np.array([0.0 if s is None else s.volume or 0.0 for s in sections])
+    return volumes.reshape(elements.connectivity.shape) * (size / first)
 
 
 def _weight_per_measure(domain: ResolvedDomain, per: Per) -> float | tuple[str, str]:

@@ -2,7 +2,7 @@
 
 The document is plain JSON::
 
-    {"format": "fespec", "format_version": "0.10", "materials": {...}, ...}
+    {"format": "fespec", "format_version": "0.12", "materials": {...}, ...}
 
 Kinded items (materials, sections, overlays, couplings, frames, distributions, partial factors)
 carry ``"kind"`` and are looked up in the registries. Fields equal to their default are left
@@ -28,10 +28,12 @@ from fespec.registry import Registry
 from fespec.spec._checks import JsonValue
 from fespec.spec.analysis import Analysis
 from fespec.spec.couplings import BarEnd, Continued
-from fespec.spec.domains import Domain
+from fespec.spec.curves import CURVES, Curve
+from fespec.spec.domains import Domain, Taper
 from fespec.spec.factors import PartialFactors, PartialFactorSet
 from fespec.spec.loads import Combination, Load, LoadCase
 from fespec.spec.model import COLLECTIONS, ModelSpec
+from fespec.spec.placement import PLACEMENTS, Placement
 from fespec.spec.selectors import AllOf, AnyOf, Label, Minus, Selector, Target
 from fespec.spec.supports import Support
 from fespec.validation.collector import Collector
@@ -40,7 +42,7 @@ from fespec.validation.issues import Ref
 __all__ = ["FORMAT_VERSION", "load_spec", "save_spec", "spec_from_dict", "spec_to_dict"]
 
 FORMAT = "fespec"
-FORMAT_VERSION = "0.10"
+FORMAT_VERSION = "0.12"
 """Current document version, ``MAJOR.MINOR``. See docs/format-history.md."""
 
 type Json = dict[str, Any]
@@ -237,7 +239,7 @@ def _decode_item(collection: str, value: object, ref: Ref, regs: Registries) -> 
         "frames": regs.frames,
     }
     if collection in kinded:
-        return _kinded(data, kinded[collection], ref)
+        return _kinded(_bars_before_0_12(data), kinded[collection], ref)
     if collection == "load_cases":
         return _load_case(data, ref, regs)
     if collection == "factors":
@@ -281,15 +283,44 @@ def _plain[T](cls: type[T], data: Json, ref: Ref, decoded: Mapping[str, object] 
 
 
 def _field(field_type: object, value: object, ref: Ref) -> object:
+    result: object
     if field_type is Target:
-        return _target(value, ref)
-    if field_type is Selector:
-        return _selector(value, ref)
-    if field_type == _OPTIONS:
-        return value  # JSON values as written: lists stay lists, matching ``JsonValue``
-    if field_type == BarEnd | Continued and isinstance(value, dict):
-        return _plain(Continued, cast("Json", value), ref)
-    return _thaw(value)
+        result = _target(value, ref)
+    elif field_type is Selector:
+        result = _selector(value, ref)
+    elif field_type == _OPTIONS:
+        result = value  # JSON values as written: lists stay lists, matching ``JsonValue``
+    elif field_type == BarEnd | Continued and isinstance(value, dict):
+        result = _plain(Continued, cast("Json", value), ref)
+    elif field_type == str | Taper | None and isinstance(value, dict):
+        result = _plain(Taper, cast("Json", value), ref)
+    elif field_type is Placement:
+        result = _choice(value, PLACEMENTS, ref)
+    elif field_type == Curve | None and value is not None:
+        result = _choice(value, CURVES, ref)
+    else:
+        result = _thaw(value)
+    return result
+
+
+def _choice(value: object, kinds: Mapping[str, type[object]], ref: Ref) -> object:
+    """An object whose ``kind`` is one of a fixed set."""
+    data = _obj(value, ref)
+    cls = kinds.get(str(data.get("kind")))
+    if cls is None:
+        _fail(
+            "doc.kind", (*ref, "kind"), f"must be one of {sorted(kinds)}, got {data.get('kind')!r}"
+        )
+    return _plain(cls, {k: v for k, v in data.items() if k != "kind"}, ref)
+
+
+def _bars_before_0_12(data: Json) -> Json:
+    """`BeamBars` had ``z``, ``y`` and ``spread`` before format 0.12."""
+    if data.get("kind") != "beam_bars" or "place" in data or "z" not in data:
+        return data
+    rest = {k: v for k, v in data.items() if k not in {"z", "y", "spread"}}
+    y, half, z = data.get("y", 0.0), data.get("spread", 0.0) / 2, data["z"]
+    return {**rest, "place": {"kind": "between", "start": [y - half, z], "end": [y + half, z]}}
 
 
 def _thaw(value: object) -> object:

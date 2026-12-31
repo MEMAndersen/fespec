@@ -8,7 +8,7 @@ share mesh nodes are already connected and need no coupling.
 | kind | Data | Example |
 |---|---|---|
 | `kinematic` | `target` selector (curve or surface), `point` label, `components` | curve-to-point connection, column head, load introduction |
-| `embedded_bars` | `lines` (one per bar), `hosts` with their bond, `material`, `section`, `start`, `end` | discrete bars crossing a disc |
+| `embedded_bars` | `lines` (one per bar), `hosts` with their bond, `material`, `section`, `start`, `end`, `averaging_width` | discrete bars crossing a disc, or cut by a beam or plate |
 | `distributing` | like `kinematic`, spreads point forces without stiffening (later) | Nastran RBE3 |
 | `tie` | `source`, `target`, components | shell-to-solid, mesh tying, the fix for `interface.trace_mismatch` (later) |
 | `interface` | `target` line/surface, material | joints, sliding planes (later) |
@@ -68,7 +68,7 @@ couplings={
 
 - `lines` holds one polyline per bar; everything else is shared by the group. A model with
   hundreds of bars then has one entry per kind of bar. Give a curved bar as enough short pieces.
-- `hosts` maps each domain the bars lie in (dim 2 or 3) to the bond it offers them: the name of a
+- `hosts` maps each domain the bars lie in to the bond it offers them: the name of a
   [`Bond`](13-materials.md#bond) material, or None for a bond without limit. A part of a bar
   outside all of them is an error (`coupling.outside`).
 - The bond stress acts on the bar surface, so along a segment of length `L` with a linear stress
@@ -96,6 +96,10 @@ couplings={
 
   A free end on an edge that a support or coupling holds along the bar is usually a mistake and
   gives the warning `coupling.free_end` ([limits](05-bar-ends.md#limits-of-the-free-end-warning)).
+
+Beams and plates as hosts do not split the bars. They [cut them](23-reinforced-sections.md#bars-in-space)
+into their sections (`ResolvedSectionBars`, `model.section_bars`). The rest of this chapter is about discs
+and solids.
 
 fespec stores and validates these and finds the segments. The solver writes the constraints and
 owns any bar unknowns.

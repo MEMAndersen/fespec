@@ -19,7 +19,7 @@ from typing import ClassVar, Self, override
 
 from fespec.errors import SpecError
 from fespec.spec._checks import check_finite, freeze_map, is_a
-from fespec.spec.materials import Material, MohrCoulomb, Steel
+from fespec.spec.materials import Concrete, Material, MohrCoulomb, Steel
 from fespec.spec.names import check_name
 
 __all__ = [
@@ -92,6 +92,15 @@ class ConcretePartialFactors(PartialFactors):
     fc: float = 1.0
     ft: float = 1.0
 
+    @override
+    def design(self, material: Material) -> Material:
+        """Return the concrete with its strengths, and the stresses of its curve, divided."""
+        design = PartialFactors.design(self, material)
+        assert isinstance(design, Concrete)  # noqa: S101 - kind checked above
+        if design.curve is None:
+            return design
+        return replace(design, curve=design.curve.scaled(1.0 / self.fc, 1.0 / self.ft))
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SteelPartialFactors(PartialFactors):
@@ -109,7 +118,7 @@ class SteelPartialFactors(PartialFactors):
 
     @override
     def design(self, material: Material) -> Material:
-        """Return the steel with ``fy`` and ``fyc`` divided by their factors."""
+        """Return the steel with ``fy``, ``fyc`` and its curve divided by their factors."""
         self._check_kind(material)
         assert isinstance(material, Steel)  # noqa: S101 - kind checked above
         fyc = material.fyc
@@ -117,7 +126,10 @@ class SteelPartialFactors(PartialFactors):
             fyc = fyc / self.fyc
         elif self.fyc != self.fy:
             fyc = material.fy / self.fyc
-        return replace(material, fy=material.fy / self.fy, fyc=fyc)
+        curve = material.curve
+        if curve is not None:
+            curve = curve.scaled(1.0 / self.fyc, 1.0 / self.fy)
+        return replace(material, fy=material.fy / self.fy, fyc=fyc, curve=curve)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

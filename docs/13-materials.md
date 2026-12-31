@@ -27,8 +27,8 @@ class Material(Protocol):   # registered types, frozen dataclasses
 | `von_mises` / `tresca` | `fy` (+ elastic) | FELA/FESA metals, plates |
 | `mohr_coulomb` | `c, phi, ft?` | FELA soils; `phi` in radians, `phi = 0` is Tresca |
 | `plate_yield_moments` | `mpx, mpxn, mpy, mpyn` | FELA plates |
-| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?` | FELA/FESA concrete (`nu_eff` is the effectiveness factor `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
-| `steel` | `fy, fyc?, Es?, eps_u?, Hs?` | bars, reinforcement layers (`fyc=None` means `fy`) |
+| `concrete` | `fc, ft=0, nu_eff?, Ec?, k=4, Hc?, Gc?, Hgc?, curve?` | FELA/FESA concrete (`nu_eff` is the effectiveness factor `nu`; `k` is the modified Coulomb friction parameter, `k s1 - s3 <= nu_eff fc`) |
+| `steel` | `fy, fyc?, Es?, eps_u?, Hs?, curve?` | bars, reinforcement layers (`fyc=None` means `fy`) |
 | `bond` | `fb` | [embedded bars](18-couplings.md#embedded-bars) |
 
 Shipped in S2: `LinearElastic`, `PlateYieldMoments`, `Concrete`, `Steel`. `MohrCoulomb` followed
@@ -38,6 +38,8 @@ The others wait for a reference case.
 Plane strain versus plane stress is a property of the formulation, not of the material: a
 consumer registers e.g. a plane strain disc formulation and uses `MohrCoulomb` with it. A
 `Thickness` section is optional there (unit thickness when omitted, if the formulation says so).
+
+`curve` is a [stress-strain curve](23-reinforced-sections.md#stress-strain-curves) for section analysis.
 
 Consumers add their own kinds. Core ships only what has a reference case.
 

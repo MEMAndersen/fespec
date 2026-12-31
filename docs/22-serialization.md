@@ -1,11 +1,11 @@
 # 22 Serialization
 
-[Index](../README.md) | Prev: [resolved-model](21-resolved-model.md) | Next: [reference-cases](30-reference-cases.md)
+[Index](../README.md) | Prev: [resolved-model](21-resolved-model.md) | Next: [reinforced-sections](23-reinforced-sections.md)
 
 - Free functions in `fespec.io` (N19, shapemesh style): `save_spec(spec, path)`,
   `load_spec(path)`, `spec_to_dict(spec)`, `spec_from_dict(data)`. Only the spec is
   serialized; the mesh has its own MSH 4.1 I/O in shapemesh, and resolved models are rebuilt.
-- Document: `{"format": "fespec", "format_version": "0.9", "materials": {...}, ...}`. Empty
+- Document: `{"format": "fespec", "format_version": "0.12", "materials": {...}, ...}`. Empty
   collections and fields equal to their default are left out. A plain-string target stays a
   string; selectors are `{"label": n, "dim": d}`, `{"any_of": [...]}`, `{"all_of": [...]}`,
   `{"minus": [base, cut]}`.
